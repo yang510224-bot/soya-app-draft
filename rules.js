@@ -51,7 +51,7 @@ function layerPlan(o){const{side,stop:st,risk,adr,px}=o;const layerOn=o.layerOn|
  return{side,st,rows}}
 function placeLayers(S,o){const pl=layerPlan(o),why=o.why;
  if(!pl)return{ok:false,msg:'先選結構或寫好止損，並填願意賠多少。'};if(pl.err)return{ok:false,msg:pl.err};
- if(!why)return{ok:false,msg:'請寫一句為什麼掛這組單。'};
+ if(o.requireWhy!==false&&!why)return{ok:false,msg:'請寫一句為什麼掛這組單。'};
  const rs=pl.rows.filter(r=>r.r>0&&r.lots>0&&r.ok);if(!rs.length)return{ok:false,msg:'沒有可以掛的層（價位已經在現價裡面，或金額太小）。'};
  const tot=rs.reduce((a,r)=>a+r.r,0);if(S.used[pl.side]+tot>500)return{ok:false,msg:'這一邊額度不夠（已用 $'+S.used[pl.side]+'，這組要 $'+tot+'）。'};
  const ids=[];rs.forEach(r=>{const id=S.uid++;S.used[pl.side]+=r.r;S.pend.push({id,side:pl.side,layer:r.k,entry:r.entry,stop:pl.st,lots:r.lots,risk:r.r,rule:o.rule||'',why});ids.push(id)});
