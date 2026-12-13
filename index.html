@@ -168,7 +168,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 function note(t){S.feed.unshift({t,time:live()?new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'練習'});if(live())S.unread++;toast(t);render()}
 function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);const css=getComputedStyle(document.documentElement);const V=n=>css.getPropertyValue(n).trim();
  let lo=1e9,hi=-1e9;CS.forEach(b=>{lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])});S.pos.forEach(p=>{const st=p.stop==null?p.ent:p.stop;lo=Math.min(lo,st,p.ent);hi=Math.max(hi,st,p.ent)});const sl_=Math.max(6,(hi-lo)*.6),lo0=lo,hi0=hi;BANDS.forEach(b=>{if(b.hi>lo0-sl_&&b.lo<hi0+sl_){lo=Math.min(lo,b.lo);hi=Math.max(hi,b.hi)}});if(S.gap&&S.gap.hi>lo0-sl_&&S.gap.lo<hi0+sl_){lo=Math.min(lo,S.gap.lo);hi=Math.max(hi,S.gap.hi)}if(S.stop!=null&&S.stop>lo0-sl_&&S.stop<hi0+sl_){lo=Math.min(lo,S.stop);hi=Math.max(hi,S.stop)}
- const PV=(pracOn()&&P.loaded)?dayO().prev:null;if(PV){[PV.h,PV.l].forEach(p=>{if(p>lo0-(hi0-lo0)*.15&&p<hi0+(hi0-lo0)*.15){lo=Math.min(lo,p);hi=Math.max(hi,p)}})}
+ const PV=live()&&CN.day&&CN.day.prev?CN.day.prev:(pracOn()&&P.loaded?dayO().prev:null);if(PV){[PV.h,PV.l].forEach(p=>{if(p>lo0-(hi0-lo0)*.15&&p<hi0+(hi0-lo0)*.15){lo=Math.min(lo,p);hi=Math.max(hi,p)}})}
  const G=S.gap;if(G&&G.wake){const t=G.pc!=null?G.pc:(G.lo>S.px?G.hi:G.lo);lo=Math.min(lo,t);hi=Math.max(hi,t)}
  lo-=2;hi+=2;view={lo,hi,h};const Y=v=>h-(v-lo)/(hi-lo)*h,pr=46;
  const slots=Math.max(CS.length,48),bw=(w-pr)/slots,xoff=(slots-CS.length)*bw;
@@ -178,7 +178,7 @@ function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=c
  // 前高、前低、被破的領域（虛線）
  {const dl=(p,txt,dash)=>{if(p<lo||p>hi)return;g.strokeStyle=g.fillStyle=V('--mute');g.lineWidth=1;g.setLineDash(dash);g.beginPath();g.moveTo(0,Y(p));g.lineTo(w-pr,Y(p));g.stroke();g.setLineDash([]);g.font='11px sans-serif';g.fillText(txt,6,Y(p)-3)};
   if(PV){dl(PV.h,'前高',[4,3]);dl(PV.l,'前低',[4,3])}
-  if(pracOn()&&P.loaded&&P.bk)DD().domains.forEach(x=>{if(!x.off&&P.bk[x.name])dl(x.side==='空'?x.hi:x.lo,x.name+'（已破）',[2,4])})}
+  {const ddx=curDD();if(ddx&&P.bk)ddx.domains.forEach(x=>{if(!x.off&&P.bk[x.name])dl(x.side==='空'?x.hi:x.lo,x.name+'（已破）',[2,4])})}}
  CS.forEach((b,i)=>{const x=xoff+i*bw+bw/2,up=b[3]>=b[0];g.strokeStyle=g.fillStyle=up?V('--up'):V('--dn');g.beginPath();g.moveTo(x,Y(b[1]));g.lineTo(x,Y(b[2]));g.stroke();g.fillRect(x-bw*.3,Math.min(Y(b[0]),Y(b[3])),bw*.6,Math.max(1,Math.abs(Y(b[0])-Y(b[3]))))});
  // 破高／破低、起漲點／起跌點 標記（照走盤頁 drawMarks，轉多轉空用上面的箭頭）
  if(pracOn()&&P.loaded){const d0=dayO(),idx=idxNow(),placed=[];(DD().marks||[]).filter(m=>m.e<=idx&&m.kind!=='sig').forEach(m=>{const bx=barX(d0.s+m.k);if(bx<0)return;const cx=bx+bw/2,bar=CS[Math.round((cx-xoff-bw/2)/bw)];if(!bar)return;const col=V(m.kind==='brk'?'--warn':'--sim'),sz=Math.max(3,Math.min(bw*.8,6)),dn=m.side==='空'?-1:1,py=dn===1?Y(bar[2])+3:Y(bar[1])-3;g.fillStyle=col;g.beginPath();if(dn===1){g.moveTo(cx,py);g.lineTo(cx-sz,py+sz*1.6);g.lineTo(cx+sz,py+sz*1.6)}else{g.moveTo(cx,py);g.lineTo(cx-sz,py-sz*1.6);g.lineTo(cx+sz,py-sz*1.6)}g.closePath();g.fill();g.font='bold 10px sans-serif';const tw=g.measureText(m.txt).width,tx=Math.min(Math.max(cx-tw/2,2),w-pr-tw),ty=dn===1?py+sz*1.6+10:py-sz*1.6-3;if(!placed.some(p=>tx<p[1]+2&&tx+tw>p[0]-2&&Math.abs(ty-p[2])<12)){placed.push([tx,tx+tw,ty]);g.textAlign='left';g.fillText(m.txt,tx,ty)}})}
@@ -335,10 +335,13 @@ const _back=back;back=function(n){if(!pracOn())return _back(n);let o=null;for(le
 function DD(){const d=dayO(),key=JSON.stringify(SIGTF());if(!d._dd||d._ddk!==key){d._dd=SOYA_DERIVE.deriveDay({m1:P.data.m1.slice(d.s,d.e),Z:d.Z,avg:d.avg,date:d.date,prev:d.prev,domains:JSON.parse(JSON.stringify(d.domains)),events:JSON.parse(JSON.stringify(d.events||[])),cands:d.cands,module:d.module},SIGTF());d._ddk=key}return d._dd}
 function idxNow(){return P.c-dayO().s+1}
 // 領域：反灰、被破消失、訊號領域，全部照走盤頁 allBands／derive
-function rebuildBands(){if(!pracOn()||!P.loaded)return;const d=dayO(),dd=DD(),idx=idxNow(),M=dd.m1;BANDS.length=0;const bk={};(dd.brk||[]).forEach(b=>{if(b.i<=idx)bk[b.name||b.side]=b});P.bk=bk;
- dd.domains.forEach(x=>{if(!x.off&&bk[x.name])return;BANDS.push({n:x.name,lo:x.lo,hi:x.hi,on:!x.off,side:x.side==='空'?'s':'b',sl:x.sl,off:!!x.off})});
+function curDD(){return live()&&CN.dd?CN.dd:(pracOn()&&P.loaded?DD():null)}
+function bandsFromDD(dd,idx,tOf){const M=dd.m1;BANDS.length=0;const bk={};(dd.brk||[]).forEach(b=>{if(b.i<=idx)bk[b.name||b.side]=b});P.bk=bk;
+ dd.domains.forEach(x=>{if(!x.off&&bk[x.name])return;const off=!!(x.off||x.gray);BANDS.push({n:x.name,lo:x.lo,hi:x.hi,on:!off,side:x.side==='空'?'s':'b',sl:x.sl,off})});
  dd.events.filter(e=>e.sig&&e.i<=idx).forEach(e=>{const s=e.sig;let dead=false;for(let k=e.i;k<idx;k++){if(s.side==='多'?M[k][3]<=s.sl:M[k][2]>=s.sl){dead=true;break}}
-  if(!dead){const tf=(e.tfs&&e.tfs.length)?Math.min.apply(null,e.tfs):0;BANDS.push({n:s.name||('訊號領域·轉'+s.side+' '+hmS(P.data.m1[d.s+e.i-1][0]%1440)+(tf?'·'+tf+'分':'')),lo:s.lo,hi:s.hi,on:true,side:s.side==='空'?'s':'b',sl:s.sl,sigBand:true,ti:d.s+e.i-1})}})}
+  if(!dead){const tf=(e.tfs&&e.tfs.length)?Math.min.apply(null,e.tfs):0;BANDS.push({n:s.name||('訊號領域·轉'+s.side+(tOf?' '+tOf(e.i):'')+(tf?'·'+tf+'分':'')),lo:s.lo,hi:s.hi,on:true,side:s.side==='空'?'s':'b',sl:s.sl,sigBand:true,ti:tOf&&P.loaded&&!live()?dayO().s+e.i-1:null})}})}
+// 領域：反灰、被破消失、訊號領域，全部照走盤頁 allBands／derive
+function rebuildBands(){if(!pracOn()||!P.loaded)return;const d=dayO();bandsFromDD(DD(),idxNow(),i=>hmS(P.data.m1[d.s+i-1][0]%1440))}
 function sigBands(){rebuildBands()}
 const _advS=advance;advance=function(q){_advS(q);sigBands()};
 function nextOpp(){if(!pracOn()){toast('練習模式才能用');return}const d=dayO();if(P.c>=d.e){toast('這天走完了，按「下一天」');return}const e=P.oppList.find(x=>x.abs>P.c);if(e){step(e.abs-P.c);toast('到了：'+e.t)}else{toast('今天後面沒有機會了，直接走到收盤');step(d.e-P.c)}}
@@ -444,7 +447,7 @@ function connBar(){if(!connOn())return'<div class="mode" style="display:flex;ali
 function applyState(j){if(!CN.seen){CN.seen=true;S.alerts=[];S.sigs=[]}S.px=+j.px.mid.toFixed(2);S.clock=j.clock!=null?j.clock:S.clock;CN.gate=j.gate||'on';CN.oth=j.others||null;CN.acct=j.account||'模擬倉';
  S.pos=(j.positions||[]).map(p=>({id:p.id,side:p.side,lot:p.lot,ent:p.ent,stop:p.stop,carry:!!p.carry,be:p.be,lock:p.lock}));S.orders=(j.orders||[]).map(o=>({id:o.id,side:o.side,lot:o.lot,at:o.at,stop:o.stop}));
  if(j.left)S.left=j.left;if(j.candles)CS=j.candles.map(b=>b.slice(-4));
- const d=j.day;CN.day=d||null;if(d){BANDS.length=0;(d.domains||[]).forEach(x=>BANDS.push({n:x.name,lo:x.lo,hi:x.hi,on:!x.gray,side:x.side==='空'?'s':'b',sl:x.sl}));S.gap=d.gap?{lo:d.gap.lo,hi:d.gap.hi,wake:!!d.gap.wake}:null}
+ const d=j.day;CN.day=d||null;if(d){CN.dd=null;if(d.m1&&d.m1.length&&typeof SOYA_DERIVE!=='undefined'){try{CN.dd=SOYA_DERIVE.deriveDay({m1:d.m1,Z:+d.Z,avg:+d.avg,date:d.date,prev:d.prev,domains:JSON.parse(JSON.stringify(d.domains||[])),events:[],cands:d.cands||[]},SIGTF())}catch(e){CN.dd=null}}if(CN.dd)bandsFromDD(CN.dd,CN.dd.m1.length,null);else{BANDS.length=0;(d.domains||[]).forEach(x=>BANDS.push({n:x.name,lo:x.lo,hi:x.hi,on:!x.gray,side:x.side==='空'?'s':'b',sl:x.sl}))}S.gap=d.gap?{lo:d.gap.lo,hi:d.gap.hi,wake:!!d.gap.wake}:null}
  S.sigs=(j.signals||[]).map(q=>({tf:q.tf,side:q.side==='空'?'s':'b',px:q.px,k:q.k||0}));
  (j.alerts||[]).forEach(a=>{if(!S.alerts.some(x=>x.id===a.id)){S.alerts.unshift({id:a.id,t:a.t,red:!!a.red});if(a.red)toast(a.t)}});if(S.alerts.length>8)S.alerts.length=8}
 async function poll(force){if(!connOn()||CN.busy)return;const ae=document.activeElement;if(!force&&ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;CN.busy=true;let was=CN.ok;
