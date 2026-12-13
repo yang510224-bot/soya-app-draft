@@ -143,16 +143,16 @@ function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=c
  S.pos.forEach(p=>{line(p.ent,p.side==='b'?V('--up'):V('--dn'),[],'#'+p.id+(p.side==='b'?' 多':' 空'));line(p.stop,V('--mute'),[5,4],'止損')});
  S.orders.forEach(o=>line(o.at,V('--sim'),[2,3],'掛'+(o.side==='b'?'多':'空')));
  if(S.stop!=null)line(S.stop,V('--warn'),[2,3],'新單止損');if(S.em!=='mkt'&&curBand())line(entryPx(),V('--sim'),[2,3],S.em==='edge'?'邊緣單':'三層');
+ if(pracOn()){g.fillStyle=V('--fg');g.font='700 15px sans-serif';g.textAlign='right';g.fillText(dayO().date.slice(5).replace('-','/')+' '+hm(P.data.m1[P.c][0]),w-pr-8,18);g.textAlign='left'}
  g.fillStyle=V('--fg');g.font='11px sans-serif';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g.fillText(v.toFixed(1),w-pr+4,Y(v)+4)}}
 function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,p)=>x+pnl(p),0);
  const al=S.alerts;
  $('app').innerHTML=`
  <div class="top"><div class="seg"><button data-m="live" class="${live()?'on':''}">實盤</button><button data-m="prac" class="${live()?'':'on'}">練習</button></div>
- ${live()?`<button class="acct" id="acb" style="border-color:var(${a.c})"><span class="dot"></span><span>${a.n}</span><span class="mute" style="font-weight:400;margin-left:auto">▾</span></button>`:`<button class="acct" style="border-color:var(--warn)" disabled><span>${pracTitle()}</span><span class="mute" style="font-weight:400;margin-left:auto">${String(Math.floor(S.clock/60)).padStart(2,'0')}:${String(S.clock%60).padStart(2,'0')}</span></button>`}
+ ${live()?`<button class="acct" id="acb" style="border-color:var(${a.c})"><span class="dot"></span><span>${a.n}</span><span class="mute" style="font-weight:400;margin-left:auto">▾</span></button>`:`<button class="acct" style="border-color:var(--warn)" disabled><span>${pracOn()?'📚 練習':'📚 練習（載入中…）'}</span><span class="mute" style="font-weight:400;margin-left:auto">${String(Math.floor(S.clock/60)).padStart(2,'0')}:${String(S.clock%60).padStart(2,'0')}</span></button>`}
  <button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔${S.unread?'<b>'+S.unread+'</b>':''}</button></div>
  ${modBar()}
  ${live()?'':pracBar()}
- ${S.gap?`<div style="display:flex;gap:8px;align-items:center;background:rgba(255,140,0,.15);border:1px solid #ff8c00;color:var(--fg);border-radius:8px;padding:7px 10px;font-size:13px;margin-bottom:8px"><span>↕ <b>開盤跳空${S.gap.up==null?(S.gap.lo>S.px?'向上':'向下'):(S.gap.up?'向上':'向下')} ${(S.gap.hi-S.gap.lo).toFixed(1)} 點</b>（${S.gap.lo.toFixed(1)}–${S.gap.hi.toFixed(1)}）・<b>未回補</b>・距回補 ${Math.abs(S.px-(S.gap.pc!=null?S.gap.pc:(S.gap.lo>S.px?S.gap.lo:S.gap.hi))).toFixed(1)} 點</span></div>`:''}
  ${al.length?`<div class="alerts"><div class="al ${al[0].red?'red':''}"><span>${al[0].t}</span>${al.length>1?`<button id="ao">${S.alertOpen?'收':'＋'+(al.length-1)}</button>`:''}<button data-x="${al[0].id}">×</button></div>${S.alertOpen?al.slice(1).map(x=>`<div class="al ${x.red?'red':''}"><span>${x.t}</span><button data-x="${x.id}">×</button></div>`).join(''):''}</div>`:''}
  <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}</div>
  <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div><canvas id="cv"></canvas></div>
