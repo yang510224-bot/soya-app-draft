@@ -8,9 +8,9 @@
 <meta name="claude:search" content="黃金 XAUUSD 手機下單 App 的互動草稿。可切換下單帳戶與時間週期，圖上有領域色帶，快速設定止損與手數，系統檢查籌碼後才下單，並有 App 內通知。所有價格與持倉都是範例資料。">
 <style>
 /* 版面：單欄手機 App，頂部帳戶＋提醒，中間圖，底部固定下單區 */
-:root{--bg:#f3f4f6;--card:#ffffff;--fg:#14181f;--mute:#6b7380;--line:#dfe3e9;--up:#0f9d6b;--dn:#d6453d;--zone:rgba(70,110,200,.16);--zoneoff:rgba(120,120,120,.14);--warn:#b7791f;--warnbg:#fff4dc;--redbg:#fde6e4;--sim:#2f6fe0;--exam:#1e9e63;--resc:#d6453d;--surp:#c9921a;--btn:#eef0f4;--accent:#14181f;--accfg:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#8d96a5;--line:#2a303a;--up:#2fc28d;--dn:#ef6b62;--zone:rgba(100,150,255,.2);--zoneoff:rgba(150,150,150,.16);--warn:#e3b04b;--warnbg:#3a2f15;--redbg:#3d1d1b;--sim:#6b9bff;--exam:#46c887;--resc:#ef6b62;--surp:#e3b04b;--btn:#242a34;--accent:#e8ebf0;--accfg:#0e1116;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#8d96a5;--line:#2a303a;--up:#2fc28d;--dn:#ef6b62;--zone:rgba(100,150,255,.2);--zoneoff:rgba(150,150,150,.16);--warn:#e3b04b;--warnbg:#3a2f15;--redbg:#3d1d1b;--sim:#6b9bff;--exam:#46c887;--resc:#ef6b62;--surp:#e3b04b;--btn:#242a34;--accent:#e8ebf0;--accfg:#0e1116;color-scheme:dark}
+:root{--bg:#f3f4f6;--card:#ffffff;--fg:#14181f;--mute:#6b7380;--line:#dfe3e9;--up:#0f9d6b;--dn:#d6453d;--zone:rgba(70,110,200,.16);--zoneoff:rgba(120,120,120,.14);--band-s:rgba(194,57,47,.13);--band-l:rgba(18,128,92,.13);--warn:#b7791f;--warnbg:#fff4dc;--redbg:#fde6e4;--sim:#2f6fe0;--exam:#1e9e63;--resc:#d6453d;--surp:#c9921a;--btn:#eef0f4;--accent:#14181f;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#8d96a5;--line:#2a303a;--up:#2fc28d;--dn:#ef6b62;--zone:rgba(100,150,255,.2);--zoneoff:rgba(150,150,150,.16);--band-s:rgba(239,111,99,.16);--band-l:rgba(60,195,154,.16);--warn:#e3b04b;--warnbg:#3a2f15;--redbg:#3d1d1b;--sim:#6b9bff;--exam:#46c887;--resc:#ef6b62;--surp:#e3b04b;--btn:#242a34;--accent:#e8ebf0;--accfg:#0e1116;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#8d96a5;--line:#2a303a;--up:#2fc28d;--dn:#ef6b62;--zone:rgba(100,150,255,.2);--zoneoff:rgba(150,150,150,.16);--band-s:rgba(239,111,99,.16);--band-l:rgba(60,195,154,.16);--warn:#e3b04b;--warnbg:#3a2f15;--redbg:#3d1d1b;--sim:#6b9bff;--exam:#46c887;--resc:#ef6b62;--surp:#e3b04b;--btn:#242a34;--accent:#e8ebf0;--accfg:#0e1116;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}body{background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;padding-block:0;padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
 .app{width:100%;max-width:none;margin:0;display:flex;flex-direction:column;height:calc(var(--vh,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:hidden}.app>*{flex:none}@media(min-width:700px){.app{max-width:560px;margin:0 auto}}
@@ -106,11 +106,11 @@ input,select,textarea{font-size:16px!important}
 .prow button{white-space:nowrap}.app>.chart{min-height:150px}.seg[style*=column] button{min-height:24px!important;font-size:13px!important;padding:1px 4px!important}
 </style>
 <div class="app" id="app"></div>
-<script src="rules.js"></script>
+<script src="rules.js"></script><script src="derive.js"></script>
 <script>
 /* 5 分訊號開關：預設關（降級：淡點、不響、不進提醒）；打開後 5 分跟 15 分一樣處理。只存在這支手機的瀏覽器。 */
 function SIGMIN(){try{return localStorage.getItem('soya-m5on')==='1'?5:15}catch(e){return window.__m5?5:15}}
-function setM5(v){try{localStorage.setItem('soya-m5on',v?'1':'0')}catch(e){window.__m5=!!v}}
+function setM5(v){try{localStorage.setItem('soya-m5on',v?'1':'0')}catch(e){window.__m5=!!v}try{if(typeof pracOn==='function'&&pracOn()&&P.loaded){prepDay();P.sigN=P.sigList.filter(q=>q.abs<=P.c).length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;rebuildBands()}}catch(e){}}
 
 const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'exam',n:'🟩 考試倉',no:'',c:'--exam',w:false,s:'只讀・尚未解鎖'},{k:'resc',n:'🟥 拯救倉',no:'',c:'--resc',w:false,s:'只讀・尚未解鎖'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
 const TFS=[['1分',1],['5分',5],['15分',15],['30分',30],['1時',60],['4時',240],['日',1440]];
@@ -164,12 +164,22 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 function note(t){S.feed.unshift({t,time:live()?new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'練習'});if(live())S.unread++;toast(t);render()}
 function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);const css=getComputedStyle(document.documentElement);const V=n=>css.getPropertyValue(n).trim();
  let lo=1e9,hi=-1e9;CS.forEach(b=>{lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])});S.pos.forEach(p=>{const st=p.stop==null?p.ent:p.stop;lo=Math.min(lo,st,p.ent);hi=Math.max(hi,st,p.ent)});const sl_=Math.max(6,(hi-lo)*.6),lo0=lo,hi0=hi;BANDS.forEach(b=>{if(b.hi>lo0-sl_&&b.lo<hi0+sl_){lo=Math.min(lo,b.lo);hi=Math.max(hi,b.hi)}});if(S.gap&&S.gap.hi>lo0-sl_&&S.gap.lo<hi0+sl_){lo=Math.min(lo,S.gap.lo);hi=Math.max(hi,S.gap.hi)}if(S.stop!=null&&S.stop>lo0-sl_&&S.stop<hi0+sl_){lo=Math.min(lo,S.stop);hi=Math.max(hi,S.stop)}
+ const PV=(pracOn()&&P.loaded)?dayO().prev:null;if(PV){[PV.h,PV.l].forEach(p=>{if(p>lo0-(hi0-lo0)*.15&&p<hi0+(hi0-lo0)*.15){lo=Math.min(lo,p);hi=Math.max(hi,p)}})}
  const G=S.gap;if(G&&G.wake){const t=G.pc!=null?G.pc:(G.lo>S.px?G.hi:G.lo);lo=Math.min(lo,t);hi=Math.max(hi,t)}
  lo-=2;hi+=2;view={lo,hi,h};const Y=v=>h-(v-lo)/(hi-lo)*h,pr=46;
- BANDS.forEach(b=>{g.fillStyle=b.on?V('--zone'):V('--zoneoff');g.fillRect(0,Y(b.hi),w-pr,Y(b.lo)-Y(b.hi));g.fillStyle=V('--mute');g.font='11px sans-serif';{const ly0=Y(b.hi)+12,ly=ly0<46?Math.min(54,Y(b.lo)-3):ly0;g.fillText(b.n+(b.on?'':'（反灰）'),6,ly)}});
- const slots=Math.max(CS.length,48),bw=(w-pr)/slots,xoff=(slots-CS.length)*bw;CS.forEach((b,i)=>{const x=xoff+i*bw+bw/2,up=b[3]>=b[0];g.strokeStyle=g.fillStyle=up?V('--up'):V('--dn');g.beginPath();g.moveTo(x,Y(b[1]));g.lineTo(x,Y(b[2]));g.stroke();g.fillRect(x-bw*.3,Math.min(Y(b[0]),Y(b[3])),bw*.6,Math.max(1,Math.abs(Y(b[0])-Y(b[3]))))});
- if(G&&G.wake){const gd=G.lo>S.px?1:-1,tv=G.pc!=null?G.pc:(gd>0?G.hi:G.lo),ty=Y(tv);g.save();g.strokeStyle='#ff8c00';g.fillStyle='#ff8c00';g.lineWidth=1.5;g.setLineDash([7,5]);g.beginPath();g.moveTo(0,ty);g.lineTo(w-pr,ty);g.stroke();g.setLineDash([]);
-  const ax=w-pr-18,dir=ty<Y(S.px)?-1:1;g.beginPath();g.moveTo(ax,ty);g.lineTo(ax-6,ty-9*dir);g.lineTo(ax+6,ty-9*dir);g.closePath();g.fill();g.font='11px sans-serif';g.fillText('缺口回補 '+tv.toFixed(1),w-pr-110,ty-(dir<0?-14:4));g.restore()}
+ const slots=Math.max(CS.length,48),bw=(w-pr)/slots,xoff=(slots-CS.length)*bw;
+ const tfN=S.tf>=1440?240:S.tf,barX=abs=>{const kk=Math.floor((P.c-abs)/tfN);return kk>=CS.length?-1:xoff+(CS.length-1-kk)*bw};
+ BANDS.forEach(b=>{const isS=b.side==='s',x0=b.ti!=null?Math.max(0,barX(b.ti)):0,y1=Y(b.hi),y2=Y(b.lo);g.fillStyle=b.off?V('--zoneoff'):V(isS?'--band-s':'--band-l');g.fillRect(x0,y1,w-pr-x0,Math.max(2,y2-y1));
+  g.fillStyle=b.off?V('--mute'):V(isS?'--dn':'--up');g.font='11px sans-serif';{let ly=isS?y1+11:y2-3;ly=Math.max(12,Math.min(h-4,ly));g.fillText(b.n+(b.off?'（不能用）':'（'+(isS?'空':'多')+'）'),Math.max(6,x0+4),ly)}});
+ // 前高、前低、被破的領域（虛線）
+ {const dl=(p,txt,dash)=>{if(p<lo||p>hi)return;g.strokeStyle=g.fillStyle=V('--mute');g.lineWidth=1;g.setLineDash(dash);g.beginPath();g.moveTo(0,Y(p));g.lineTo(w-pr,Y(p));g.stroke();g.setLineDash([]);g.font='11px sans-serif';g.fillText(txt,6,Y(p)-3)};
+  if(PV){dl(PV.h,'前高',[4,3]);dl(PV.l,'前低',[4,3])}
+  if(pracOn()&&P.loaded&&P.bk)DD().domains.forEach(x=>{if(!x.off&&P.bk[x.name])dl(x.side==='空'?x.hi:x.lo,x.name+'（已破）',[2,4])})}
+ CS.forEach((b,i)=>{const x=xoff+i*bw+bw/2,up=b[3]>=b[0];g.strokeStyle=g.fillStyle=up?V('--up'):V('--dn');g.beginPath();g.moveTo(x,Y(b[1]));g.lineTo(x,Y(b[2]));g.stroke();g.fillRect(x-bw*.3,Math.min(Y(b[0]),Y(b[3])),bw*.6,Math.max(1,Math.abs(Y(b[0])-Y(b[3]))))});
+ // 破高／破低、起漲點／起跌點 標記（照走盤頁 drawMarks，轉多轉空用上面的箭頭）
+ if(pracOn()&&P.loaded){const d0=dayO(),idx=idxNow(),placed=[];(DD().marks||[]).filter(m=>m.e<=idx&&m.kind!=='sig').forEach(m=>{const bx=barX(d0.s+m.k);if(bx<0)return;const cx=bx+bw/2,bar=CS[Math.round((cx-xoff-bw/2)/bw)];if(!bar)return;const col=V(m.kind==='brk'?'--warn':'--sim'),sz=Math.max(3,Math.min(bw*.8,6)),dn=m.side==='空'?-1:1,py=dn===1?Y(bar[2])+3:Y(bar[1])-3;g.fillStyle=col;g.beginPath();if(dn===1){g.moveTo(cx,py);g.lineTo(cx-sz,py+sz*1.6);g.lineTo(cx+sz,py+sz*1.6)}else{g.moveTo(cx,py);g.lineTo(cx-sz,py-sz*1.6);g.lineTo(cx+sz,py-sz*1.6)}g.closePath();g.fill();g.font='bold 10px sans-serif';const tw=g.measureText(m.txt).width,tx=Math.min(Math.max(cx-tw/2,2),w-pr-tw),ty=dn===1?py+sz*1.6+10:py-sz*1.6-3;if(!placed.some(p=>tx<p[1]+2&&tx+tw>p[0]-2&&Math.abs(ty-p[2])<12)){placed.push([tx,tx+tw,ty]);g.textAlign='left';g.fillText(m.txt,tx,ty)}})}
+ if(G&&G.wake){const gd=G.lo>S.px?1:-1,tv=G.pc!=null?G.pc:(gd>0?G.hi:G.lo),ty=Y(tv);g.save();g.strokeStyle=g.fillStyle=V('--warn');g.lineWidth=1.5;g.setLineDash([8,4]);g.beginPath();g.moveTo(0,ty);g.lineTo(w-pr,ty);g.stroke();g.setLineDash([]);
+  const ax=w-pr-18,dir=ty<Y(S.px)?-1:1;g.beginPath();g.moveTo(ax,ty);g.lineTo(ax-6,ty-9*dir);g.lineTo(ax+6,ty-9*dir);g.closePath();g.fill();g.font='11px sans-serif';g.fillText('缺口回補線 '+tv.toFixed(1),w-pr-110,ty-(dir<0?-14:4));g.restore()}
  else if(G){const up=G.lo>S.px,ey=up?16:h-16;g.fillStyle='#ff8c00';g.beginPath();if(up){g.moveTo(w-pr-24,ey);g.lineTo(w-pr-12,ey);g.lineTo(w-pr-18,ey-10)}else{g.moveTo(w-pr-24,ey);g.lineTo(w-pr-12,ey);g.lineTo(w-pr-18,ey+10)}g.fill();g.font='11px sans-serif';g.fillText('缺口 '+(up?G.lo:G.hi).toFixed(0),w-pr-82,up?15:h-9)}
  S.sigs.forEach(q=>{const kk=sk(q);if(kk<0||kk>58||q.px<lo||q.px>hi)return;const x=xoff+(CS.length-1-kk)*bw+bw/2-10,y=Y(q.px);g.fillStyle=q.tf>=SIGMIN()?(q.side==='s'?V('--dn'):V('--up')):V('--mute');g.globalAlpha=q.tf>=SIGMIN()?1:.35;g.beginPath();if(q.tf>=SIGMIN()){const d=q.side==='s'?1:-1;g.moveTo(x,y);g.lineTo(x-7,y-12*d);g.lineTo(x+7,y-12*d)}else g.arc(x,y,3,0,7);g.fill();g.globalAlpha=1;if(q.tf>=SIGMIN()){g.font='700 11px sans-serif';g.fillText(q.tf+'分',x-12,y-(q.side==='s'?18:-24))}});
  const line=(v,col,dash,txt)=>{g.setLineDash(dash);g.strokeStyle=col;g.beginPath();g.moveTo(0,Y(v));g.lineTo(w-pr,Y(v));g.stroke();g.setLineDash([]);g.fillStyle=col;g.font='11px sans-serif';g.fillText(txt,w-pr-62,Y(v)-3)};
@@ -195,7 +205,7 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  ${ctBtn()}
  <div class="dk" style="margin-bottom:5px"><select id="rsel" class="stsel" style="flex:1.1">${['突破口領域','B1 當日極值轉頭','通融單（第二次回到極值）','掃盤收回','急殺到事先看好的位置','起漲／起跌點','鎖單','其他'].map(r=>`<option ${S.rule===r?'selected':''}>${r}</option>`).join('')}</select><input id="why" class="stsel" style="flex:1;min-height:0;padding:4px 8px" placeholder="備註（選填）" value="${S.note.replace(/"/g,'&quot;')}"></div>
  <div class="dk"><div class="seg"><button data-dir="b" class="${S.dir==='b'?'on':''}">做多</button><button data-dir="s" class="${S.dir==='s'?'on':''}">做空</button></div>
- <select id="stsel" class="stsel">${BANDS.filter(b=>b.on&&b.side===S.dir).map(b=>`<option value="${b.n}" ${curBand()&&curBand().n===b.n&&S.manual==null?'selected':''}>${b.n}領域 → 止損 ${(S.dir==='s'?Math.ceil((b.hi+SP+1)*10-1e-9)/10:Math.floor((b.lo-SP-1)*10+1e-9)/10).toFixed(1)}</option>`).join('')}<option value="manual" ${S.manual!=null?'selected':''}>手動輸入止損</option></select></div>
+ <select id="stsel" class="stsel">${BANDS.filter(b=>b.on&&b.side===S.dir).map(b=>`<option value="${b.n}" ${curBand()&&curBand().n===b.n&&S.manual==null?'selected':''}>${b.n}${/領域$/.test(b.n)?'':'領域'} → 止損 ${(S.dir==='s'?Math.ceil((b.hi+SP+1)*10-1e-9)/10:Math.floor((b.lo-SP-1)*10+1e-9)/10).toFixed(1)}</option>`).join('')}<option value="manual" ${S.manual!=null?'selected':''}>手動輸入止損</option></select></div>
  <div class="cmp"><div class="fld" style="flex:1.3"><small>籌碼$</small><input id="ci" inputmode="numeric" value="${S.chipIn}"></div>
  ${S.manual!=null?`<div class="fld"><small>止損</small><input id="mi" inputmode="decimal" value="${S.manual}"></div>`:`<div class="fld"><small>止損</small><b>${S.stop==null?'—':S.stop.toFixed(1)}</b></div>`}
  <div class="fld"><small>手數</small><b>${lot.toFixed(2)}</b></div></div>
@@ -298,16 +308,16 @@ candlesTF=function(tf){const m1=P.data.m1,c=P.c,T=tf>=1440?1440:tf,off=tf>=1440?
 const _candles=candles;candles=function(tf){return pracOn()?candlesTF(tf):_candles(tf)};
 function syncCS(){CS=pracOn()?candlesTF(S.tf):CS}
 function prepDay(){const d=dayO(),m1=P.data.m1;P.sigList=[];(d.cands||[]).forEach(cd=>Object.keys(cd.tfs).forEach(tf=>P.sigList.push({abs:d.s+cd.tfs[tf].i,tf:+tf,side:cd.side==='空'?'s':'b',px:cd.px,k:cd.tfs[tf].k,sig:cd.sig||null,cid:d.s+'_'+cd.px})));P.sigList.sort((a,b)=>a.abs-b.abs);
- P.evList=(d.events||[]).map(e=>({abs:d.s+e.i,k:e.k,t:e.t})).sort((a,b)=>a.abs-b.abs);P.sigN=0;P.evN=0;
+ P.evList=DD().events.filter(e=>!e.cand).map(e=>({abs:d.s+e.i,k:e.k,t:e.t,brk:!!e.brk})).sort((a,b)=>a.abs-b.abs);P.oppList=DD().events.map(e=>({abs:d.s+e.i,k:e.k,t:e.t})).sort((a,b)=>a.abs-b.abs);P.sigN=0;P.evN=0;
  const op=m1[d.s][1],pc=d.prev.c,g=op-pc;P.gapDay=Math.abs(g)>=3?{lo:Math.min(op,pc),hi:Math.max(op,pc),pc,up:g>0}:null;P.gapFill=Infinity;
  if(P.gapDay){for(let j=d.s;j<Math.min(m1.length,d.s+4000);j++){if(P.gapDay.up?m1[j][3]<=pc:m1[j][2]>=pc){P.gapFill=j;break}}}
  P.gw=false}
-function setDay(i,keep){P.di=i;const d=dayO(),m1=P.data.m1;P.c=d.s;prepDay();BANDS.length=0;d.domains.forEach(x=>BANDS.push({n:x.name,lo:x.lo,hi:x.hi,on:!x.gray,side:x.side==='空'?'s':'b',sl:x.sl}));
+function setDay(i,keep){P.di=i;const d=dayO(),m1=P.data.m1;P.c=d.s;prepDay();rebuildBands();
  S.px=m1[P.c][4];S.clock=m1[P.c][0]%1440;if(!keep){S.pos=[];}else{S.pos.forEach(p=>p.carry=true)}S.orders=[];S.left={b:500,s:500};S.ctUsed=0;S.ct=null;S.real=0;S.sigs=[];S.alerts=[];S.band=null;HIST=[];
  S.alerts.unshift({id:'g'+Date.now(),t:'📅 '+d.date.slice(5).replace('-','/')+' 盤型 '+d.module+'，領域寬 Z '+d.Z});
  advance(true);syncCS();render()}
 function advance(quiet){const d=dayO();while(P.sigN<P.sigList.length&&P.sigList[P.sigN].abs<=P.c){const q=P.sigList[P.sigN++];S.sigs.push(q);if(q.abs===P.c||!quiet){if(q.tf>=SIGMIN()&&!(quiet&&q.abs<P.c)){const ct=(d.module[0]==='上'&&q.side==='s')||(d.module[0]==='下'&&q.side==='b');const bd=BANDS.find(b=>b.on&&b.side===q.side);if(ct&&!quiet){if(!S.ct)S.ctUsed=0;S.ct={side:q.side,band:bd?bd.n:null};S.alerts.unshift({id:'ct'+q.abs,t:'⚡ '+q.tf+' 分轉'+(q.side==='s'?'空':'多')+'訊號（逆勢）：快單籌碼只開剩餘的三分之一'});toast('⚡ '+q.tf+'分逆勢訊號')}else if(!quiet){S.alerts.unshift({id:'s'+q.abs,t:'🔔 '+q.tf+' 分轉'+(q.side==='s'?'空':'多')+'訊號（順勢）'})}}}}
- while(P.evN<P.evList.length&&P.evList[P.evN].abs<=P.c){const e=P.evList[P.evN++];if(!quiet&&e.abs===P.c)S.alerts.unshift({id:'e'+e.abs,t:(e.k==='進領域'?'📍 ':'🕘 ')+e.t,red:e.k==='進領域'})}
+ while(P.evN<P.evList.length&&P.evList[P.evN].abs<=P.c){const e=P.evList[P.evN++];if(!quiet&&e.abs===P.c)S.alerts.unshift({id:'e'+e.abs,t:(e.brk?'⚠ ':e.k==='進領域'||/出現$/.test(e.k)?'📍 ':'🕘 ')+e.t,red:e.k==='進領域'||!!e.brk})}
  if(S.alerts.length>8)S.alerts.length=8;
  // 缺口
  const G=P.gapDay;if(!G||P.c>=P.gapFill){if(G&&S.gap&&!quiet)toast('✅ 開盤缺口已回補');S.gap=null;return}
@@ -318,11 +328,16 @@ function pushHist(){HIST.push(JSON.stringify({c:P.c,px:S.px,clock:S.clock,pos:S.
 const _step=step;step=function(n){if(!pracOn())return _step(n);if(n<0){back(-n);return}const d=dayO(),m1=P.data.m1;for(let i=0;i<n;i++){if(P.c>=d.e){toast('這天走完了，按「下一天」');break}pushHist();P.c++;const b=m1[P.c];S.px=b[4];S.clock=b[0]%1440;hits(b);advance(false)}syncCS();render()};
 const _back=back;back=function(n){if(!pracOn())return _back(n);let o=null;for(let i=0;i<n&&HIST.length;i++)o=HIST.pop();if(!o){toast('已經回到這天的起點了');return}const x=JSON.parse(o);P.c=x.c;S.px=x.px;S.clock=x.clock;S.pos=x.pos;S.orders=x.orders;S.left=x.left;S.real=x.real;S.ctUsed=x.cu;const d=dayO();S.sigs=P.sigList.filter(q=>q.abs<=P.c);P.sigN=S.sigs.length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;advance(true);syncCS();render()};
 // 訊號領域：開了的訊號（15 分以上，5 分開了才算）從出現起畫出領域，止損被碰到就消失（照走盤頁 allBands）
-function sigBands(){if(!pracOn()||!P.loaded)return;for(let i=BANDS.length-1;i>=0;i--)if(BANDS[i].sigBand)BANDS.splice(i,1);
- const m1=P.data.m1,seen={};P.sigList.forEach(q=>{if(!q.sig||q.abs>P.c||q.tf<SIGMIN()||seen[q.cid])return;seen[q.cid]=1;const s=q.sig;let dead=false;for(let k=q.abs;k<=P.c;k++){if(k===q.abs)continue;if(s.side==='多'?m1[k][3]<=s.sl:m1[k][2]>=s.sl){dead=true;break}}
-  if(!dead){const hh=hmS(m1[q.abs][0]%1440);BANDS.push({n:'訊號領域·轉'+s.side+' '+hh+' '+q.tf+'分',lo:s.lo,hi:s.hi,on:true,side:s.side==='空'?'s':'b',sl:s.sl,sigBand:true})}})}
+function DD(){const d=dayO(),key=SIGMIN();if(!d._dd||d._ddk!==key){d._dd=SOYA_DERIVE.deriveDay({m1:P.data.m1.slice(d.s,d.e),Z:d.Z,avg:d.avg,date:d.date,prev:d.prev,domains:JSON.parse(JSON.stringify(d.domains)),events:JSON.parse(JSON.stringify(d.events||[])),cands:d.cands,module:d.module},{5:key<=5?1:0,15:1,30:1,60:1});d._ddk=key}return d._dd}
+function idxNow(){return P.c-dayO().s+1}
+// 領域：反灰、被破消失、訊號領域，全部照走盤頁 allBands／derive
+function rebuildBands(){if(!pracOn()||!P.loaded)return;const d=dayO(),dd=DD(),idx=idxNow(),M=dd.m1;BANDS.length=0;const bk={};(dd.brk||[]).forEach(b=>{if(b.i<=idx)bk[b.name||b.side]=b});P.bk=bk;
+ dd.domains.forEach(x=>{if(!x.off&&bk[x.name])return;BANDS.push({n:x.name,lo:x.lo,hi:x.hi,on:!x.off,side:x.side==='空'?'s':'b',sl:x.sl,off:!!x.off})});
+ dd.events.filter(e=>e.sig&&e.i<=idx).forEach(e=>{const s=e.sig;let dead=false;for(let k=e.i;k<idx;k++){if(s.side==='多'?M[k][3]<=s.sl:M[k][2]>=s.sl){dead=true;break}}
+  if(!dead){const tf=(e.tfs&&e.tfs.length)?Math.min.apply(null,e.tfs):0;BANDS.push({n:s.name||('訊號領域·轉'+s.side+' '+hmS(P.data.m1[d.s+e.i-1][0]%1440)+(tf?'·'+tf+'分':'')),lo:s.lo,hi:s.hi,on:true,side:s.side==='空'?'s':'b',sl:s.sl,sigBand:true,ti:d.s+e.i-1})}})}
+function sigBands(){rebuildBands()}
 const _advS=advance;advance=function(q){_advS(q);sigBands()};
-function nextOpp(){if(!pracOn()){toast('練習模式才能用');return}const d=dayO();if(P.c>=d.e){toast('這天走完了，按「下一天」');return}const e=P.evList.find(x=>x.abs>P.c);if(e){step(e.abs-P.c);toast('到了：'+e.t)}else{toast('今天後面沒有機會了，直接走到收盤');step(d.e-P.c)}}
+function nextOpp(){if(!pracOn()){toast('練習模式才能用');return}const d=dayO();if(P.c>=d.e){toast('這天走完了，按「下一天」');return}const e=P.oppList.find(x=>x.abs>P.c);if(e){step(e.abs-P.c);toast('到了：'+e.t)}else{toast('今天後面沒有機會了，直接走到收盤');step(d.e-P.c)}}
 function nextDay(){if(!pracOn())return;const d=dayO(),m1=P.data.m1;if(P.di>=P.data.days.length-1){toast('這個月走完了');return}while(P.c<d.e){P.c++;const b=m1[P.c];S.px=b[4];hits(b)}{const RS=toRS();SOYA.cancelAllPend(RS);const done=SOYA.overnightProtect(RS,S.px,SP,+d.avg||0);fromRS(RS);if(done.length)note('過夜單自動保本 '+done.length+' 張')}setDay(P.di+1,true);toast('換日：持倉過夜（'+S.pos.length+' 張）')}
 function swap(to){SV[lastMode]={px:S.px,clock:S.clock,pos:S.pos,orders:S.orders,left:S.left,sigs:S.sigs,ct:S.ct,ctUsed:S.ctUsed,gap:S.gap,alerts:S.alerts,real:S.real,CS,bands:BANDS.map(b=>({...b})),hist:HIST,band:S.band};const v=SV[to];lastMode=to;if(!v)return;Object.assign(S,{px:v.px,clock:v.clock,pos:v.pos,orders:v.orders,left:v.left,sigs:v.sigs,ct:v.ct,ctUsed:v.ctUsed,gap:v.gap,alerts:v.alerts,real:v.real,band:v.band});CS=v.CS;HIST=v.hist;BANDS.length=0;v.bands.forEach(b=>BANDS.push(b))}
 const _render=render;render=function(){if(lastMode!==S.mode){swap(S.mode);if(pracOn())syncCS()}_render();if($('pm'))$('pm').onchange=e=>loadMonth(e.target.value);if($('pd'))$('pd').onchange=e=>setDay(+e.target.value,false);if($('nd'))$('nd').onclick=nextDay};
