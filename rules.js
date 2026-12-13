@@ -70,6 +70,17 @@ function fillPend(S,bar,sp){const fills=[];S.pend=S.pend.filter(o=>{const hit=o.
   S.pos.push({id:o.id,side:o.side,entry:fp,stop:o.stop,d0:Math.abs(fp-o.stop),lots:o.lots,open:true,risk:o.risk,riskLeft:o.risk,locked:false,layer:o.layer});fills.push({id:o.id,fp});return false});return fills}
 function cancelPend(S,id){const o=S.pend.find(x=>x.id===id);if(!o)return{ok:false};S.used[o.side]=Math.max(0,S.used[o.side]-o.risk);S.pend=S.pend.filter(x=>x!==o);return{ok:true,rf:o.risk}}
 function cancelAllPend(S){S.pend.forEach(o=>{S.used[o.side]=Math.max(0,S.used[o.side]-o.risk)});const n=S.pend.length;S.pend=[];return{ok:true,n}}
-const API={LAYERS,layerPlan,placeLayers,edgePlan,placeEdge,fillPend,cancelPend,cancelAllPend,newState,lotsFor,keepLots,curRisk,giveBack,stopFor,nearBand,lockedNow,openOrder,hitCheck,closeAll,partClose,protect,keep,setStop,lock,pairClose,overnightProtect,chipsLeft};
+// 盤型提示（照 tpl8 suspectRange 三判準中二；疑似 V 型／疑似到 V 為草案）。
+// prev＝前一日 {h,l,c}；pp＝前前日 {h,l,c}（可缺）；bars＝前一日分鐘棒 [[ts,o,h,l,c]]（可缺）；domains＝今日領域 [{lo,hi}]
+function suspectRange(prev,pp,bars,domains,module){let n=0;try{const p=prev;if(pp&&p.h<=pp.h&&p.l>=pp.l)n++;
+ const R=p.h-p.l;if(R>0&&bars&&bars.length){const up=p.l+R*.75,dn=p.l+R*.25;let last='',tr=0;bars.forEach(b=>{const zs=(b[2]>=up&&b[3]<=dn)?(b[4]>=b[1]?['L','U']:['U','L']):b[2]>=up?['U']:b[3]<=dn?['L']:[];zs.forEach(z=>{if(last&&z!==last)tr++;last=z})});if(tr>=2)n++}
+ if((domains||[]).some(d=>p.c>=d.lo&&p.c<=d.hi))n++}catch(e){}return n>=2&&!/震盪|V/.test(module||'')}
+// 疑似 V 型：前一天先破前前日低（高），之後反向走了全幅 60% 以上，收盤回到前前日區間內。回 '上V'（破低後翻上）、'下V'、或 ''。
+function suspectV(prev,pp){if(!prev||!pp)return'';const R=prev.h-prev.l;if(!(R>0))return'';
+ if(prev.l<pp.l&&prev.c>=pp.l&&prev.c<=pp.h&&prev.c-prev.l>=R*.6)return'上V';
+ if(prev.h>pp.h&&prev.c<=pp.h&&prev.c>=pp.l&&prev.h-prev.c>=R*.6)return'下V';return''}
+// 疑似到 V：今天盤中已破前一天低（高）、現價還在外面沒回到前一天區間。lo/hi＝今天到目前為止的最低／最高，px＝現價。回 '下破待V'／'上破待V'／''。
+function suspectToV(prev,lo,hi,px){if(!prev)return'';if(lo<prev.l&&px<prev.l)return'下破待V';if(hi>prev.h&&px>prev.h)return'上破待V';return''}
+const API={suspectRange,suspectV,suspectToV,LAYERS,layerPlan,placeLayers,edgePlan,placeEdge,fillPend,cancelPend,cancelAllPend,newState,lotsFor,keepLots,curRisk,giveBack,stopFor,nearBand,lockedNow,openOrder,hitCheck,closeAll,partClose,protect,keep,setStop,lock,pairClose,overnightProtect,chipsLeft};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SOYA=API;
 })(typeof window!=='undefined'?window:this);
