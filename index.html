@@ -153,6 +153,7 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  <button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔${S.unread?'<b>'+S.unread+'</b>':''}</button></div>
  ${modBar()}
  ${live()?'':pracBar()}
+ ${S.gap?`<div style="display:flex;gap:8px;align-items:center;background:rgba(255,140,0,.15);border:1px solid #ff8c00;color:var(--fg);border-radius:8px;padding:7px 10px;font-size:13px;margin-bottom:8px"><span>↕ <b>開盤跳空${S.gap.up==null?(S.gap.lo>S.px?'向上':'向下'):(S.gap.up?'向上':'向下')} ${(S.gap.hi-S.gap.lo).toFixed(1)} 點</b>（${S.gap.lo.toFixed(1)}–${S.gap.hi.toFixed(1)}）・<b>未回補</b>・距回補 ${Math.abs(S.px-(S.gap.pc!=null?S.gap.pc:(S.gap.lo>S.px?S.gap.lo:S.gap.hi))).toFixed(1)} 點</span></div>`:''}
  ${al.length?`<div class="alerts"><div class="al ${al[0].red?'red':''}"><span>${al[0].t}</span>${al.length>1?`<button id="ao">${S.alertOpen?'收':'＋'+(al.length-1)}</button>`:''}<button data-x="${al[0].id}">×</button></div>${S.alertOpen?al.slice(1).map(x=>`<div class="al ${x.red?'red':''}"><span>${x.t}</span><button data-x="${x.id}">×</button></div>`).join(''):''}</div>`:''}
  <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}</div>
  <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div><canvas id="cv"></canvas></div>
@@ -261,10 +262,10 @@ function advance(quiet){const d=dayO();while(P.sigN<P.sigList.length&&P.sigList[
  while(P.evN<P.evList.length&&P.evList[P.evN].abs<=P.c){const e=P.evList[P.evN++];if(!quiet&&e.abs===P.c)S.alerts.unshift({id:'e'+e.abs,t:(e.k==='進領域'?'📍 ':'🕘 ')+e.t,red:e.k==='進領域'})}
  if(S.alerts.length>8)S.alerts.length=8;
  // 缺口
- const G=P.gapDay;if(!G||P.c>=P.gapFill){S.gap=null;return}
+ const G=P.gapDay;if(!G||P.c>=P.gapFill){if(G&&S.gap&&!quiet)toast('✅ 開盤缺口已回補');S.gap=null;return}
  const m1=P.data.m1,wake0=S.gap&&S.gap.wake;if(S.gap&&P.gw&&!S.gap.wake)P.gw=false;
  let w=P.gw;if(!w&&!quiet&&!P.gwDone){const up=G.lo>S.px,near=Math.abs((up?G.lo:G.hi)-S.px),mv=S.px-m1[Math.max(0,P.c-240)][4];if(near<=0.5*d.avg&&(up?mv>=3*d.Z:mv<=-3*d.Z)){w=true;P.gw=true;P.gwDone=true;wakeAlert()}}
- S.gap={lo:G.lo,hi:G.hi,wake:w}}
+ S.gap={lo:G.lo,hi:G.hi,wake:w,pc:G.pc,up:G.up}}
 function pushHist(){HIST.push(JSON.stringify({c:P.c,px:S.px,clock:S.clock,pos:S.pos,orders:S.orders,left:S.left,real:S.real,cu:S.ctUsed}));if(HIST.length>900)HIST.shift()}
 const _step=step;step=function(n){if(!pracOn())return _step(n);if(n<0){back(-n);return}const d=dayO(),m1=P.data.m1;for(let i=0;i<n;i++){if(P.c>=d.e){toast('這天走完了，按「下一天」');break}pushHist();P.c++;const b=m1[P.c];S.px=b[4];S.clock=b[0]%1440;hits(b[2],b[3]);advance(false)}syncCS();render()};
 const _back=back;back=function(n){if(!pracOn())return _back(n);let o=null;for(let i=0;i<n&&HIST.length;i++)o=HIST.pop();if(!o){toast('已經回到這天的起點了');return}const x=JSON.parse(o);P.c=x.c;S.px=x.px;S.clock=x.clock;S.pos=x.pos;S.orders=x.orders;S.left=x.left;S.real=x.real;S.ctUsed=x.cu;const d=dayO();S.sigs=P.sigList.filter(q=>q.abs<=P.c);P.sigN=S.sigs.length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;advance(true);syncCS();render()};
