@@ -95,6 +95,7 @@ input,select,textarea{font-size:16px!important}
 .ctb{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:46px;margin-bottom:5px;border:2px solid var(--dn);background:rgba(220,60,60,.12);color:var(--fg);border-radius:10px;padding:5px 12px;font-size:16px}.ctb b{font-size:17px}.ctb span{font-size:12px;color:var(--mute)}.ctb.warn{border-color:var(--warn)}.ctb:disabled{opacity:.4}.chart.gw{border:3px solid #ff8c00;animation:gw 1.1s ease-in-out 4}@keyframes gw{50%{box-shadow:0 0 0 4px rgba(255,140,0,.45) inset}}.module{display:flex;align-items:baseline;gap:10px;background:rgba(15,157,107,.16);color:var(--up);border-radius:8px;padding:3px 12px;margin-bottom:5px;font-weight:700}.module b{font-size:22px;line-height:1.2}.module span{font-size:12px;color:var(--mute);font-weight:400}.module em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);font-weight:400}
 </style>
 <div class="app" id="app"></div>
+<script src="rules.js"></script>
 <script>
 /* 5 分訊號開關：預設關（降級：淡點、不響、不進提醒）；打開後 5 分跟 15 分一樣處理。只存在這支手機的瀏覽器。 */
 function SIGMIN(){try{return localStorage.getItem('soya-m5on')==='1'?5:15}catch(e){return window.__m5?5:15}}
@@ -120,15 +121,33 @@ function entryPx(){const b=curBand();if(S.em==='edge'&&b)return S.dir==='s'?b.hi
 Object.defineProperty(S,'stop',{get:stopOf});
 const dist=()=>S.stop==null?null:Math.abs(entryPx()-S.stop);
 const sideOK=side=>S.stop!=null&&side===S.dir&&(side==='b'?S.stop<entryPx():S.stop>entryPx());
-function lotFor(){const d=dist();if(d==null||d<0.5)return 0;return Math.floor(S.chipIn/((d+.3)*100)*100)/100}
-function riskOf(lot,d){return lot*100*(d+.3)}
+/* 手數、籌碼、掛三層、邊緣單：一律呼叫 rules.js（跟走盤頁同一份算法）。App 的 b/s 對應規則檔的 多/空。 */
+const SD=side=>side==='b'?'多':'空';
+function adrNow(){const d=live()&&CN.day?CN.day:(typeof dayO==='function'?dayO():null);if(!d)return 0;return +d.avg||(+d.Z?+d.Z*10:0)}
+function effRisk(side){let r=+S.chipIn||0;const l=S.left[side];if(r>l&&r-l<=1.5)r=l;return r}
+function layOn(){return {極深水:1,深水:1,淺水:1}}
+function bandR(){const b=curBand();return b?{name:b.n,side:SD(b.side),lo:b.lo,hi:b.hi}:null}
+function planOf(side){
+ if(S.em==='lay')return SOYA.layerPlan({side:SD(side),stop:S.stop,risk:effRisk(side),adr:adrNow(),px:S.px,layerOn:layOn()});
+ if(S.em==='edge')return SOYA.edgePlan({band:bandR(),sp:SP,risk:effRisk(side),px:S.px});
+ return null}
+function lotFor(){if(S.stop==null||S.em==='lay')return 0;if(S.em==='edge'){const p=SOYA.edgePlan({band:bandR(),sp:SP,risk:effRisk(S.dir),px:S.px});return p?p.lots:0}return SOYA.lotsFor(effRisk(S.dir),S.px,S.stop)}
+function riskOf(lot,d){return effRisk(S.dir)}
 function gate(side){
  if(live()&&!acc().w)return{ok:false,t:'這個帳戶只讀，下單鈕鎖住。'};
  if(S.stop==null)return{ok:false,t:'這個方向現在沒有可用的領域，請選手動止損。'};
  if(!sideOK(side))return{ok:false,t:'止損跟方向對不上，請再選一次結構。'};
+ const l=S.left[side],r=effRisk(side);
+ if(!(r>0))return{ok:false,t:'先填這張單願意賠多少。'};
+ if(S.em==='lay'){const pl=planOf(side);if(!adrNow())return{ok:false,t:'還沒有平均波幅，掛三層算不出來。'};if(!pl)return{ok:false,t:'先選結構或寫好止損，並填願意賠多少。'};if(pl.err)return{ok:false,t:pl.err};
+  const rs=pl.rows.filter(x=>x.r>0&&x.lots>0&&x.ok);if(!rs.length)return{ok:false,t:'沒有可以掛的層（價位已經在現價裡面，或金額太小）。'};
+  const tot=rs.reduce((a,x)=>a+x.r,0);if(tot>l)return{ok:false,t:'這一邊額度不夠（今天剩 $'+l.toFixed(0)+'，這組要 $'+tot+'）。'};
+  return{ok:true,t:rs.map(x=>x.k+' 掛 '+x.entry.toFixed(2)+'　'+x.lots.toFixed(2)+' 手').join('；')+'；全部成交最多賠 $'+tot,plan:pl,rs}}
+ if(S.em==='edge'){const pl=planOf(side);if(!pl)return{ok:false,t:'先選結構，才知道掛哪個領域邊緣。'};if(!(pl.lots>0))return{ok:false,t:'籌碼太小，掛不出邊緣單。'};if(!pl.ok)return{ok:false,t:'現價已在邊緣價裡面，不掛。'};if(pl.r>l)return{ok:false,t:'這一邊額度不夠（今天剩 $'+l.toFixed(0)+'，邊緣單要 $'+pl.r+'）。'};
+  return{ok:true,t:'邊緣掛 '+pl.entry.toFixed(2)+'　止損 '+S.stop.toFixed(1)+'　'+pl.lots.toFixed(2)+' 手，最多賠 $'+pl.r,plan:pl}}
  const lot=lotFor();if(lot<0.01)return{ok:false,t:'籌碼太小或止損太近，算出來不到 0.01 手。'};
- const l=S.left[side];if(S.chipIn>l)return{ok:false,t:'這邊今天只剩 $'+l.toFixed(0)+'，你填了 $'+S.chipIn+'。'};
- return{ok:true,t:'手數 '+lot.toFixed(2)+'，這張最多賠 $'+riskOf(lot,dist()).toFixed(0)+'，下完這邊剩 $'+(l-riskOf(lot,dist())).toFixed(0)}}
+ if(r>l)return{ok:false,t:'這一邊今天額度不夠（今天剩 $'+l.toFixed(0)+'，你填了 $'+S.chipIn+'）。'};
+ return{ok:true,t:'手數 '+lot.toFixed(2)+'，這張最多賠 $'+r.toFixed(0)+'，下完這邊剩 $'+(l-r).toFixed(0)}}
 function pnl(p){return(p.side==='b'?S.px-p.ent:p.ent-S.px)*p.lot*100}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
 function note(t){S.feed.unshift({t,time:live()?new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'練習'});if(live())S.unread++;toast(t);render()}
@@ -211,10 +230,10 @@ function ctBtn(){if(!S.ct)return'';const sd=S.ct.side,l=S.left[sd],chip=Math.flo
  return `<button class="ctb ${warn?'warn':''}" id="ct" ${chip<20?'disabled':''}><b>⚡ 逆勢快單　${sd==='s'?'做空':'做多'} $${chip}</b><span>${S.ct.band}領域外止損・現價進場・${warn?'已開 '+S.ctUsed+' 份，先停一下看盤':'還能開 '+n+' 份（剩餘÷3）'}</span></button>`}
 function ctOrder(){if(!S.ct)return;const sd=S.ct.side,chip=Math.floor(S.left[sd]/3);if(chip<20){toast('這邊籌碼不夠分了');return}
  S.dir=sd;S.band=S.ct.band;S.manual=null;S.em='mkt';S.chipIn=chip;S.rule='B1 當日極值轉頭';const lf=S.left[sd];order(sd);if(S.left[sd]<lf)S.ctUsed++;S.band=null;render()}
-function order(side){const g=gate(side);if(!g.ok)return;const lot=lotFor(),d=dist(),r=riskOf(lot,d),n=S.em==='lay'?3:1;S.left[side]-=r;const nm=live()?acc().n:'練習';
- const ent0=entryPx();
- if(S.em==='mkt'){const ent=S.px+(side==='b'?SP:-SP);S.pos.push({id:30+S.pos.length+Math.floor(Math.random()*40),side,lot,ent:+ent.toFixed(1),stop:S.stop});note(nm+' 現價'+(side==='b'?'做多':'做空')+'（'+S.rule+'）'+lot.toFixed(2)+'，止損 '+S.stop.toFixed(1)+'，佔用 $'+r.toFixed(0))}
- else{const b=curBand();const ats=S.em==='edge'?[ent0]:[b.lo+(b.hi-b.lo)*(side==='s'?.2:.8),b.lo+(b.hi-b.lo)*.5,b.lo+(b.hi-b.lo)*(side==='s'?.8:.2)];ats.forEach((at,i)=>S.orders.push({id:60+S.orders.length+i,side,lot:+(lot/ats.length).toFixed(2)||.01,at:+at.toFixed(1),stop:S.stop}));note(nm+' '+(S.em==='edge'?'邊緣單':'三層掛單')+'：'+(side==='b'?'多':'空')+' 共 '+lot.toFixed(2)+'，止損 '+S.stop.toFixed(1)+'，佔用 $'+r.toFixed(0))}
+function order(side){const g=gate(side);if(!g.ok)return;const nm=live()?acc().n:'練習';
+ if(S.em==='mkt'){const lot=lotFor(),r=effRisk(side);S.left[side]-=r;const ent=side==='b'?S.px+SP:S.px;S.pos.push({id:30+S.pos.length+Math.floor(Math.random()*40),side,lot,ent:+ent.toFixed(2),stop:S.stop});note(nm+' 現價'+(side==='b'?'做多':'做空')+'（'+S.rule+'）'+lot.toFixed(2)+' 手，止損 '+S.stop.toFixed(1)+'，佔用 $'+r.toFixed(0))}
+ else if(S.em==='edge'){const pl=g.plan;S.left[side]-=pl.r;S.orders.push({id:60+S.orders.length,side,lot:pl.lots,at:pl.entry,stop:pl.st,layer:'邊緣',risk:pl.r});note(nm+' 邊緣單：'+SD(side)+' '+pl.lots.toFixed(2)+' 手，掛 '+pl.entry.toFixed(2)+'，止損 '+pl.st.toFixed(1)+'，佔用 $'+pl.r)}
+ else{const tot=g.rs.reduce((a,x)=>a+x.r,0);S.left[side]-=tot;g.rs.forEach((x,i)=>S.orders.push({id:60+S.orders.length+i,side,lot:x.lots,at:x.entry,stop:S.stop,layer:x.k,risk:x.r}));note(nm+' 三層掛單：'+SD(side)+' '+g.rs.length+' 層，止損 '+S.stop.toFixed(1)+'，佔用 $'+tot)}
  S.note='';S.manual=null;render()}
 function act(a,id){if(a==='cx'){S.orders=S.orders.filter(o=>o.id!==id);render();return}const p=S.pos.find(x=>x.id===id);if(!p)return;
  if(a==='close'){S.pos=S.pos.filter(x=>x!==p);note('#'+id+' 已全平 '+pnl(p).toFixed(0))}
@@ -383,7 +402,7 @@ async function poll(force){if(!connOn()||CN.busy)return;const ae=document.active
 setInterval(()=>poll(false),2000);
 const _order2=order;order=async function(side){if(!connOn())return _order2(side);if(!CN.ok){toast('還沒連上 NUC，不能下單');return}if(CN.gate!=='on'){toast('閘門關閉中，只能看不能下單');return}if(S.acc!=='sim'){toast('第一階段只開🟦模擬倉');return}
  const g=gate(side);if(!g.ok)return;const b=curBand(),lot=lotFor();
- try{const j=await api('/api/order',{side,kind:S.em,stop:S.stop,lot,band:b?{name:b.n,lo:b.lo,hi:b.hi}:null,rule:S.rule,why:S.why,note:S.note,ct:!!(S.ct&&S.ct.side===side&&S.em==='mkt'&&S.rule==='B1 當日極值轉頭'),tf:S.tf});
+ try{const j=await api('/api/order',{side,kind:S.em,stop:S.stop,lot,risk:effRisk(side),layerOn:S.em==='lay'?layOn():null,band:b?{name:b.n,lo:b.lo,hi:b.hi,side:b.side}:null,rule:S.rule,why:S.why,note:S.note,ct:!!(S.ct&&S.ct.side===side&&S.em==='mkt'&&S.rule==='B1 當日極值轉頭'),tf:S.tf});
   if(j&&j.ok){S.note='';S.manual=null;note('🟦 '+(j.msg||'已送出'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出：'+(e.name==='AbortError'?'逾時':'連線失敗')+'，請先看持倉有沒有成交')}};
 const _act2=act;act=async function(a,id){if(!connOn())return _act2(a,id);if(!CN.ok){toast('還沒連上 NUC');return}if(CN.gate!=='on'){toast('閘門關閉中');return}
  try{const j=await api('/api/manage',{action:a,id});if(j&&j.ok){S.sheet=null;note('🟦 '+(j.msg||'完成'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出，請先看持倉')}};
