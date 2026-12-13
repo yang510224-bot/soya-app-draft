@@ -109,8 +109,12 @@ input,select,textarea{font-size:16px!important}
 <script src="rules.js"></script><script src="derive.js"></script>
 <script>
 /* 5 分訊號開關：預設關（降級：淡點、不響、不進提醒）；打開後 5 分跟 15 分一樣處理。只存在這支手機的瀏覽器。 */
+function tfOn(tf){const t=SIGTF();return !!t[tf]}
+function SIGTF(){let t=null;try{t=JSON.parse(localStorage.getItem('soya-sigtf')||'null')}catch(e){}if(!t)t={5:0,15:1,30:1,60:1};try{if(localStorage.getItem('soya-m5on')==='1')t[5]=1}catch(e){}return t}
+function setSigTf(tf,v){const t=SIGTF();t[tf]=v?1:0;try{localStorage.setItem('soya-sigtf',JSON.stringify(t));if(tf===5)localStorage.setItem('soya-m5on',v?'1':'0')}catch(e){window.__m5=!!v}refreshSig()}
+function refreshSig(){try{if(typeof pracOn==='function'&&pracOn()&&P.loaded){prepDay();P.sigN=P.sigList.filter(q=>q.abs<=P.c).length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;rebuildBands()}}catch(e){}}
 function SIGMIN(){try{return localStorage.getItem('soya-m5on')==='1'?5:15}catch(e){return window.__m5?5:15}}
-function setM5(v){try{localStorage.setItem('soya-m5on',v?'1':'0')}catch(e){window.__m5=!!v}try{if(typeof pracOn==='function'&&pracOn()&&P.loaded){prepDay();P.sigN=P.sigList.filter(q=>q.abs<=P.c).length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;rebuildBands()}}catch(e){}}
+function setM5(v){setSigTf(5,v)}
 
 const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'exam',n:'🟩 考試倉',no:'',c:'--exam',w:false,s:'只讀・尚未解鎖'},{k:'resc',n:'🟥 拯救倉',no:'',c:'--resc',w:false,s:'只讀・尚未解鎖'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
 const TFS=[['1分',1],['5分',5],['15分',15],['30分',30],['1時',60],['4時',240],['日',1440]];
@@ -181,7 +185,7 @@ function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=c
  if(G&&G.wake){const gd=G.lo>S.px?1:-1,tv=G.pc!=null?G.pc:(gd>0?G.hi:G.lo),ty=Y(tv);g.save();g.strokeStyle=g.fillStyle=V('--warn');g.lineWidth=1.5;g.setLineDash([8,4]);g.beginPath();g.moveTo(0,ty);g.lineTo(w-pr,ty);g.stroke();g.setLineDash([]);
   const ax=w-pr-18,dir=ty<Y(S.px)?-1:1;g.beginPath();g.moveTo(ax,ty);g.lineTo(ax-6,ty-9*dir);g.lineTo(ax+6,ty-9*dir);g.closePath();g.fill();g.font='11px sans-serif';g.fillText('缺口回補線 '+tv.toFixed(1),w-pr-110,ty-(dir<0?-14:4));g.restore()}
  else if(G){const up=G.lo>S.px,ey=up?16:h-16;g.fillStyle='#ff8c00';g.beginPath();if(up){g.moveTo(w-pr-24,ey);g.lineTo(w-pr-12,ey);g.lineTo(w-pr-18,ey-10)}else{g.moveTo(w-pr-24,ey);g.lineTo(w-pr-12,ey);g.lineTo(w-pr-18,ey+10)}g.fill();g.font='11px sans-serif';g.fillText('缺口 '+(up?G.lo:G.hi).toFixed(0),w-pr-82,up?15:h-9)}
- S.sigs.forEach(q=>{const kk=sk(q);if(kk<0||kk>58||q.px<lo||q.px>hi)return;const x=xoff+(CS.length-1-kk)*bw+bw/2-10,y=Y(q.px);g.fillStyle=q.tf>=SIGMIN()?(q.side==='s'?V('--dn'):V('--up')):V('--mute');g.globalAlpha=q.tf>=SIGMIN()?1:.35;g.beginPath();if(q.tf>=SIGMIN()){const d=q.side==='s'?1:-1;g.moveTo(x,y);g.lineTo(x-7,y-12*d);g.lineTo(x+7,y-12*d)}else g.arc(x,y,3,0,7);g.fill();g.globalAlpha=1;if(q.tf>=SIGMIN()){g.font='700 11px sans-serif';g.fillText(q.tf+'分',x-12,y-(q.side==='s'?18:-24))}});
+ S.sigs.forEach(q=>{const kk=sk(q);if(kk<0||kk>58||q.px<lo||q.px>hi)return;const x=xoff+(CS.length-1-kk)*bw+bw/2-10,y=Y(q.px);g.fillStyle=tfOn(q.tf)?(q.side==='s'?V('--dn'):V('--up')):V('--mute');g.globalAlpha=tfOn(q.tf)?1:.35;g.beginPath();if(tfOn(q.tf)){const d=q.side==='s'?1:-1;g.moveTo(x,y);g.lineTo(x-7,y-12*d);g.lineTo(x+7,y-12*d)}else g.arc(x,y,3,0,7);g.fill();g.globalAlpha=1;if(tfOn(q.tf)){g.font='700 11px sans-serif';g.fillText(q.tf+'分',x-12,y-(q.side==='s'?18:-24))}});
  const line=(v,col,dash,txt)=>{g.setLineDash(dash);g.strokeStyle=col;g.beginPath();g.moveTo(0,Y(v));g.lineTo(w-pr,Y(v));g.stroke();g.setLineDash([]);g.fillStyle=col;g.font='11px sans-serif';g.fillText(txt,w-pr-62,Y(v)-3)};
  S.pos.forEach(p=>{line(p.ent,p.side==='b'?V('--up'):V('--dn'),[],'#'+p.id+(p.side==='b'?' 多':' 空'));line(p.stop,V('--mute'),[5,4],'止損')});
  S.orders.forEach(o=>line(o.at,V('--sim'),[2,3],'掛'+(o.side==='b'?'多':'空')));
@@ -201,7 +205,7 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div><canvas id="cv"></canvas></div>
  <button class="pb pan" id="pl" style="margin-bottom:0"><span>手上 ${S.pos.length} 張・掛單 ${S.orders.length}</span><b style="color:var(${tot>=0?'--up':'--dn'})">${tot>=0?'+':''}${tot.toFixed(0)} ▴</b></button>
  <div class="dock">
- ${live()?'':(S.ctlOpen?`<div class="prow"><button id="nx" style="flex:2;background:var(--fg);color:var(--bg);font-weight:700">⏭ 下個機會</button></div><div class="prow"><button data-st="-5">−5</button><button data-st="-1">−1</button><button data-st="1">+1</button><button data-st="5">+5</button><button data-st="15">+15</button><button id="nd">下一天▶</button><button id="cl" style="flex:none;width:36px" aria-label="收起回放">▾</button></div>`:`<div class="prow"><button id="cl" style="min-height:26px;font-size:12px">⏱ 回放 ▴</button></div>`)}
+ ${live()?'':(S.ctlOpen?`<div class="prow"><button id="nx" style="flex:2;background:var(--fg);color:var(--bg);font-weight:700">⏭ 下個機會</button><button id="ud">↶ 撤回</button><button id="mo" style="flex:none;width:44px">⋯</button></div><div class="prow"><button data-st="-5">−5</button><button data-st="-1">−1</button><button data-st="1">+1</button><button data-st="5">+5</button><button data-st="15">+15</button><button id="nd">下一天▶</button><button id="cl" style="flex:none;width:36px" aria-label="收起回放">▾</button></div>`:`<div class="prow"><button id="cl" style="min-height:26px;font-size:12px">⏱ 回放 ▴</button></div>`)}
  ${ctBtn()}
  <div class="dk" style="margin-bottom:5px"><select id="rsel" class="stsel" style="flex:1.1">${['突破口領域','B1 當日極值轉頭','通融單（第二次回到極值）','掃盤收回','急殺到事先看好的位置','起漲／起跌點','鎖單','其他'].map(r=>`<option ${S.rule===r?'selected':''}>${r}</option>`).join('')}</select><input id="why" class="stsel" style="flex:1;min-height:0;padding:4px 8px" placeholder="備註（選填）" value="${S.note.replace(/"/g,'&quot;')}"></div>
  <div class="dk"><div class="seg"><button data-dir="b" class="${S.dir==='b'?'on':''}">做多</button><button data-dir="s" class="${S.dir==='s'?'on':''}">做空</button></div>
@@ -237,7 +241,7 @@ function bind(){const q=(s,f)=>document.querySelectorAll(s).forEach(f);
  q('[data-st]',e=>e.onclick=()=>step(+e.dataset.st));
  if($('cl'))$('cl').onclick=()=>{S.ctlOpen=!S.ctlOpen;render()};
  if($('nd'))$('nd').onclick=()=>{S.clock=600;note('練習：換到下一天（範例）')};
- if($('nx'))$('nx').onclick=nextOpp;
+ if($('nx'))$('nx').onclick=nextOpp;if($('ud'))$('ud').onclick=()=>{if(!HIST.length){toast('沒有可以撤回的動作');return}back(1);toast('已撤回上一個動作')};if($('mo'))$('mo').onclick=()=>moreSheet();
  if($('sw'))$('sw').onclick=()=>{const p=S.pos[S.pos.length-1];if(!p)return;S.pos=S.pos.filter(x=>x!==p);const lost=p.lot*100*Math.abs(p.ent-p.stop);note('✕ #'+p.id+' '+(p.side==='b'?'多':'空')+' '+p.lot.toFixed(2)+' 被掃，賠 $'+lost.toFixed(0))};
  if($('evn'))$('evn').onclick=()=>note('📅 美國 6 月 CPI 5 分鐘後公布');
  if($('gws'))$('gws').onclick=()=>{S.gap.wake=true;S.sheet=null;render();wakeAlert()};
@@ -316,7 +320,7 @@ function setDay(i,keep){P.di=i;const d=dayO(),m1=P.data.m1;P.c=d.s;prepDay();reb
  S.px=m1[P.c][4];S.clock=m1[P.c][0]%1440;if(!keep){S.pos=[];}else{S.pos.forEach(p=>p.carry=true)}S.orders=[];S.left={b:500,s:500};S.ctUsed=0;S.ct=null;S.real=0;S.sigs=[];S.alerts=[];S.band=null;HIST=[];
  S.alerts.unshift({id:'g'+Date.now(),t:'📅 '+d.date.slice(5).replace('-','/')+' 盤型 '+d.module+'，領域寬 Z '+d.Z});
  advance(true);syncCS();render()}
-function advance(quiet){const d=dayO();while(P.sigN<P.sigList.length&&P.sigList[P.sigN].abs<=P.c){const q=P.sigList[P.sigN++];S.sigs.push(q);if(q.abs===P.c||!quiet){if(q.tf>=SIGMIN()&&!(quiet&&q.abs<P.c)){const ct=(d.module[0]==='上'&&q.side==='s')||(d.module[0]==='下'&&q.side==='b');const bd=BANDS.find(b=>b.on&&b.side===q.side);if(ct&&!quiet){if(!S.ct)S.ctUsed=0;S.ct={side:q.side,band:bd?bd.n:null};S.alerts.unshift({id:'ct'+q.abs,t:'⚡ '+q.tf+' 分轉'+(q.side==='s'?'空':'多')+'訊號（逆勢）：快單籌碼只開剩餘的三分之一'});toast('⚡ '+q.tf+'分逆勢訊號')}else if(!quiet){S.alerts.unshift({id:'s'+q.abs,t:'🔔 '+q.tf+' 分轉'+(q.side==='s'?'空':'多')+'訊號（順勢）'})}}}}
+function advance(quiet){const d=dayO();while(P.sigN<P.sigList.length&&P.sigList[P.sigN].abs<=P.c){const q=P.sigList[P.sigN++];S.sigs.push(q);if(q.abs===P.c||!quiet){if(tfOn(q.tf)&&!(quiet&&q.abs<P.c)){const ct=(d.module[0]==='上'&&q.side==='s')||(d.module[0]==='下'&&q.side==='b');const bd=BANDS.find(b=>b.on&&b.side===q.side);if(ct&&!quiet){if(!S.ct)S.ctUsed=0;S.ct={side:q.side,band:bd?bd.n:null};S.alerts.unshift({id:'ct'+q.abs,t:'⚡ '+q.tf+' 分轉'+(q.side==='s'?'空':'多')+'訊號（逆勢）：快單籌碼只開剩餘的三分之一'});toast('⚡ '+q.tf+'分逆勢訊號')}else if(!quiet){S.alerts.unshift({id:'s'+q.abs,t:'🔔 '+q.tf+' 分轉'+(q.side==='s'?'空':'多')+'訊號（順勢）'})}}}}
  while(P.evN<P.evList.length&&P.evList[P.evN].abs<=P.c){const e=P.evList[P.evN++];if(!quiet&&e.abs===P.c)S.alerts.unshift({id:'e'+e.abs,t:(e.brk?'⚠ ':e.k==='進領域'||/出現$/.test(e.k)?'📍 ':'🕘 ')+e.t,red:e.k==='進領域'||!!e.brk})}
  if(S.alerts.length>8)S.alerts.length=8;
  // 缺口
@@ -328,7 +332,7 @@ function pushHist(){HIST.push(JSON.stringify({c:P.c,px:S.px,clock:S.clock,pos:S.
 const _step=step;step=function(n){if(!pracOn())return _step(n);if(n<0){back(-n);return}const d=dayO(),m1=P.data.m1;for(let i=0;i<n;i++){if(P.c>=d.e){toast('這天走完了，按「下一天」');break}pushHist();P.c++;const b=m1[P.c];S.px=b[4];S.clock=b[0]%1440;hits(b);advance(false)}syncCS();render()};
 const _back=back;back=function(n){if(!pracOn())return _back(n);let o=null;for(let i=0;i<n&&HIST.length;i++)o=HIST.pop();if(!o){toast('已經回到這天的起點了');return}const x=JSON.parse(o);P.c=x.c;S.px=x.px;S.clock=x.clock;S.pos=x.pos;S.orders=x.orders;S.left=x.left;S.real=x.real;S.ctUsed=x.cu;const d=dayO();S.sigs=P.sigList.filter(q=>q.abs<=P.c);P.sigN=S.sigs.length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;advance(true);syncCS();render()};
 // 訊號領域：開了的訊號（15 分以上，5 分開了才算）從出現起畫出領域，止損被碰到就消失（照走盤頁 allBands）
-function DD(){const d=dayO(),key=SIGMIN();if(!d._dd||d._ddk!==key){d._dd=SOYA_DERIVE.deriveDay({m1:P.data.m1.slice(d.s,d.e),Z:d.Z,avg:d.avg,date:d.date,prev:d.prev,domains:JSON.parse(JSON.stringify(d.domains)),events:JSON.parse(JSON.stringify(d.events||[])),cands:d.cands,module:d.module},{5:key<=5?1:0,15:1,30:1,60:1});d._ddk=key}return d._dd}
+function DD(){const d=dayO(),key=JSON.stringify(SIGTF());if(!d._dd||d._ddk!==key){d._dd=SOYA_DERIVE.deriveDay({m1:P.data.m1.slice(d.s,d.e),Z:d.Z,avg:d.avg,date:d.date,prev:d.prev,domains:JSON.parse(JSON.stringify(d.domains)),events:JSON.parse(JSON.stringify(d.events||[])),cands:d.cands,module:d.module},SIGTF());d._ddk=key}return d._dd}
 function idxNow(){return P.c-dayO().s+1}
 // 領域：反灰、被破消失、訊號領域，全部照走盤頁 allBands／derive
 function rebuildBands(){if(!pracOn()||!P.loaded)return;const d=dayO(),dd=DD(),idx=idxNow(),M=dd.m1;BANDS.length=0;const bk={};(dd.brk||[]).forEach(b=>{if(b.i<=idx)bk[b.name||b.side]=b});P.bk=bk;
@@ -453,8 +457,31 @@ const _order2=order;order=async function(side){if(!connOn())return _order2(side)
   if(j&&j.ok){S.note='';S.manual=null;note('🟦 '+(j.msg||'已送出'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出：'+(e.name==='AbortError'?'逾時':'連線失敗')+'，請先看持倉有沒有成交')}};
 const _act2=act;act=async function(a,id){if(!connOn())return _act2(a,id);if(!CN.ok){toast('還沒連上 NUC');return}if(CN.gate!=='on'){toast('閘門關閉中');return}
  try{const j=await api('/api/manage',{action:a,id});if(j&&j.ok){S.sheet=null;note('🟦 '+(j.msg||'完成'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出，請先看持倉')}};
+
+// 撤回上一個動作（下單、管單都能撤）：動作前存一份，動作後有變才留
+(function(){const st=()=>JSON.stringify({pos:S.pos,orders:S.orders,left:S.left,real:S.real,ct:S.ctUsed});
+ const wrap=f=>function(){if(!pracOn())return f.apply(this,arguments);const b=st(),snap=JSON.stringify({c:P.c,px:S.px,clock:S.clock,pos:S.pos,orders:S.orders,left:S.left,real:S.real,cu:S.ctUsed});const r=f.apply(this,arguments);if(st()!==b){HIST.push(snap);if(HIST.length>900)HIST.shift()}return r};
+ const o1=order;order=wrap(o1);const a1=act;act=wrap(a1)})();
+
+// 更多：今日的盤與提醒、目前出現的機會與理由、轉頭訊號時區、這個機會我不做、重新開始這一天（照走盤頁）
+function moreSheet(){if(!pracOn()||!P.loaded){toast('練習模式才有');return}const old=$('morov');if(old)old.remove();const d=dayO(),dd=DD(),idx=idxNow(),e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const rows=dd.domains.map(x=>{const brk=P.bk&&P.bk[x.name]&&!x.off;return`<tr><td>${e(x.name)}</td><td>${e(x.side)}</td><td>${x.lo}～${x.hi}</td><td>${x.sl}</td><td>${x.off?'<span style="color:var(--warn)">反灰不能用</span>':brk?'<span style="color:var(--mute)">已破</span>':'可用'}</td></tr>`}).join('');
+ const evs=dd.events.filter(x=>x.i<=idx).slice().reverse().slice(0,40).map(x=>{const m=P.data.m1[d.s+x.i-1];return`<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="mute">${m?hmS(m[0]%1440):''}</span> <b>${e(x.k)}</b> ${e(x.t)}${x.why?`<div class="mute" style="font-size:12px">為什麼是機會：${e(x.why)}</div>`:''}</div>`}).join('')||'<div class="mute">還沒有。按「下個機會」，或自己一分一分往前走。</div>';
+ const tfb=[5,15,30,60].map(t=>`<button data-sg="${t}" style="min-height:34px;${tfOn(t)?'background:var(--fg);color:var(--bg)':''}">${t===60?'1小時':t+'分'}</button>`).join('');
+ const o=document.createElement('div');o.id='morov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:flex-end';
+ o.innerHTML=`<div style="background:var(--bg,#fff);width:100%;max-height:88dvh;overflow:auto;padding:14px 16px;border-radius:16px 16px 0 0;display:grid;gap:8px"><div style="display:flex;justify-content:space-between"><b>今日的盤與提醒</b><button id="mox" style="min-height:32px">關</button></div>
+ <div>${e(d.date)}　<b>${e(d.module)}</b>${tagHtml()}　平均五日波幅 ${d.avg}　Z ${d.Z}　跳空 ${d.gap>0?'+':''}${d.gap}</div>
+ <div style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr><th align=left>領域</th><th>方向</th><th>範圍</th><th>止損</th><th>可用？</th></tr>${rows}</table></div>
+ <div class="mute" style="font-size:12px">每邊每天 $500，怎麼分幾張自己決定。對鎖單不算籌碼；每天鎖空單一次、鎖多單一次。切日時沒平的單會用現價全平。</div>
+ <b>目前出現的機會與理由</b><div style="display:flex;gap:6px;align-items:center;font-size:12px"><span class="mute">轉頭訊號時區</span>${tfb}</div><div style="max-height:34dvh;overflow:auto;font-size:13px">${evs}</div>
+ <input id="skw" placeholder="這個機會我不做，寫一句為什麼" style="font-size:16px;min-height:40px"><div style="display:flex;gap:8px"><button id="sks" style="flex:1;min-height:42px">這個機會我不做（記一句理由）</button><button id="rst" style="flex:1;min-height:42px">重新開始這一天</button></div></div>`;
+ document.body.appendChild(o);$('mox').onclick=()=>o.remove();o.addEventListener('click',ev=>{if(ev.target===o)o.remove()});
+ o.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{setSigTf(+b.dataset.sg,!tfOn(+b.dataset.sg));moreSheet();render()});
+ $('sks').onclick=()=>{const w=$('skw').value.trim();if(!w){toast('不做也請寫一句為什麼');return}plog('不做',{why:w});o.remove();toast('已記錄')};
+ $('rst').onclick=()=>{if(!confirmRst){confirmRst=1;$('rst').textContent='再按一次確定（會清掉這天的單）';setTimeout(()=>{confirmRst=0},4000);return}confirmRst=0;S.pos=[];S.orders=[];S.left={b:500,s:500};S.real=0;S.ctUsed=0;S.ct=null;HIST=[];plog('重來',{});setDay(P.di,false);o.remove();render();toast('這天重新開始')}}
+let confirmRst=0;
 function cfgSheet(){const d=document.createElement('div');d.id='cfgov';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:flex-end';d.innerHTML=`<div style="background:var(--bg,#fff);width:100%;padding:16px;border-radius:16px 16px 0 0;display:grid;gap:8px"><b>設定</b><button id="m5c" style="min-height:44px;text-align:left"></button><button id="bau" style="min-height:44px;text-align:left">📊 按鈕使用分析（看最常按哪些鍵）</button><button id="cpl" style="min-height:44px;text-align:left;font-weight:700">複製整份紀錄（給 Claude 覆盤）</button><button id="prc" style="min-height:44px;text-align:left">清除練習進度（重新從頭練）</button><b>實盤連線</b><small>位址和通行碼只存在這支手機的瀏覽器，不會上傳。</small><input id="cu" placeholder="NUC 位址 https://…" value="${CN.url}" style="font-size:16px;min-height:42px"><input id="ct2" type="password" autocomplete="off" placeholder="通行碼" value="${CN.token}" style="font-size:16px;min-height:42px"><div style="display:flex;gap:8px"><button id="cs" style="flex:1;min-height:44px">儲存並連線</button><button id="cc" style="flex:1;min-height:44px">清除（回範例）</button><button id="cx2" style="min-height:44px">關</button></div></div>`;document.body.appendChild(d);
- const m5t=()=>{$('m5c').textContent=SIGMIN()===5?'5 分訊號：開（會響、會提醒、會開逆勢快單）點一下關':'5 分訊號：關（只畫淡點）點一下開'};m5t();$('m5c').onclick=()=>{setM5(SIGMIN()!==5);m5t();render()};$('cpl').onclick=()=>{copyLog()};$('prc').onclick=()=>{clearPrac();d.remove();toast('練習進度已清除（紀錄還留著，要清紀錄請先複製）')};$('bau').onclick=()=>{d.remove();const f=document.querySelector('button[title="按鈕使用分析"]');if(f){f.style.display='';f.click();f.style.display='none'}};
+ const m5t=()=>{$('m5c').textContent=tfOn(5)?'5 分訊號：開（會響、會提醒、會開逆勢快單）點一下關':'5 分訊號：關（只畫淡點）點一下開'};m5t();$('m5c').onclick=()=>{setM5(!tfOn(5));m5t();render()};$('cpl').onclick=()=>{copyLog()};$('prc').onclick=()=>{clearPrac();d.remove();toast('練習進度已清除（紀錄還留著，要清紀錄請先複製）')};$('bau').onclick=()=>{d.remove();const f=document.querySelector('button[title="按鈕使用分析"]');if(f){f.style.display='';f.click();f.style.display='none'}};
  $('cs').onclick=()=>{CN.url=$('cu').value.trim();CN.token=$('ct2').value.trim();try{localStorage.setItem('soya_conn',JSON.stringify({url:CN.url,token:CN.token}))}catch(e){}d.remove();CN.ok=false;CN.err='連線中…';render();poll(true)};
  $('cc').onclick=()=>{CN.url='';CN.token='';CN.ok=false;try{localStorage.removeItem('soya_conn')}catch(e){}d.remove();render()};$('cx2').onclick=()=>d.remove()}
 const _render2=render;render=function(){_render2();if($('cfg'))$('cfg').onclick=cfgSheet};
