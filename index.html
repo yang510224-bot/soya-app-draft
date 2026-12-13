@@ -1,0 +1,225 @@
+<title>SOYA 下單 App 草稿</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="黃金 XAUUSD 手機下單 App 的互動草稿。可切換下單帳戶與時間週期，圖上有領域色帶，快速設定止損與手數，系統檢查籌碼後才下單，並有 App 內通知。所有價格與持倉都是範例資料。">
+<style>
+/* 版面：單欄手機 App，頂部帳戶＋提醒，中間圖，底部固定下單區 */
+:root{--bg:#f3f4f6;--card:#ffffff;--fg:#14181f;--mute:#6b7380;--line:#dfe3e9;--up:#0f9d6b;--dn:#d6453d;--zone:rgba(70,110,200,.16);--zoneoff:rgba(120,120,120,.14);--warn:#b7791f;--warnbg:#fff4dc;--redbg:#fde6e4;--sim:#2f6fe0;--exam:#1e9e63;--resc:#d6453d;--surp:#c9921a;--btn:#eef0f4;--accent:#14181f;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#8d96a5;--line:#2a303a;--up:#2fc28d;--dn:#ef6b62;--zone:rgba(100,150,255,.2);--zoneoff:rgba(150,150,150,.16);--warn:#e3b04b;--warnbg:#3a2f15;--redbg:#3d1d1b;--sim:#6b9bff;--exam:#46c887;--resc:#ef6b62;--surp:#e3b04b;--btn:#242a34;--accent:#e8ebf0;--accfg:#0e1116;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#8d96a5;--line:#2a303a;--up:#2fc28d;--dn:#ef6b62;--zone:rgba(100,150,255,.2);--zoneoff:rgba(150,150,150,.16);--warn:#e3b04b;--warnbg:#3a2f15;--redbg:#3d1d1b;--sim:#6b9bff;--exam:#46c887;--resc:#ef6b62;--surp:#e3b04b;--btn:#242a34;--accent:#e8ebf0;--accfg:#0e1116;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;padding-block:0;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.app{max-width:480px;margin:0 auto;display:flex;flex-direction:column;height:calc(var(--vh,100vh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6px);overflow:hidden}.app>*{flex:none}
+button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;min-height:38px}
+button:focus-visible{outline:2px solid var(--sim);outline-offset:1px}
+button.on{background:var(--accent);color:var(--accfg);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.mute{color:var(--mute)}
+.top{display:flex;gap:6px;align-items:center;padding-block:6px}
+.acct{flex:1;display:flex;align-items:center;gap:8px;text-align:left;font-weight:600;border-width:2px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--up);flex:none}
+.bell{position:relative}
+.bell b{position:absolute;top:-5px;right:-5px;background:var(--dn);color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px}
+.alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.al{display:flex;gap:8px;align-items:center;background:var(--warnbg);color:var(--fg);border-radius:8px;padding:7px 10px;font-size:13px}
+.al.red{background:var(--redbg)}
+.al span{flex:1;min-width:0}
+.al button{min-height:28px;padding:2px 8px}
+.pan{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.big{font-size:18px;font-weight:700}
+.tf{display:flex;gap:4px;margin-bottom:6px}
+.tf button{flex:1;padding:6px 0;min-height:34px}
+.app>.chart{flex:1 1 0;min-height:110px}.chart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.px{position:absolute;left:10px;top:6px;font-weight:700;font-size:16px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:6px 2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+.chips{display:flex;gap:8px;margin-block:8px}
+.chip{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.side button{min-height:46px;font-weight:700;font-size:16px}
+.side .buy.on{background:var(--up);border-color:var(--up);color:#fff}
+.side .sell.on{background:var(--dn);border-color:var(--dn);color:#fff}
+.lot{display:flex;align-items:center;gap:6px}
+.lot .v{flex:1;text-align:center;font-weight:700;font-size:18px}
+.lot button{width:44px;flex:none}
+.gate{border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}
+.gate.ok{background:rgba(15,157,107,.14)}
+.gate.no{background:var(--redbg)}
+.go{width:100%;min-height:52px;font-size:17px;font-weight:700;margin-top:8px;background:var(--accent);color:var(--accfg);border-color:var(--accent)}
+.pos{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;margin-bottom:6px}
+.pos.b{background:rgba(15,157,107,.12)}
+.pos.s{background:rgba(214,69,61,.12)}
+.pos .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pos .bt{display:flex;gap:4px;flex-wrap:wrap}
+.pos .bt button{flex:1;min-width:64px;min-height:34px;padding:4px 6px;font-size:13px}
+.tag{font-size:11px;border-radius:5px;padding:1px 6px;background:var(--btn);margin-left:4px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet>div{background:var(--card);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:14px max(14px,env(safe-area-inset-left,0px)) calc(14px + env(safe-area-inset-bottom,0px));max-height:80vh;overflow:auto}
+.ac{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:8px;padding:10px}
+.ac small{display:block;color:var(--mute)}
+.feed div{border-bottom:1px solid var(--line);padding:8px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));background:var(--accent);color:var(--accfg);border-radius:10px;padding:10px 14px;z-index:30;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.note{font-size:12px;color:var(--mute);margin:4px 2px 10px}
+h2{font-size:13px;margin:0 0 6px;letter-spacing:.04em}
+.demo{display:flex;gap:6px;flex-wrap:wrap}
+.demo button{font-size:12px;min-height:32px}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;min-height:36px;padding:4px 10px}
+.dock{background:var(--bg);padding:6px 0 4px;border-top:1px solid var(--line)}.cmp{display:flex;gap:6px;margin-bottom:5px}.cmp .fld{padding:3px 8px;display:flex;align-items:baseline;gap:6px}.cmp .fld small{display:inline}.cmp .fld input{font-size:18px!important}.dk{margin-bottom:5px}.why{margin-bottom:5px;padding:6px 10px}.bigbtn{min-height:52px}.seg button{min-height:34px}.tf{margin-bottom:4px}.tf button{min-height:30px}.pb.pan{padding:6px 12px;margin-bottom:4px;min-height:0}.gl{margin:0 2px 4px;min-height:0}
+.dk{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
+.fld{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+.fld small{display:block;color:var(--mute);font-size:11px}
+.fld input{width:100%;border:0;background:transparent;color:var(--fg);font-family:inherit;font-weight:700;font-size:18px;line-height:1.2;padding:0;min-width:0}
+.fld b{font-size:18px}
+.bigbtn{flex:1;min-height:58px;font-size:19px;font-weight:700;border-radius:10px}
+.bigbtn.buy{background:var(--up);border-color:var(--up);color:#fff}
+.bigbtn.sell{background:var(--dn);border-color:var(--dn);color:#fff}
+.bigbtn:disabled{background:var(--btn);color:var(--mute);border-color:var(--line)}
+.gl{font-size:12px;margin:0 2px 6px;min-height:18px}
+.gl.no{color:var(--dn)}.gl.ok{color:var(--up)}
+.pb{width:100%;display:flex;justify-content:space-between;margin-top:6px}
+.prow{display:flex;gap:6px;margin-bottom:6px}.prow button{flex:1;min-height:34px;padding:4px}
+.mode{background:var(--warnbg);border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:6px}
+.why{width:100%;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;margin-bottom:6px}.stsel{flex:1;min-width:0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
+input,select,textarea{font-size:16px!important}
+.fld input{font-size:18px!important}
+.app:has(input:focus) .alerts,.app:has(input:focus) .pb,.app:has(input:focus) .mode{display:none}
+.ctb{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:46px;margin-bottom:5px;border:2px solid var(--dn);background:rgba(220,60,60,.12);color:var(--fg);border-radius:10px;padding:5px 12px;font-size:16px}.ctb b{font-size:17px}.ctb span{font-size:12px;color:var(--mute)}.ctb.warn{border-color:var(--warn)}.ctb:disabled{opacity:.4}.chart.gw{border:3px solid #ff8c00;animation:gw 1.1s ease-in-out 4}@keyframes gw{50%{box-shadow:0 0 0 4px rgba(255,140,0,.45) inset}}.module{display:flex;align-items:baseline;gap:10px;background:rgba(15,157,107,.16);color:var(--up);border-radius:8px;padding:3px 12px;margin-bottom:5px;font-weight:700}.module b{font-size:22px;line-height:1.2}.module span{font-size:12px;color:var(--mute);font-weight:400}.module em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);font-weight:400}
+</style>
+<div class="app" id="app"></div>
+<script>
+const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'exam',n:'🟩 考試倉',no:'',c:'--exam',w:false,s:'只讀・尚未解鎖'},{k:'resc',n:'🟥 拯救倉',no:'',c:'--resc',w:false,s:'只讀・尚未解鎖'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
+const TFS=[['1分',1],['5分',5],['15分',15],['30分',30],['1時',60],['4時',240],['日',1440]];
+const S={mode:'live',acc:'sim',tf:5,chipIn:200,dir:'b',band:null,manual:null,em:'mkt',why:'',rule:'突破口領域',note:'',noteOpen:false,ctlOpen:true,px:4048.2,clock:600,
+ left:{b:500,s:500},gap:{lo:4096.4,hi:4117.9,wake:false},ct:null,ctUsed:0,pos:[],orders:[],feed:[],unread:0,sheet:null,alertOpen:false,
+ alerts:[{id:'ev',t:'📅 20:30 美國 6 月 CPI｜還有 30 分鐘',red:1},{id:'cy',t:'🌙 過夜單 #11 空 0.06 浮盈 +380，可考慮收一點'},{id:'gap',t:'↕ 開盤缺口 4.2 點，逆缺口訊號傾向不參考'}]};
+S.pos=[{id:11,side:'s',lot:0.06,ent:4071.4,stop:4090,carry:true},{id:14,side:'b',lot:0.03,ent:4044.1,stop:4039.5}];
+const BANDS=[{n:'突破口高',lo:4052.6,hi:4062.4,on:true,side:'s'},{n:'回調低',lo:4036.1,hi:4045.9,on:true,side:'b'},{n:'昨高',lo:4086,hi:4093,on:false,side:'s'}];
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const $=id=>document.getElementById(id);const acc=()=>ACC.find(a=>a.k===S.acc);const live=()=>S.mode==='live';
+let CS=[],view={lo:0,hi:1},HIST=[];
+function candles(tf){seed=tf*13+3;let p=4048,a=[];const v=Math.max(.8,Math.log2(tf+1)*.9);for(let i=0;i<60;i++){const o=p,c=o+(rnd()-.5)*5*v,h=Math.max(o,c)+rnd()*2*v,l=Math.min(o,c)-rnd()*2*v;a.push([o,h,l,c]);p=c}const d=S.px-p;return a.map(b=>b.map(x=>x+d))}
+CS=candles(5);
+const SP=.3;
+function bandFor(dir){const bs=BANDS.filter(b=>b.on&&b.side===dir);let best=null,bd=1e9;bs.forEach(b=>{const d=S.px<b.lo?b.lo-S.px:S.px>b.hi?S.px-b.hi:0;if(d<bd){bd=d;best=b}});return best}
+function curBand(){const b=S.band!=null?BANDS.find(x=>x.n===S.band):null;return b&&b.side===S.dir?b:bandFor(S.dir)}
+function stopOf(){if(S.manual!=null)return S.manual;const b=curBand();if(!b)return null;return S.dir==='s'?Math.ceil((b.hi+SP+1)*10-1e-9)/10:Math.floor((b.lo-SP-1)*10+1e-9)/10}
+function entryPx(){const b=curBand();if(S.em==='edge'&&b)return S.dir==='s'?b.hi:b.lo;return S.px}
+Object.defineProperty(S,'stop',{get:stopOf});
+const dist=()=>S.stop==null?null:Math.abs(entryPx()-S.stop);
+const sideOK=side=>S.stop!=null&&side===S.dir&&(side==='b'?S.stop<entryPx():S.stop>entryPx());
+function lotFor(){const d=dist();if(d==null||d<0.5)return 0;return Math.floor(S.chipIn/((d+.3)*100)*100)/100}
+function riskOf(lot,d){return lot*100*(d+.3)}
+function gate(side){
+ if(live()&&!acc().w)return{ok:false,t:'這個帳戶只讀，下單鈕鎖住。'};
+ if(S.stop==null)return{ok:false,t:'這個方向現在沒有可用的領域，請選手動止損。'};
+ if(!sideOK(side))return{ok:false,t:'止損跟方向對不上，請再選一次結構。'};
+ const lot=lotFor();if(lot<0.01)return{ok:false,t:'籌碼太小或止損太近，算出來不到 0.01 手。'};
+ const l=S.left[side];if(S.chipIn>l)return{ok:false,t:'這邊今天只剩 $'+l.toFixed(0)+'，你填了 $'+S.chipIn+'。'};
+ return{ok:true,t:'手數 '+lot.toFixed(2)+'，這張最多賠 $'+riskOf(lot,dist()).toFixed(0)+'，下完這邊剩 $'+(l-riskOf(lot,dist())).toFixed(0)}}
+function pnl(p){return(p.side==='b'?S.px-p.ent:p.ent-S.px)*p.lot*100}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
+function note(t){S.feed.unshift({t,time:live()?new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'練習'});if(live())S.unread++;toast(t);render()}
+function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);const css=getComputedStyle(document.documentElement);const V=n=>css.getPropertyValue(n).trim();
+ let lo=1e9,hi=-1e9;CS.forEach(b=>{lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])});S.pos.forEach(p=>{lo=Math.min(lo,p.stop,p.ent);hi=Math.max(hi,p.stop,p.ent)});BANDS.forEach(b=>{if(b.hi>lo-6&&b.lo<hi+6){lo=Math.min(lo,b.lo);hi=Math.max(hi,b.hi)}});if(S.stop!=null){lo=Math.min(lo,S.stop);hi=Math.max(hi,S.stop)}
+ const G=S.gap;if(G&&G.wake){lo=Math.min(lo,G.lo);hi=Math.max(hi,G.hi)}
+ lo-=2;hi+=2;view={lo,hi,h};const Y=v=>h-(v-lo)/(hi-lo)*h,pr=46;
+ BANDS.forEach(b=>{g.fillStyle=b.on?V('--zone'):V('--zoneoff');g.fillRect(0,Y(b.hi),w-pr,Y(b.lo)-Y(b.hi));g.fillStyle=V('--mute');g.font='11px sans-serif';g.fillText(b.n+(b.on?'':'（反灰）'),6,Y(b.hi)+12)});
+ const bw=(w-pr)/CS.length;CS.forEach((b,i)=>{const x=i*bw+bw/2,up=b[3]>=b[0];g.strokeStyle=g.fillStyle=up?V('--up'):V('--dn');g.beginPath();g.moveTo(x,Y(b[1]));g.lineTo(x,Y(b[2]));g.stroke();g.fillRect(x-bw*.3,Math.min(Y(b[0]),Y(b[3])),bw*.6,Math.max(1,Math.abs(Y(b[0])-Y(b[3]))))});
+ if(G&&G.wake){const y1=Y(G.hi),y2=Y(G.lo);g.fillStyle='rgba(255,140,0,.20)';g.fillRect(0,y1,w-pr,y2-y1);g.save();g.beginPath();g.rect(0,y1,w-pr,y2-y1);g.clip();g.strokeStyle='rgba(255,140,0,.45)';g.lineWidth=2;for(let x=-h;x<w;x+=14){g.beginPath();g.moveTo(x,y2);g.lineTo(x+(y2-y1),y1);g.stroke()}g.restore();g.lineWidth=2;g.setLineDash([6,4]);g.strokeStyle='#ff8c00';g.strokeRect(1,y1,w-pr-2,y2-y1);g.setLineDash([]);
+  const ax=w-pr-26,ay=Y(S.px)-6,by=y2+4;g.strokeStyle='#ff8c00';g.fillStyle='#ff8c00';g.lineWidth=5;g.beginPath();g.moveTo(ax,ay);g.lineTo(ax,by+10);g.stroke();g.beginPath();g.moveTo(ax-13,by+14);g.lineTo(ax+13,by+14);g.lineTo(ax,by-4);g.closePath();g.fill();g.lineWidth=1;
+  g.font='700 15px sans-serif';g.fillText('缺口沒補 '+G.lo.toFixed(1)+'–'+G.hi.toFixed(1),96,Math.min(y2-8,y1+20));g.font='13px sans-serif';g.fillText('動能正往缺口走・離 '+(G.lo-S.px).toFixed(0)+' 點',96,Math.min(y2+8,y1+38))}
+ else if(G&&G.lo>hi){g.fillStyle='#ff8c00';g.beginPath();g.moveTo(w-pr-24,16);g.lineTo(w-pr-12,16);g.lineTo(w-pr-18,6);g.fill();g.font='11px sans-serif';g.fillText('缺口 '+G.lo.toFixed(0),w-pr-82,15)}
+ const line=(v,col,dash,txt)=>{g.setLineDash(dash);g.strokeStyle=col;g.beginPath();g.moveTo(0,Y(v));g.lineTo(w-pr,Y(v));g.stroke();g.setLineDash([]);g.fillStyle=col;g.font='11px sans-serif';g.fillText(txt,w-pr-62,Y(v)-3)};
+ S.pos.forEach(p=>{line(p.ent,p.side==='b'?V('--up'):V('--dn'),[],'#'+p.id+(p.side==='b'?' 多':' 空'));line(p.stop,V('--mute'),[5,4],'止損')});
+ S.orders.forEach(o=>line(o.at,V('--sim'),[2,3],'掛'+(o.side==='b'?'多':'空')));
+ if(S.stop!=null)line(S.stop,V('--warn'),[2,3],'新單止損');if(S.em!=='mkt'&&curBand())line(entryPx(),V('--sim'),[2,3],S.em==='edge'?'邊緣單':'三層');
+ g.fillStyle=V('--fg');g.font='11px sans-serif';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g.fillText(v.toFixed(1),w-pr+4,Y(v)+4)}}
+function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,p)=>x+pnl(p),0);
+ const al=S.alerts;
+ $('app').innerHTML=`
+ <div class="top"><div class="seg"><button data-m="live" class="${live()?'on':''}">實盤</button><button data-m="prac" class="${live()?'':'on'}">練習</button></div>
+ ${live()?`<button class="acct" id="acb" style="border-color:var(${a.c})"><span class="dot"></span><span>${a.n}</span><span class="mute" style="font-weight:400;margin-left:auto">▾</span></button>`:`<button class="acct" style="border-color:var(--warn)" disabled><span>📚 練習・歷史 7/15</span><span class="mute" style="font-weight:400;margin-left:auto">${String(Math.floor(S.clock/60)).padStart(2,'0')}:${String(S.clock%60).padStart(2,'0')}</span></button>`}
+ <button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔${S.unread?'<b>'+S.unread+'</b>':''}</button></div>
+ <div class="module"><span>今日盤型</span><b>上漲 B2</b><em>領域寬 Z 9.8</em></div>
+ ${live()?'':'<div class="mode">練習模式：用歷史資料，假錢，不會碰任何帳戶。紀錄另外存，不會混進實盤。</div>'}
+ ${al.length?`<div class="alerts"><div class="al ${al[0].red?'red':''}"><span>${al[0].t}</span>${al.length>1?`<button id="ao">${S.alertOpen?'收':'＋'+(al.length-1)}</button>`:''}<button data-x="${al[0].id}">×</button></div>${S.alertOpen?al.slice(1).map(x=>`<div class="al ${x.red?'red':''}"><span>${x.t}</span><button data-x="${x.id}">×</button></div>`).join(''):''}</div>`:''}
+ <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}</div>
+ <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div><canvas id="cv"></canvas></div>
+ <button class="pb pan" id="pl" style="margin-bottom:0"><span>手上 ${S.pos.length} 張・掛單 ${S.orders.length}</span><b style="color:var(${tot>=0?'--up':'--dn'})">${tot>=0?'+':''}${tot.toFixed(0)} ▴</b></button>
+ <div class="dock">
+ ${live()?'':(S.ctlOpen?`<div class="prow"><button data-st="-5">−5</button><button data-st="-1">−1</button><button data-st="1">+1</button><button data-st="5">+5</button><button data-st="15">+15</button><button id="nd">下一天▶</button><button id="cl" style="flex:none;width:36px" aria-label="收起回放">▾</button></div>`:`<div class="prow"><button id="cl" style="min-height:26px;font-size:12px">⏱ 回放 ▴</button></div>`)}
+ ${ctBtn()}
+ <div class="dk" style="margin-bottom:5px"><select id="rsel" class="stsel" style="flex:1.1">${['突破口領域','B1 當日極值轉頭','通融單（第二次回到極值）','掃盤收回','急殺到事先看好的位置','起漲／起跌點','鎖單','其他'].map(r=>`<option ${S.rule===r?'selected':''}>${r}</option>`).join('')}</select><input id="why" class="stsel" style="flex:1;min-height:0;padding:4px 8px" placeholder="備註（選填）" value="${S.note.replace(/"/g,'&quot;')}"></div>
+ <div class="dk"><div class="seg"><button data-dir="b" class="${S.dir==='b'?'on':''}">做多</button><button data-dir="s" class="${S.dir==='s'?'on':''}">做空</button></div>
+ <select id="stsel" class="stsel">${BANDS.filter(b=>b.on&&b.side===S.dir).map(b=>`<option value="${b.n}" ${curBand()&&curBand().n===b.n&&S.manual==null?'selected':''}>${b.n}領域 → 止損 ${(S.dir==='s'?Math.ceil((b.hi+SP+1)*10-1e-9)/10:Math.floor((b.lo-SP-1)*10+1e-9)/10).toFixed(1)}</option>`).join('')}<option value="manual" ${S.manual!=null?'selected':''}>手動輸入止損</option></select></div>
+ <div class="cmp"><div class="fld" style="flex:1.3"><small>籌碼$</small><input id="ci" inputmode="numeric" value="${S.chipIn}"></div>
+ ${S.manual!=null?`<div class="fld"><small>止損</small><input id="mi" inputmode="decimal" value="${S.manual}"></div>`:`<div class="fld"><small>止損</small><b>${S.stop==null?'—':S.stop.toFixed(1)}</b></div>`}
+ <div class="fld"><small>手數</small><b>${lot.toFixed(2)}</b></div></div>
+ <div class="gl ${gd.ok?'ok':'no'}">${gd.t}　<span class="mute">（多剩${S.left.b.toFixed(0)}／空剩${S.left.s.toFixed(0)}）</span></div>
+ <div class="dk" style="margin:0"><div class="seg" style="flex:1.1;flex-direction:column"><button data-em="mkt" class="${S.em==='mkt'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">現價進場</button><button data-em="edge" class="${S.em==='edge'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">邊緣單</button><button data-em="lay" class="${S.em==='lay'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">掛三層單</button></div>
+ <button class="bigbtn ${S.dir==='b'?'buy':'sell'}" id="go" style="flex:2;min-height:78px" ${gd.ok?'':'disabled'}>${S.dir==='b'?'做多':'做空'} ${lot.toFixed(2)} 手<br><span style="font-size:13px;font-weight:400">${S.em==='mkt'?'現價進場':S.em==='edge'?'掛邊緣單':'掛三層'}</span></button></div></div>
+ ${S.sheet==='demo'?`<div class="sheet" id="sh"><div><h2>草稿用：模擬事件（正式版不會有）</h2><div class="demo"><button id="sw">價格掃到止損</button><button id="evn">事件快到了</button><button id="dsc">斷線</button><button id="cts">逆勢訊號出現</button><button id="gws">缺口叫醒</button><button id="th">深色／淺色</button></div><div class="note">價格、領域、持倉全是範例資料，沒連任何帳戶。</div></div></div>`:''}
+ ${S.sheet==='acc'?`<div class="sheet" id="sh"><div><h2>選下單帳戶</h2>${ACC.map(x=>`<button class="ac" data-ac="${x.k}" style="border-color:var(${x.c})"><span style="font-size:20px">${x.n.slice(0,2)}</span><span><b>${x.n.slice(3)}</b> ${x.no}<small>${x.s}</small></span>${x.w?'':'<span style="margin-left:auto">🔒</span>'}</button>`).join('')}<div class="mute" style="font-size:12px">鎖住的帳戶可以切過去看，下單鈕鎖住。解鎖要你本人單獨確認。</div></div></div>`:''}
+ ${S.sheet==='feed'?`<div class="sheet" id="sh"><div><h2>App 內通知</h2><div class="feed">${S.feed.length?S.feed.map(f=>`<div><span class="mute">${f.time}</span>　${f.t}</div>`).join(''):'<div class="mute">還沒有通知。</div>'}</div></div></div>`:''}
+ ${S.sheet==='pos'?`<div class="sheet" id="sh"><div><h2>手上的單</h2>${S.pos.map(p=>{const x=pnl(p);return`<div class="pos ${p.side}"><div class="h"><span>#${p.id} ${p.side==='b'?'多':'空'} ${p.lot.toFixed(2)}${p.carry?'<span class="tag">過夜</span>':''}${p.lock?'<span class="tag">對鎖</span>':''}${p.be?'<span class="tag">保本</span>':''}</span><span style="color:var(${x>=0?'--up':'--dn'})">${x>=0?'+':''}${x.toFixed(0)}</span></div><div class="mute" style="font-size:12px">進 ${p.ent.toFixed(1)}｜止損 ${p.stop.toFixed(1)}</div><div class="bt"><button data-a="half" data-i="${p.id}">平一半</button><button data-a="qb" data-i="${p.id}">類保本</button><button data-a="be" data-i="${p.id}">保本</button><button data-a="lock" data-i="${p.id}">對鎖</button><button data-a="close" data-i="${p.id}">全平</button></div></div>`}).join('')||'<div class="mute">目前沒有單</div>'}${S.orders.length?'<h2 style="margin-top:10px">掛單</h2>'+S.orders.map(o=>`<div class="pos"><div class="h"><span>#${o.id} 掛${o.side==='b'?'多':'空'} ${o.lot.toFixed(2)} @ ${o.at.toFixed(1)}</span><button data-a="cx" data-i="${o.id}" style="min-height:30px">取消</button></div></div>`).join(''):''}</div></div>`:''}`;
+ requestAnimationFrame(draw);bind()}
+function bind(){const q=(s,f)=>document.querySelectorAll(s).forEach(f);
+ q('[data-m]',e=>e.onclick=()=>{S.mode=e.dataset.m;render()});
+ if($('acb'))$('acb').onclick=()=>{S.sheet='acc';render()};$('dm').onclick=()=>{S.sheet='demo';render()};$('bl').onclick=()=>{S.sheet='feed';S.unread=0;render()};
+ if($('ao'))$('ao').onclick=()=>{S.alertOpen=!S.alertOpen;render()};
+ q('[data-x]',e=>e.onclick=()=>{S.alerts=S.alerts.filter(x=>x.id!==e.dataset.x);render()});
+ q('[data-tf]',e=>e.onclick=()=>{S.tf=+e.dataset.tf;CS=candles(S.tf);render()});
+ q('[data-dir]',e=>e.onclick=()=>{S.dir=e.dataset.dir;S.manual=null;S.band=null;render()});
+ q('[data-em]',e=>e.onclick=()=>{S.em=e.dataset.em;render()});
+ $('stsel').onchange=e=>{if(e.target.value==='manual'){S.manual=+(S.px+(S.dir==='b'?-8:8)).toFixed(1)}else{S.manual=null;S.band=e.target.value}render()};
+ if($('mi'))$('mi').onchange=e=>{S.manual=+e.target.value;render()};
+ $('rsel').onchange=e=>{S.rule=e.target.value};if($('why'))$('why').oninput=e=>{S.note=e.target.value};
+ $('ci').oninput=e=>{S.chipIn=+e.target.value||0;render();const n=$('ci');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+ $('go').onclick=()=>order(S.dir);$('cv').onclick=()=>{if(S.gap&&S.gap.wake){S.gap.wake=false;render()}};if($('ct'))$('ct').onclick=ctOrder;
+ $('pl').onclick=()=>{S.sheet='pos';render()};
+ q('[data-ac]',e=>e.onclick=()=>{S.acc=e.dataset.ac;S.sheet=null;note('已切到 '+acc().n+(acc().w?'':'（只讀）'))});
+ const sh=$('sh');if(sh)sh.onclick=ev=>{if(ev.target===sh){S.sheet=null;render()}};
+ q('[data-a]',e=>e.onclick=()=>act(e.dataset.a,+e.dataset.i));
+ q('[data-st]',e=>e.onclick=()=>step(+e.dataset.st));
+ if($('cl'))$('cl').onclick=()=>{S.ctlOpen=!S.ctlOpen;render()};
+ if($('nd'))$('nd').onclick=()=>{S.clock=600;note('練習：換到下一天（範例）')};
+ if($('sw'))$('sw').onclick=()=>{const p=S.pos[S.pos.length-1];if(!p)return;S.pos=S.pos.filter(x=>x!==p);const lost=p.lot*100*Math.abs(p.ent-p.stop);note('✕ #'+p.id+' '+(p.side==='b'?'多':'空')+' '+p.lot.toFixed(2)+' 被掃，賠 $'+lost.toFixed(0))};
+ if($('evn'))$('evn').onclick=()=>note('📅 美國 6 月 CPI 5 分鐘後公布');
+ if($('gws'))$('gws').onclick=()=>{S.gap.wake=true;S.sheet=null;render();wakeAlert()};
+ if($('cts'))$('cts').onclick=()=>{S.ct={side:'s',band:'突破口高'};S.ctUsed=0;S.sheet=null;S.alerts.unshift({id:'ct'+Date.now(),t:'⚡ 突破口高轉空訊號（逆勢）：快單籌碼只開剩餘的三分之一'});render()};
+ if($('dsc'))$('dsc').onclick=()=>{S.alerts.unshift({id:'dc',t:'⚠ 跟 NUC 斷線，下單鈕已鎖住（草稿示範）',red:1});render()};
+ if($('th'))$('th').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';render()}}
+function wakeAlert(){try{navigator.vibrate&&navigator.vibrate([250,120,250,120,400])}catch(e){}
+ try{const C=new(window.AudioContext||window.webkitAudioContext)();[0,.28,.56].forEach((t,i)=>{const o=C.createOscillator(),gn=C.createGain();o.type='sine';o.frequency.value=i==2?880:660;gn.gain.setValueAtTime(.0001,C.currentTime+t);gn.gain.exponentialRampToValueAtTime(.4,C.currentTime+t+.03);gn.gain.exponentialRampToValueAtTime(.0001,C.currentTime+t+.24);o.connect(gn);gn.connect(C.destination);o.start(C.currentTime+t);o.stop(C.currentTime+t+.26)})}catch(e){}}
+function ctBtn(){if(!S.ct)return'';const sd=S.ct.side,l=S.left[sd],chip=Math.floor(l/3),n=Math.max(0,3-S.ctUsed),warn=S.ctUsed>=2;
+ return `<button class="ctb ${warn?'warn':''}" id="ct" ${chip<20?'disabled':''}><b>⚡ 逆勢快單　${sd==='s'?'做空':'做多'} $${chip}</b><span>${S.ct.band}領域外止損・現價進場・${warn?'已開 '+S.ctUsed+' 份，先停一下看盤':'還能開 '+n+' 份（剩餘÷3）'}</span></button>`}
+function ctOrder(){if(!S.ct)return;const sd=S.ct.side,chip=Math.floor(S.left[sd]/3);if(chip<20){toast('這邊籌碼不夠分了');return}
+ S.dir=sd;S.band=S.ct.band;S.manual=null;S.em='mkt';S.chipIn=chip;S.rule='B1 當日極值轉頭';const lf=S.left[sd];order(sd);if(S.left[sd]<lf)S.ctUsed++;S.band=null;render()}
+function order(side){const g=gate(side);if(!g.ok)return;const lot=lotFor(),d=dist(),r=riskOf(lot,d),n=S.em==='lay'?3:1;S.left[side]-=r;const nm=live()?acc().n:'練習';
+ const ent0=entryPx();
+ if(S.em==='mkt'){const ent=S.px+(side==='b'?SP:-SP);S.pos.push({id:30+S.pos.length+Math.floor(Math.random()*40),side,lot,ent:+ent.toFixed(1),stop:S.stop});note(nm+' 現價'+(side==='b'?'做多':'做空')+'（'+S.rule+'）'+lot.toFixed(2)+'，止損 '+S.stop.toFixed(1)+'，佔用 $'+r.toFixed(0))}
+ else{const b=curBand();const ats=S.em==='edge'?[ent0]:[b.lo+(b.hi-b.lo)*(side==='s'?.2:.8),b.lo+(b.hi-b.lo)*.5,b.lo+(b.hi-b.lo)*(side==='s'?.8:.2)];ats.forEach((at,i)=>S.orders.push({id:60+S.orders.length+i,side,lot:+(lot/ats.length).toFixed(2)||.01,at:+at.toFixed(1),stop:S.stop}));note(nm+' '+(S.em==='edge'?'邊緣單':'三層掛單')+'：'+(side==='b'?'多':'空')+' 共 '+lot.toFixed(2)+'，止損 '+S.stop.toFixed(1)+'，佔用 $'+r.toFixed(0))}
+ S.note='';S.manual=null;render()}
+function act(a,id){if(a==='cx'){S.orders=S.orders.filter(o=>o.id!==id);render();return}const p=S.pos.find(x=>x.id===id);if(!p)return;
+ if(a==='close'){S.pos=S.pos.filter(x=>x!==p);note('#'+id+' 已全平 '+pnl(p).toFixed(0))}
+ if(a==='half'){p.lot=+(p.lot/2).toFixed(2)||.01;note('#'+id+' 平一半，剩 '+p.lot.toFixed(2))}
+ if(a==='be'){p.stop=p.ent;p.be=1;S.left[p.side]=Math.min(500,S.left[p.side]+100);note('#'+id+' 止損移到成本價，籌碼還回來')}
+ if(a==='qb'){if(pnl(p)<=0){toast('還沒賺到一倍止損距離，不能類保本');return}p.lot=+Math.max(.01,p.lot*.6).toFixed(2);S.left[p.side]=Math.min(500,S.left[p.side]+120);note('#'+id+' 類保本：先收一部分，整張籌碼還你')}
+ if(a==='lock'){S.pos.push({id:100+id,side:p.side==='b'?'s':'b',lot:p.lot,ent:S.px,stop:p.side==='b'?S.px+8:S.px-8,lock:1});p.lock=1;note('#'+id+' 已對鎖（對鎖不算籌碼）')}
+ S.sheet=null;render()}
+function snap(){return JSON.stringify({CS,px:S.px,clock:S.clock,pos:S.pos,orders:S.orders,left:S.left})}
+function back(n){let o=null;for(let i=0;i<n&&HIST.length;i++)o=HIST.pop();if(!o){toast('已經回到最前面了');return}const d=JSON.parse(o);CS=d.CS;S.px=d.px;S.clock=d.clock;S.pos=d.pos;S.orders=d.orders;S.left=d.left;render()}
+function hits(hi,lo){
+ // 先看掛單有沒有成交，再看止損有沒有被掃（同一根保守算）
+ S.orders=S.orders.filter(o=>{if((o.side==='b'&&lo<=o.at)||(o.side==='s'&&hi>=o.at)){S.pos.push({id:o.id,side:o.side,lot:o.lot,ent:o.at,stop:o.stop});S.feed.unshift({t:'掛單成交 #'+o.id+' @ '+o.at.toFixed(1),time:'練習'});return false}return true});
+ const out=[];S.pos=S.pos.filter(p=>{const hit=p.side==='b'?lo<=p.stop:hi>=p.stop;if(hit){const loss=(p.side==='b'?p.stop-p.ent:p.ent-p.stop)*p.lot*100;out.push({p,loss});return false}return true});
+ out.forEach(({p,loss})=>{const t='✕ #'+p.id+' '+(p.side==='b'?'多':'空')+' '+p.lot.toFixed(2)+' 被止損掃掉，'+(loss>=0?'賺':'賠')+' $'+Math.abs(loss).toFixed(0);S.alerts.unshift({id:'sw'+p.id+Date.now(),t,red:1});S.feed.unshift({t,time:live()?new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'練習'});if(live())S.unread++;toast(t)});
+ return out.length}
+function step(n){if(n<0){back(-n);return}for(let i=0;i<n;i++){HIST.push(snap());if(HIST.length>600)HIST.shift();const l=CS[CS.length-1];const o=l[3],c=o+(rnd()-.5)*3;const nb=[o,Math.max(o,c)+rnd(),Math.min(o,c)-rnd(),c];CS.push(nb);CS.shift();S.px=+c.toFixed(2);hits(nb[1],nb[2])}S.clock+=n;render()}
+setInterval(()=>{if(S.sheet||!live())return;S.px=+(S.px+(Math.random()-.5)*.9).toFixed(2);const l=CS[CS.length-1];l[3]=S.px;l[1]=Math.max(l[1],S.px);l[2]=Math.min(l[2],S.px);if(hits(S.px,S.px))render();document.querySelector('.px').firstChild.textContent=S.px.toFixed(2)+' ';draw()},1200);
+function setVh(){document.documentElement.style.setProperty('--vh',(window.visualViewport?visualViewport.height:innerHeight)+'px');draw()}if(window.visualViewport){visualViewport.addEventListener('resize',setVh);visualViewport.addEventListener('scroll',()=>{scrollTo(0,0)})}addEventListener('resize',setVh);setVh();render();
+</script>
