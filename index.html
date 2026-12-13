@@ -332,7 +332,7 @@ function advance(quiet){const d=dayO();while(P.sigN<P.sigList.length&&P.sigList[
  S.gap={lo:G.lo,hi:G.hi,wake:w,pc:G.pc,up:G.up}}
 function pushHist(){HIST.push(JSON.stringify({c:P.c,px:S.px,clock:S.clock,pos:S.pos,orders:S.orders,left:S.left,real:S.real,cu:S.ctUsed}));if(HIST.length>900)HIST.shift()}
 const _step=step;step=function(n){if(!pracOn())return _step(n);if(n<0){back(-n);return}const d=dayO(),m1=P.data.m1;for(let i=0;i<n;i++){if(P.c>=d.e){toast('這天走完了，按「下一天」');break}pushHist();P.c++;const b=m1[P.c];S.px=b[4];S.clock=b[0]%1440;hits(b);advance(false)}syncCS();render()};
-const _back=back;back=function(n){if(!pracOn())return _back(n);let o=null;for(let i=0;i<n&&HIST.length;i++)o=HIST.pop();if(!o){toast('已經回到這天的起點了');return}const x=JSON.parse(o);P.c=x.c;S.px=x.px;S.clock=x.clock;S.pos=x.pos;S.orders=x.orders;S.left=x.left;S.real=x.real;S.ctUsed=x.cu;const d=dayO();S.sigs=P.sigList.filter(q=>q.abs<=P.c);P.sigN=S.sigs.length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;advance(true);S.alerts=S.alerts.filter(a=>{const m=/^(?:e|s|ct)(\d+)$/.exec(a.id||'');return !m||+m[1]<=P.c});if(S.ct&&S.ct.abs!=null&&S.ct.abs>P.c)S.ct=null;syncCS();render()};
+const _back=back;back=function(n){if(!pracOn())return _back(n);let o=null;for(let i=0;i<n&&HIST.length;i++)o=HIST.pop();let x=null;if(o)x=JSON.parse(o);else{const d0=dayO();if(P.c<=d0.s){toast('已經回到這天的起點了');return}if(S.pos.length||S.orders.length){toast('重新整理後退回的紀錄沒了，手上有單時不能再往前退');return}x={c:Math.max(d0.s,P.c-n),px:P.data.m1[Math.max(d0.s,P.c-n)][4],clock:P.data.m1[Math.max(d0.s,P.c-n)][0]%1440,pos:S.pos,orders:S.orders,left:S.left,real:S.real,cu:S.ctUsed}}P.c=x.c;S.px=x.px;S.clock=x.clock;S.pos=x.pos;S.orders=x.orders;S.left=x.left;S.real=x.real;S.ctUsed=x.cu;const d=dayO();S.sigs=P.sigList.filter(q=>q.abs<=P.c);P.sigN=S.sigs.length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;advance(true);S.alerts=S.alerts.filter(a=>{const m=/^(?:e|s|ct)(\d+)$/.exec(a.id||'');return !m||+m[1]<=P.c});if(S.ct&&S.ct.abs!=null&&S.ct.abs>P.c)S.ct=null;syncCS();render()};
 // 訊號領域：開了的訊號（15 分以上，5 分開了才算）從出現起畫出領域，止損被碰到就消失（照走盤頁 allBands）
 function DD(){const d=dayO(),key=JSON.stringify(SIGTF());if(!d._dd||d._ddk!==key){d._dd=SOYA_DERIVE.deriveDay({m1:P.data.m1.slice(d.s,d.e),Z:d.Z,avg:d.avg,date:d.date,prev:d.prev,domains:JSON.parse(JSON.stringify(d.domains)),events:JSON.parse(JSON.stringify(d.events||[])),cands:d.cands,module:d.module},SIGTF());d._ddk=key}return d._dd}
 function idxNow(){return P.c-dayO().s+1}
@@ -500,13 +500,13 @@ if(connOn()){CN.err='連線中…';render();poll(true)}else render();
 /* 練習進度自動存檔：每次畫面更新就把「月份、日期、走到第幾根、持倉、掛單、籌碼、提示紀錄」存在這支手機的瀏覽器，重新整理或關掉再開會接回來。
    只存本機（localStorage），不上傳；公開倉庫裡沒有任何紀錄。換手機或清除瀏覽器資料就沒有了。 */
 var PKEY='soya-prac-v1',PREADY=false;
-function savePrac(){try{if(!PREADY||!pracOn()||!P.month)return;localStorage.setItem(PKEY,JSON.stringify({v:1,month:P.month,di:P.di,c:P.c,pos:S.pos,orders:S.orders,left:S.left,real:S.real,ctUsed:S.ctUsed,ct:S.ct,feed:(S.feed||[]).slice(0,300),at:Date.now()}))}catch(e){}}
+function savePrac(){try{if(!PREADY||!pracOn()||!P.month)return;localStorage.setItem(PKEY,JSON.stringify({v:1,month:P.month,di:P.di,c:P.c,pos:S.pos,orders:S.orders,left:S.left,real:S.real,ctUsed:S.ctUsed,ct:S.ct,feed:(S.feed||[]).slice(0,300),hist:HIST.slice(-150),at:Date.now()}))}catch(e){}}
 async function restorePrac(){let j=null;try{j=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}
  if(!j||j.v!==1||!j.month)return;
  if(j.month!==P.month){if(!(P.months||[]).includes(j.month))return;await loadMonth(j.month)}
  if(P.month!==j.month||!P.loaded||j.di>=P.data.days.length)return;
  setDay(j.di,false);const d=dayO(),m1=P.data.m1;P.c=Math.min(Math.max(+j.c||d.s,d.s),d.e);S.px=m1[P.c][4];S.clock=m1[P.c][0]%1440;
- Object.assign(S,{pos:j.pos||[],orders:j.orders||[],left:j.left||{b:500,s:500},real:j.real||0,ctUsed:j.ctUsed||0,ct:j.ct||null});if(j.feed)S.feed=j.feed;
+ Object.assign(S,{pos:j.pos||[],orders:j.orders||[],left:j.left||{b:500,s:500},real:j.real||0,ctUsed:j.ctUsed||0,ct:j.ct||null});if(j.feed)S.feed=j.feed;if(Array.isArray(j.hist))HIST=j.hist.filter(z=>typeof z==='string');
  S.sigs=P.sigList.filter(q=>q.abs<=P.c);P.sigN=S.sigs.length;P.evN=P.evList.filter(e=>e.abs<=P.c).length;advance(true);syncCS();render();
  const hh=String(Math.floor(S.clock/60)).padStart(2,'0')+':'+String(S.clock%60).padStart(2,'0');toast('已接回上次練習：'+d.date.slice(5).replace('-','/')+' '+hh)}
 function clearPrac(){try{localStorage.removeItem(PKEY)}catch(e){}}
