@@ -202,8 +202,8 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  ${modBar()}
  ${live()?connBar():pracBar()}
  ${al.length?`<div class="alerts"><div class="al ${al[0].red?'red':''}"><span>${al[0].t}</span>${al.length>1?`<button id="ao">${S.alertOpen?'收':'＋'+(al.length-1)}</button>`:''}<button data-x="${al[0].id}">×</button></div>${S.alertOpen?al.slice(1).map(x=>`<div class="al ${x.red?'red':''}"><span>${x.t}</span><button data-x="${x.id}">×</button></div>`).join(''):''}</div>`:''}
- <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}</div>
  <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div><canvas id="cv"></canvas></div>
+ <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}</div>
  <button class="pb pan" id="pl" style="margin-bottom:0"><span>手上 ${S.pos.length} 張・掛單 ${S.orders.length}</span><b style="color:var(${tot>=0?'--up':'--dn'})">${tot>=0?'+':''}${tot.toFixed(0)} ▴</b></button>
  <div class="dock">
  ${live()?'':(S.ctlOpen?`<div class="prow"><button id="nx" style="flex:2;background:var(--fg);color:var(--bg);font-weight:700">⏭ 下個機會</button><button id="ud">↶ 撤回</button><button id="mo" style="flex:none;width:44px">⋯</button></div><div class="prow"><button data-st="-5">−5</button><button data-st="-1">−1</button><button data-st="1">+1</button><button data-st="5">+5</button><button data-st="15">+15</button><button id="nd">下一天▶</button><button id="cl" style="flex:none;width:36px" aria-label="收起回放">▾</button></div>`:`<div class="prow"><button id="cl" style="min-height:26px;font-size:12px">⏱ 回放 ▴</button></div>`)}
