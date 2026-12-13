@@ -38,7 +38,7 @@ function applyFilter(D){const M=D.m1,ev=D.evBase.slice(),mk=D.markBase.slice();c
   const act=[];D.domains.forEach(d=>{if(d.side!==c.side||d.off)return;if((D.brk||[]).some(x=>x.name===d.name&&x.i<=f.i))return;act.push(d)});
   D.evBase.forEach(e=>{if(!e.sig||e.i>f.i||e.sig.side!==c.side)return;let dead=false;for(let q=e.i;q<f.i;q++){if(e.sig.side==='多'?M[q][3]<=e.sig.sl:M[q][2]>=e.sig.sl){dead=true;break}}if(!dead)act.push({name:e.sig.name,lo:e.sig.lo,hi:e.sig.hi})});
   let nd=null,nd0=1e9;act.forEach(d=>{const dist=c.px<d.lo?d.lo-c.px:c.px>d.hi?c.px-d.hi:0;if(dist<nd0){nd0=dist;nd=d}});
-  const rem=nd&&nd0<=D.Z;
+  const rem=false; /* 12/13 裁定：訊號在領域附近也畫自己的訊號領域，不再只當提醒（原：nd&&nd0<=D.Z） */
   const gw=gapWarn(c.side,f.i);
   ev.push({i:f.i,k:f.k+(rem?'（提醒）':''),t:(gw?'⚠️缺口未回補，傾向不參考｜':'')+(rem?'提醒：':'')+`當日${c.side==='多'?'新低':'新高'} ${c.px}，轉${c.side}｜`+tfs.map(tf=>(c.tfs[tf].srcs||[c.tfs[tf].k]).map(s=>tf+'分K '+s).join('；')).join('；'),why:(!rem&&D.domains.some(d=>d.off&&d.name===f.k&&(c.px<d.lo||c.px>d.hi)))?`「${f.k}」雖然開盤時在領域裡（領域灰色不能做單），但價格已經穿過它（${c.side==='多'?'跌破':'突破'}昨日${c.side==='多'?'低點':'高點'}），所以這一邊的轉頭訊號放行：當日${c.side==='多'?'新低':'新高'}出現轉${c.side}`:rem?`這個轉${c.side}在「${nd.name}」${nd0===0?'領域裡面':'領域附近（差 '+nd0.toFixed(1)+' 點）'}，做單看領域的結構和止損，不看轉頭的低高點，所以不另外畫領域，只當提醒。要等「${nd.name}」被破了，這類訊號才會另外畫領域`:f.why+(f.i<=90?'。注意：07:00 前後太早，只能試單（規則 2f）':''),sig:rem?undefined:c.sig,tfs,cand:c});
   if(gw){const le=ev[ev.length-1];le.why=(le.why||'')+'。⚠️今天開盤有'+(gw.gp<0?'向下':'向上')+'跳空缺口（'+Math.abs(gw.gp).toFixed(1)+' 點）還沒回補到昨收 '+gw.pc.toFixed(2)+'，缺口方向有利做'+(gw.gp<0?'多':'空')+'，這個轉'+c.side+'訊號傾向不參考'}
