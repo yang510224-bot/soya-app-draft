@@ -277,4 +277,84 @@ function addPrev(m){const pv=PREVM1[m];if(!pv||!P.data.days.length||P.data.days[
 async function loadMonth(m){try{const r=await fetch('data/'+m+'.json');if(!r.ok)throw 0;P.data=await r.json();addPrev(m);P.month=m;P.loaded=true;if(S.mode!=='prac'){S.mode='prac'}setDay(0,false)}catch(e){P.loaded=false;render()}}
 (async()=>{S.mode='prac';lastMode='prac';SV.live={px:4048.2,clock:600,pos:S.pos,orders:[],left:{b:500,s:500},sigs:[],ct:null,ctUsed:0,gap:S.gap,alerts:S.alerts,real:0,CS,bands:BANDS.map(b=>({...b})),hist:[],band:null};S.pos=[];S.alerts=[];render();let ms=['2026-07'];try{const r=await fetch('data/index.json');if(r.ok)ms=(await r.json()).months}catch(e){}P.months=ms;loadMonth(ms.includes('2026-07')?'2026-07':ms[0])})();
 </script>
-
+<script>
+/* 按鈕使用分析：記錄每次按鈕/選單操作（次數＋順序＋當下情境），只存本機 localStorage，可匯出 JSON。
+   目的：找出最常按的按鈕優化介面、還原操作思考順序。不上傳、不含帳號資料。 */
+(function(){
+var KEY='soya-btn-analytics-v1',CAP=5000,mem=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{events:[],counts:{}}}catch(e){return mem||(mem={events:[],counts:{}})}}
+function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){mem=d}}
+var sid=Date.now().toString(36);
+function label(el){
+  var t=(el.innerText||el.value||el.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim().slice(0,60);
+  if(el.tagName==='SELECT'&&el.selectedOptions&&el.selectedOptions[0])t=el.selectedOptions[0].textContent.trim();
+  return t||el.id||el.tagName;
+}
+function keyOf(el,t){return (el.id?('#'+el.id+' '):'')+t.replace(/[0-9]+(\.[0-9]+)?/g,'#')}
+function ctx(){
+  var c={};
+  try{c.mode=S.mode;c.clock=S.clock;c.px=S.px}catch(e){}
+  try{if(P.loaded){var d=P.data.days[P.di];c.date=d.date;c.module=d.module}}catch(e){}
+  return c;
+}
+document.addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('button'):null;
+  if(!el||el.dataset.noTrack)return;
+  var t=label(el),k=keyOf(el,t),d=load();
+  d.counts[k]=(d.counts[k]||0)+1;
+  d.events.push({seq:d.events.length?d.events[d.events.length-1].seq+1:1,ts:new Date().toISOString(),sid:sid,kind:'button',key:k,label:t,ctx:ctx()});
+  if(d.events.length>CAP)d.events=d.events.slice(-CAP);
+  save(d);
+},true);
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(!el||el.tagName!=='SELECT'||el.dataset.noTrack)return;
+  var t=label(el),k=keyOf(el,t),d=load();
+  d.counts[k]=(d.counts[k]||0)+1;
+  d.events.push({seq:d.events.length?d.events[d.events.length-1].seq+1:1,ts:new Date().toISOString(),sid:sid,kind:'select',key:k,label:t,ctx:ctx()});
+  if(d.events.length>CAP)d.events=d.events.slice(-CAP);
+  save(d);
+},true);
+/* 分析面板 */
+var fab=document.createElement('button');
+fab.textContent='📊';fab.dataset.noTrack='1';fab.title='按鈕使用分析';
+fab.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9998;width:40px;height:40px;border-radius:50%;border:1px solid #999;background:rgba(255,255,255,.85);font-size:18px;opacity:.75';
+document.body.appendChild(fab);
+var panel=null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function summary(d){
+  var top=Object.keys(d.counts).sort(function(a,b){return d.counts[b]-d.counts[a]}).slice(0,15);
+  var trans={};
+  for(var i=1;i<d.events.length;i++){var p=d.events[i-1].key+' → '+d.events[i].key;trans[p]=(trans[p]||0)+1}
+  var ttop=Object.keys(trans).sort(function(a,b){return trans[b]-trans[a]}).slice(0,10);
+  return{top:top,trans:ttop,transCounts:trans};
+}
+fab.onclick=function(){
+  if(panel){panel.remove();panel=null;return}
+  var d=load(),s=summary(d);
+  panel=document.createElement('div');
+  panel.style.cssText='position:fixed;inset:auto 8px 56px 8px;max-height:70vh;overflow:auto;z-index:9999;background:#fff;color:#111;border:1px solid #999;border-radius:12px;padding:12px;font-size:14px;box-shadow:0 4px 24px rgba(0,0,0,.25)';
+  var h='<b>按鈕使用分析</b>（本機記錄，共 '+d.events.length+' 次）<br><br><b>最常按</b><br>';
+  h+=s.top.length?s.top.map(function(k){return esc(k)+'：'+d.counts[k]}).join('<br>'):'（還沒有紀錄）';
+  h+='<br><br><b>常見順序（前一顆 → 下一顆）</b><br>';
+  h+=s.trans.length?s.trans.map(function(k){return esc(k)+'：'+s.transCounts[k]}).join('<br>'):'（還沒有）';
+  h+='<br><br><b>最近 30 次順序</b><br>'+esc(d.events.slice(-30).map(function(e){return e.key}).join(' → '));
+  h+='<br><br><button data-no-track="1" id="baExp">匯出 JSON</button> <button data-no-track="1" id="baCopy">複製 JSON</button> <button data-no-track="1" id="baClear">清除紀錄</button> <button data-no-track="1" id="baClose">關閉</button>';
+  panel.innerHTML=h;document.body.appendChild(panel);
+  panel.querySelector('#baClose').onclick=function(){panel.remove();panel=null};
+  panel.querySelector('#baClear').onclick=function(){save({events:[],counts:{}});panel.remove();panel=null};
+  panel.querySelector('#baExp').onclick=function(){
+    var blob=new Blob([JSON.stringify(load(),null,1)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='soya-btn-analytics-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  };
+  panel.querySelector('#baCopy').onclick=function(){
+    var txt=JSON.stringify(load());
+    if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){alert('已複製')},function(){prompt('複製這段',txt)});
+    else prompt('複製這段',txt);
+  };
+};
+window.SoyaBtnAnalytics={load:load,summary:function(){return summary(load())}};
+})();
+</script>
