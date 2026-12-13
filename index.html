@@ -35,7 +35,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tf button{flex:1;padding:6px 0;min-height:34px}
 .app>.chart{flex:1 1 auto;min-height:190px;max-height:50dvh;width:100%}.app>.dock{margin-top:auto}.chart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:manipulation}
-.px{position:absolute;left:10px;top:6px;font-weight:700;font-size:16px}
+.px{position:absolute;left:10px;top:6px;font-weight:700;font-size:14px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:6px 2px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
 .chips{display:flex;gap:8px;margin-block:8px}
@@ -93,6 +93,17 @@ input,select,textarea{font-size:16px!important}
 .fld input{font-size:18px!important}
 .app:has(input:focus) .alerts,.app:has(input:focus) .pb,.app:has(input:focus) .mode{display:none}
 .ctb{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:46px;margin-bottom:5px;border:2px solid var(--dn);background:rgba(220,60,60,.12);color:var(--fg);border-radius:10px;padding:5px 12px;font-size:16px}.ctb b{font-size:17px}.ctb span{font-size:12px;color:var(--mute)}.ctb.warn{border-color:var(--warn)}.ctb:disabled{opacity:.4}.chart.gw{}@keyframes gw{50%{box-shadow:0 0 0 4px rgba(255,140,0,.45) inset}}.module{display:flex;align-items:baseline;gap:10px;background:rgba(15,157,107,.16);color:var(--up);border-radius:8px;padding:3px 12px;margin-bottom:5px;font-weight:700}.module b{font-size:22px;line-height:1.2}.module span{font-size:12px;color:var(--mute);font-weight:400}.module em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);font-weight:400}
+/* 下方控制區縮小 */
+.prow{margin-bottom:4px}.prow button{min-height:28px!important;font-size:14px;padding:2px}
+#nx{min-height:30px!important;font-size:15px}
+.tf button{min-height:28px;padding:3px 0;font-size:13px}
+.stsel{min-height:34px;padding:3px 8px}
+.seg button{min-height:34px!important;padding:3px 12px;font-size:15px}
+.cmp .fld{padding:2px 8px}.cmp .fld b,.cmp .fld input{font-size:16px!important}.cmp .fld small{font-size:10px}
+.gl{margin:0 2px 4px;min-height:14px;font-size:11px}
+#go.bigbtn{min-height:58px!important;font-size:17px}#go.bigbtn span{font-size:12px!important}
+.dock{padding:4px 0 2px}.dk{margin-bottom:4px}
+.prow button{white-space:nowrap}.app>.chart{min-height:150px}.seg[style*=column] button{min-height:24px!important;font-size:13px!important;padding:1px 4px!important}
 </style>
 <div class="app" id="app"></div>
 <script src="rules.js"></script>
@@ -165,7 +176,7 @@ function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=c
  S.pos.forEach(p=>{line(p.ent,p.side==='b'?V('--up'):V('--dn'),[],'#'+p.id+(p.side==='b'?' 多':' 空'));line(p.stop,V('--mute'),[5,4],'止損')});
  S.orders.forEach(o=>line(o.at,V('--sim'),[2,3],'掛'+(o.side==='b'?'多':'空')));
  if(S.stop!=null)line(S.stop,V('--warn'),[2,3],'新單止損');if(S.em!=='mkt'&&curBand())line(entryPx(),V('--sim'),[2,3],S.em==='edge'?'邊緣單':'三層');
- if(pracOn()){g.fillStyle=V('--fg');g.font='700 15px sans-serif';g.textAlign='right';g.fillText(dayO().date.slice(5).replace('-','/')+' '+hm(P.data.m1[P.c][0]),w-pr-8,18);g.textAlign='left'}
+ if(pracOn()){g.fillStyle=V('--fg');g.font='700 12px sans-serif';g.textAlign='right';g.fillText(dayO().date.slice(5).replace('-','/')+' '+hm(P.data.m1[P.c][0]),w-pr-8,18);g.textAlign='left'}
  g.fillStyle=V('--fg');g.font='11px sans-serif';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g.fillText(v.toFixed(1),w-pr+4,Y(v)+4)}}
 function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,p)=>x+pnl(p),0);
  const al=S.alerts;
