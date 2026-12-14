@@ -105,6 +105,26 @@ input,select,textarea{font-size:16px!important}
 #go.bigbtn{min-height:58px!important;font-size:17px}#go.bigbtn span{font-size:12px!important}
 .dock{padding:4px 0 2px}.dk{margin-bottom:4px}
 .prow button{white-space:nowrap}.app>.chart{min-height:150px}.seg[style*=column] button{min-height:24px!important;font-size:13px!important;padding:1px 4px!important}
+
+/* 電腦版（寬螢幕）排版：功能跟手機同一份，只改排列——左邊大圖、右邊下單區＋常駐持倉（2026-12-14 NUC Claude，書豪要的） */
+.dpos{display:none}
+@media (min-width:1100px) and (pointer:fine), (min-width:1300px){
+ .app{max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;column-gap:14px;row-gap:6px;padding:6px 8px}
+ .app>.top{grid-column:1/-1;grid-row:1}
+ .app>.module{grid-column:1/-1;grid-row:2;padding:4px 14px}.app>.module b{font-size:20px}
+ .app>.mode{grid-column:1;grid-row:3;margin:0}
+ .app>.alerts{grid-column:1;grid-row:4;margin:0}
+ .app>.chart{grid-column:1;grid-row:5;max-height:none!important;min-height:0!important;height:100%}
+ .app>.tf{grid-column:1;grid-row:6;margin:0}.app>.tf button{min-height:32px}
+ .app>.sgr{grid-column:1;grid-row:7;margin:0 0 4px}
+ .app>.dock{grid-column:2;grid-row:3/8;margin:0;border-top:0;border-left:1px solid var(--line);padding:0 0 6px 12px;overflow:auto;display:flex;flex-direction:column}
+ .dock .prow button{min-height:34px!important}
+ .dock #go.bigbtn{min-height:84px!important;font-size:20px}
+ .dpos{display:block;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+ .dpos .pos .bt button{min-height:30px}
+ .px{font-size:18px}
+ .sheet{align-items:center}.sheet>div{border-radius:16px;max-height:85vh}
+}
 </style>
 <div class="app" id="app"></div>
 <script src="rules.js"></script><script src="derive.js"></script>
@@ -194,6 +214,7 @@ function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=c
  if(S.stop!=null)line(S.stop,V('--warn'),[2,3],'新單止損 '+(+S.stop).toFixed(1));if(S.em!=='mkt'&&curBand())line(entryPx(),V('--sim'),[2,3],S.em==='edge'?'邊緣單':'三層');
  if(pracOn()){{const dt=dayO().date.slice(5).replace('-','/'),tm=hm(P.data.m1[P.c][0]);g.font='800 22px sans-serif';const tw=g.measureText(tm).width;g.font='600 12px sans-serif';const dw=g.measureText(dt).width,bw0=tw+dw+22,bx=w-pr-8-bw0;g.fillStyle='#f5a300';g.beginPath();if(g.roundRect)g.roundRect(bx,4,bw0,30,8);else g.rect(bx,4,bw0,30);g.fill();g.fillStyle='#1a1a1a';g.textAlign='left';g.font='600 12px sans-serif';g.fillText(dt,bx+8,24);g.font='800 22px sans-serif';g.fillText(tm,bx+14+dw,27);g.textAlign='left'}}
  g.fillStyle=V('--fg');g.font='11px sans-serif';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g.fillText(v.toFixed(1),w-pr+4,Y(v)+4)}}
+function posList(){return `${S.pos.map(p=>{const x=pnl(p);return`<div class="pos ${p.side}"><div class="h"><span>#${p.id} ${p.side==='b'?'多':'空'} ${p.lot.toFixed(2)}${p.carry?'<span class="tag">過夜</span>':''}${p.lock?'<span class="tag">對鎖</span>':''}${p.be?'<span class="tag">保本</span>':''}</span><span style="color:var(${x>=0?'--up':'--dn'})">${x>=0?'+':''}${x.toFixed(0)}</span></div><div class="mute" style="font-size:12px">進 ${p.ent.toFixed(1)}｜止損 ${p.stop==null?'未設':p.stop.toFixed(1)}</div><div class="bt"><button data-a="half" data-i="${p.id}">平一半</button><button data-a="qb" data-i="${p.id}">類保本</button><button data-a="be" data-i="${p.id}">保本</button><button data-a="lock" data-i="${p.id}">對鎖</button><button data-a="close" data-i="${p.id}">全平</button></div></div>`}).join('')||'<div class="mute">目前沒有單</div>'}${S.orders.length?'<h2 style="margin-top:10px">掛單</h2>'+S.orders.map(o=>`<div class="pos"><div class="h"><span>#${o.id} 掛${o.side==='b'?'多':'空'} ${o.lot.toFixed(2)} @ ${o.at.toFixed(1)}</span><button data-a="cx" data-i="${o.id}" style="min-height:30px">取消</button></div></div>`).join(''):''}`}
 function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,p)=>x+pnl(p),0);
  const al=S.alerts;
  $('app').innerHTML=`
@@ -218,11 +239,11 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  <div class="gl ${gd.ok?'ok':'no'}">${gd.t}　<span class="mute">（多剩${S.left.b.toFixed(0)}／空剩${S.left.s.toFixed(0)}）</span></div>
  <button class="pb pan" id="pl" style="margin:0 0 5px"><span>手上 ${S.pos.length} 張・掛單 ${S.orders.length}</span><b style="color:var(${tot>=0?'--up':'--dn'})">${tot>=0?'+':''}${tot.toFixed(0)} ▴</b></button>
  <div class="dk" style="margin:0"><div class="seg" style="flex:1.1;flex-direction:column"><button data-em="mkt" class="${S.em==='mkt'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">現價進場</button><button data-em="edge" class="${S.em==='edge'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">邊緣單</button><button data-em="lay" class="${S.em==='lay'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">掛三層單</button></div>
- <button class="bigbtn ${S.dir==='b'?'buy':'sell'}" id="go" style="flex:2;min-height:78px" ${gd.ok?'':'disabled'}>${S.dir==='b'?'做多':'做空'} ${lot.toFixed(2)} 手<br><span style="font-size:13px;font-weight:400">${S.em==='mkt'?'現價進場':S.em==='edge'?'掛邊緣單':'掛三層'}</span></button></div></div>
+ <button class="bigbtn ${S.dir==='b'?'buy':'sell'}" id="go" style="flex:2;min-height:78px" ${gd.ok?'':'disabled'}>${S.dir==='b'?'做多':'做空'} ${lot.toFixed(2)} 手<br><span style="font-size:13px;font-weight:400">${S.em==='mkt'?'現價進場':S.em==='edge'?'掛邊緣單':'掛三層'}</span></button></div><div class="dpos"><h2>手上的單（電腦版常駐）</h2>${posList()}</div></div>
  ${S.sheet==='demo'?`<div class="sheet" id="sh"><div><h2>草稿用：模擬事件（正式版不會有）</h2><div class="demo"><button id="sw">價格掃到止損</button><button id="evn">事件快到了</button><button id="dsc">斷線</button><button id="cts">逆勢訊號出現（15分）</button><button id="s5">5分訊號出現（示範）</button><button id="gws">缺口叫醒</button><button id="th">深色／淺色</button></div><div class="note">價格、領域、持倉全是範例資料，沒連任何帳戶。</div></div></div>`:''}
  ${S.sheet==='acc'?`<div class="sheet" id="sh"><div><h2>選下單帳戶</h2>${ACC.map(x=>`<button class="ac" data-ac="${x.k}" style="border-color:var(${x.c})"><span style="font-size:20px">${x.n.slice(0,2)}</span><span><b>${x.n.slice(3)}</b> ${x.no}<small>${x.s}</small></span>${x.w?'':'<span style="margin-left:auto">🔒</span>'}</button>`).join('')}<div class="mute" style="font-size:12px">鎖住的帳戶可以切過去看，下單鈕鎖住。解鎖要你本人單獨確認。</div></div></div>`:''}
  ${S.sheet==='feed'?`<div class="sheet" id="sh"><div><h2>App 內通知</h2><div class="feed">${S.feed.length?S.feed.map(f=>`<div><span class="mute">${f.time}</span>　${f.t}</div>`).join(''):'<div class="mute">還沒有通知。</div>'}</div></div></div>`:''}
- ${S.sheet==='pos'?`<div class="sheet" id="sh"><div><h2>手上的單</h2>${S.pos.map(p=>{const x=pnl(p);return`<div class="pos ${p.side}"><div class="h"><span>#${p.id} ${p.side==='b'?'多':'空'} ${p.lot.toFixed(2)}${p.carry?'<span class="tag">過夜</span>':''}${p.lock?'<span class="tag">對鎖</span>':''}${p.be?'<span class="tag">保本</span>':''}</span><span style="color:var(${x>=0?'--up':'--dn'})">${x>=0?'+':''}${x.toFixed(0)}</span></div><div class="mute" style="font-size:12px">進 ${p.ent.toFixed(1)}｜止損 ${p.stop==null?'未設':p.stop.toFixed(1)}</div><div class="bt"><button data-a="half" data-i="${p.id}">平一半</button><button data-a="qb" data-i="${p.id}">類保本</button><button data-a="be" data-i="${p.id}">保本</button><button data-a="lock" data-i="${p.id}">對鎖</button><button data-a="close" data-i="${p.id}">全平</button></div></div>`}).join('')||'<div class="mute">目前沒有單</div>'}${S.orders.length?'<h2 style="margin-top:10px">掛單</h2>'+S.orders.map(o=>`<div class="pos"><div class="h"><span>#${o.id} 掛${o.side==='b'?'多':'空'} ${o.lot.toFixed(2)} @ ${o.at.toFixed(1)}</span><button data-a="cx" data-i="${o.id}" style="min-height:30px">取消</button></div></div>`).join(''):''}</div></div>`:''}`;
+ ${S.sheet==='pos'?`<div class="sheet" id="sh"><div><h2>手上的單</h2>${posList()}</div></div>`:''}`;
  requestAnimationFrame(draw);bind()}
 function autoRule(){try{const b=curBand();if(b)S.rule=/訊號領域/.test(b.n)?'B1 當日極值轉頭':/起漲|起跌/.test(b.n)?'起漲／起跌點':'突破口領域'}catch(e){}}
 function bind(){autoRule();document.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const t=+b.dataset.sq;setSigTf(t,!tfOn(t));render();toast(t+' 分轉頭訊號：'+(tfOn(t)?'已打開（會提醒、畫領域、可選來止損）':'已關閉（圖上只留淡淡的標記）'))});const q=(s,f)=>document.querySelectorAll(s).forEach(f);
