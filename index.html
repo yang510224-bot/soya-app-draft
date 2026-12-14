@@ -106,23 +106,49 @@ input,select,textarea{font-size:16px!important}
 .dock{padding:4px 0 2px}.dk{margin-bottom:4px}
 .prow button{white-space:nowrap}.app>.chart{min-height:150px}.seg[style*=column] button{min-height:24px!important;font-size:13px!important;padding:1px 4px!important}
 
-/* 電腦版（寬螢幕）排版：功能跟手機同一份，只改排列——左邊大圖、右邊下單區＋常駐持倉（2026-12-14 NUC Claude，書豪要的） */
+/* 電腦版（寬螢幕）排版：功能跟手機同一份，只改排列——左邊大圖、右邊下單卡片＋常駐持倉（2026-12-14 NUC Claude，書豪要的；12:05 第二版：卡片化、按鈕放大、下單方式改橫排） */
 .dpos{display:none}
 @media (min-width:1100px) and (pointer:fine), (min-width:1300px){
- .app{max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;column-gap:14px;row-gap:6px;padding:6px 8px}
- .app>.top{grid-column:1/-1;grid-row:1}
- .app>.module{grid-column:1/-1;grid-row:2;padding:4px 14px}.app>.module b{font-size:20px}
- .app>.mode{grid-column:1;grid-row:3;margin:0}
+ body{padding:0 10px}
+ .app{max-width:1680px!important;margin:0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;column-gap:16px;row-gap:8px;padding:10px 0}
+ .app>.top{grid-column:1/-1;grid-row:1;padding:0}
+ .top .seg{flex:none}.top .seg button{min-height:38px!important;padding:4px 18px;font-size:15px}
+ .top .acct{flex:0 1 380px;min-height:38px}.top #dm{margin-left:auto}
+ .app>.module{grid-column:1/-1;grid-row:2;padding:6px 16px;margin:0;border-radius:10px}.app>.module b{font-size:22px}.app>.module span{font-size:13px}.app>.module em{font-size:14px}
+ .app>.mode{grid-column:1;grid-row:3;margin:0;font-size:14px}
  .app>.alerts{grid-column:1;grid-row:4;margin:0}
- .app>.chart{grid-column:1;grid-row:5;max-height:none!important;min-height:0!important;height:100%}
- .app>.tf{grid-column:1;grid-row:6;margin:0}.app>.tf button{min-height:32px}
- .app>.sgr{grid-column:1;grid-row:7;margin:0 0 4px}
- .app>.dock{grid-column:2;grid-row:3/8;margin:0;border-top:0;border-left:1px solid var(--line);padding:0 0 6px 12px;overflow:auto;display:flex;flex-direction:column}
- .dock .prow button{min-height:34px!important}
- .dock #go.bigbtn{min-height:84px!important;font-size:20px}
- .dpos{display:block;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
- .dpos .pos .bt button{min-height:30px}
- .px{font-size:18px}
+ .app>.chart{grid-column:1;grid-row:5;max-height:none!important;min-height:0!important;height:100%;border-radius:12px}
+ .app>.tf{grid-column:1;grid-row:6;margin:0}.app>.tf button{min-height:34px;font-size:14px}
+ .app>.sgr{grid-column:1;grid-row:7;margin:0 0 2px;font-size:13px}.app>.sgr button{min-height:30px;font-size:13px}
+ .px{font-size:22px;left:14px;top:8px}
+ /* 右欄：一整張下單卡（回放→方向與結構→金額→下單），最下面常駐持倉 */
+ .app>.dock{grid-column:2;grid-row:3/8;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+ .dock>*{margin:0!important}
+ .dock>.prow{order:0;gap:6px}
+ .dock>.prow+.prow{margin-top:-4px!important}
+ .dock .prow button{min-height:38px!important;font-size:15px;border-radius:9px}
+ .dock>.ctb{order:1}
+ .dock>.dk:has([data-dir]){order:2;padding-top:10px;border-top:1px solid var(--line)}
+ .dock>.prow~.dk:has([data-dir]){}
+ .dock .dk .seg button{min-height:46px!important;font-size:17px;padding:4px 22px}
+ .dock .stsel{min-height:46px;font-size:15px!important;border-radius:9px}
+ .dock>.cmp{order:3;gap:8px}
+ .cmp .fld{display:block!important;padding:6px 12px!important;border-radius:10px;background:var(--bg)}
+ .cmp .fld small{display:block!important;font-size:12px!important;margin-bottom:2px}
+ .cmp .fld b,.cmp .fld input{font-size:24px!important}
+ .dock>.gl{order:4;font-size:13px;min-height:0;line-height:1.5}
+ .dock>.dk:has(#go){order:5;flex-direction:column;gap:8px}
+ .dock>.dk:has(#go) .seg{flex-direction:row!important;flex:none!important}
+ .dock>.dk:has(#go) .seg button{flex:1;min-height:40px!important;font-size:15px!important;padding:4px!important}
+ .dock #go.bigbtn{min-height:76px!important;font-size:23px;border-radius:12px;flex:none!important}
+ .dock>.dk:has(#why){order:6}
+ .dock #why{min-height:40px!important;border-radius:9px}
+ .dock>.pb{display:none!important}
+ .dpos{order:7;display:block;border-top:1px solid var(--line);padding-top:12px}
+ .dpos h2{font-size:15px;margin-bottom:8px}
+ .dpos .pos{border-radius:10px;padding:10px 12px}
+ .dpos .pos .h{font-size:16px}
+ .dpos .pos .bt button{min-height:36px;font-size:14px}
  .sheet{align-items:center}.sheet>div{border-radius:16px;max-height:85vh}
 }
 </style>
@@ -239,7 +265,7 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  <div class="gl ${gd.ok?'ok':'no'}">${gd.t}　<span class="mute">（多剩${S.left.b.toFixed(0)}／空剩${S.left.s.toFixed(0)}）</span></div>
  <button class="pb pan" id="pl" style="margin:0 0 5px"><span>手上 ${S.pos.length} 張・掛單 ${S.orders.length}</span><b style="color:var(${tot>=0?'--up':'--dn'})">${tot>=0?'+':''}${tot.toFixed(0)} ▴</b></button>
  <div class="dk" style="margin:0"><div class="seg" style="flex:1.1;flex-direction:column"><button data-em="mkt" class="${S.em==='mkt'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">現價進場</button><button data-em="edge" class="${S.em==='edge'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">邊緣單</button><button data-em="lay" class="${S.em==='lay'?'on':''}" style="min-height:24px;padding:1px 4px;font-size:13px">掛三層單</button></div>
- <button class="bigbtn ${S.dir==='b'?'buy':'sell'}" id="go" style="flex:2;min-height:78px" ${gd.ok?'':'disabled'}>${S.dir==='b'?'做多':'做空'} ${lot.toFixed(2)} 手<br><span style="font-size:13px;font-weight:400">${S.em==='mkt'?'現價進場':S.em==='edge'?'掛邊緣單':'掛三層'}</span></button></div><div class="dpos"><h2>手上的單（電腦版常駐）</h2>${posList()}</div></div>
+ <button class="bigbtn ${S.dir==='b'?'buy':'sell'}" id="go" style="flex:2;min-height:78px" ${gd.ok?'':'disabled'}>${S.dir==='b'?'做多':'做空'} ${lot.toFixed(2)} 手<br><span style="font-size:13px;font-weight:400">${S.em==='mkt'?'現價進場':S.em==='edge'?'掛邊緣單':'掛三層'}</span></button></div><div class="dpos"><h2 style="display:flex;justify-content:space-between">手上的單・掛單 ${S.orders.length}<b style="color:var(${tot>=0?'--up':'--dn'})">${tot>=0?'+':''}${tot.toFixed(0)}</b></h2>${posList()}</div></div>
  ${S.sheet==='demo'?`<div class="sheet" id="sh"><div><h2>草稿用：模擬事件（正式版不會有）</h2><div class="demo"><button id="sw">價格掃到止損</button><button id="evn">事件快到了</button><button id="dsc">斷線</button><button id="cts">逆勢訊號出現（15分）</button><button id="s5">5分訊號出現（示範）</button><button id="gws">缺口叫醒</button><button id="th">深色／淺色</button></div><div class="note">價格、領域、持倉全是範例資料，沒連任何帳戶。</div></div></div>`:''}
  ${S.sheet==='acc'?`<div class="sheet" id="sh"><div><h2>選下單帳戶</h2>${ACC.map(x=>`<button class="ac" data-ac="${x.k}" style="border-color:var(${x.c})"><span style="font-size:20px">${x.n.slice(0,2)}</span><span><b>${x.n.slice(3)}</b> ${x.no}<small>${x.s}</small></span>${x.w?'':'<span style="margin-left:auto">🔒</span>'}</button>`).join('')}<div class="mute" style="font-size:12px">鎖住的帳戶可以切過去看，下單鈕鎖住。解鎖要你本人單獨確認。</div></div></div>`:''}
  ${S.sheet==='feed'?`<div class="sheet" id="sh"><div><h2>App 內通知</h2><div class="feed">${S.feed.length?S.feed.map(f=>`<div><span class="mute">${f.time}</span>　${f.t}</div>`).join(''):'<div class="mute">還沒有通知。</div>'}</div></div></div>`:''}
