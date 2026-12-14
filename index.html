@@ -123,7 +123,7 @@ input,select,textarea{font-size:16px!important}
  .px{font-size:22px;left:14px;top:8px}
  /* 右欄：一整張下單卡（回放→方向與結構→金額→下單），最下面常駐持倉 */
  .app>.dock{grid-column:2;grid-row:3/8;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
- .dock>*{margin:0!important}
+ .dock>*{margin:0!important;flex-shrink:0}
  .dock>.prow{order:0;gap:6px}
  .dock>.prow+.prow{margin-top:-4px!important}
  .dock .prow button{min-height:38px!important;font-size:15px;border-radius:9px}
@@ -151,6 +151,29 @@ input,select,textarea{font-size:16px!important}
  .dpos .pos .bt button{min-height:36px;font-size:14px}
  .sheet{align-items:center}.sheet>div{border-radius:16px;max-height:85vh}
 }
+/* 電腦版、螢幕比較矮（筆電）：右欄縮緊，一頁放得下不用捲 */
+@media (min-width:1100px) and (pointer:fine) and (max-height:820px), (min-width:1300px) and (max-height:820px){
+ .app{row-gap:5px;padding:6px 0}
+ .top .seg button,.top .acct{min-height:32px!important}
+ .app>.module{padding:2px 14px}.app>.module b{font-size:18px}
+ .app>.tf button{min-height:28px}.app>.sgr button{min-height:26px}
+ .app>.dock{padding:10px 12px;gap:6px}
+ .dock .prow button{min-height:30px!important;font-size:14px}
+ .dock>.prow+.prow{margin-top:-2px!important}
+ .dock>.dk:has([data-dir]){padding-top:6px}
+ .dock .dk .seg button{min-height:36px!important;font-size:16px}
+ .dock .stsel{min-height:36px}
+ .cmp .fld{padding:3px 10px!important}.cmp .fld small{font-size:11px!important;margin:0}
+ .cmp .fld b,.cmp .fld input{font-size:19px!important}
+ .dock>.gl{font-size:12px;line-height:1.4}
+ .dock>.dk:has(#go) .seg button{min-height:32px!important;font-size:14px!important}
+ .dock #go.bigbtn{min-height:56px!important;font-size:19px}
+ .dock #go.bigbtn span{font-size:11px!important}
+ .dock #why{min-height:32px!important;padding:2px 8px!important}
+ .dpos{padding-top:8px}.dpos h2{font-size:14px;margin-bottom:5px}
+ .dpos .pos{padding:6px 10px}.dpos .pos .bt button{min-height:30px;font-size:13px}
+}
+
 </style>
 <div class="app" id="app"></div>
 <script src="rules.js"></script><script src="derive.js"></script>
