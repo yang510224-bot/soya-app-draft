@@ -1,7 +1,7 @@
 // SOYA 無畫面考場（純 Node）。用法：
 //   node exam.js '[{"till":30}]' [reset DAYIDX]
 // 指令陣列，依序執行，最後印出目前盤面。狀態存在 ./state.json。
-// 指令：till(N分鐘，遇到新事件/單被掃/掛單成交就停)、step(N)、open{side:多|空,stop,risk,why,rule,counter}、
+// 指令：till(N分鐘，遇到新事件/單被掃/掛單成交就停)、step(N)、open{side:多|空,stop,risk,why,rule,counter}、limit{side,entry,stop,risk,why}掛限價單、cancel id、
 //       keep id、prot id、close id、partn [id,手數]、setstop [id,價]、lock id、pair [id,手數]、skip "理由"、nday、score
 const fs=require('fs'),path=require('path');
 const R=require('../rules.js'),X=require('../derive.js');
@@ -39,6 +39,10 @@ for(const o of ops){let r='';
  else if(o.pair){const x=R.pairClose(st.S,o.pair[0],+o.pair[1],price(),SP);r=x.ok?'兩邊各收 '+o.pair[1]+'手':'不行：'+(x.msg||'')}
  else if(o.skip){st.skipped.push({t:hm(M[st.idx-1][0]),day:D.date,why:o.skip});r='不做，已記錄'}
  else if(o.nday){const ap=R.overnightProtect(st.S,price(),SP,D.avg);R.carryOver(st.S);if(st.day+1>=DATA.days.length){r='七月走完了'}else{st.day++;st.idx=1;st.seen=0;D=loadDay(st.day);M=D.m1;N=M.length;newDay=true;r='下一天 '+D.date+(ap.length?'（自動保本 '+ap.join(',')+'）':'')}}
+ else if(o.limit){const a=o.limit,side=/^(空|s)/i.test(a.side)?'空':'多',en=+a.entry,sl=+a.stop,rk=+a.risk,d=Math.abs(en-sl);
+  if(!(a.why||'').trim())r='掛單要寫 why';else if(!(d>0)||!(rk>0))r='價格或 risk 不對';else if((side==='多'&&(en>=price()||sl>=en))||(side==='空'&&(en<=price()||sl<=en)))r='掛價要在現價外側（多單低於現價、空單高於現價），止損在掛價另一側';
+  else if(st.S.used[side]+rk>500)r='這一邊額度不夠';else{const lots=Math.floor(rk/(d*100)*100)/100;if(!(lots>0))r='籌碼太小';else{const id=st.S.uid++;st.S.used[side]+=rk;st.S.pend.push({id,side,layer:'限價',entry:en,stop:sl,lots,risk:rk,rule:a.rule||'',why:a.why});r='掛單 #'+id+' '+side+' '+lots+'手 掛'+en+' 損'+sl}}}
+ else if(o.cancel){const c=R.cancelPend(st.S,+o.cancel);r=c.ok?'取消掛單 #'+o.cancel:'找不到這張掛單'}
  else if(o.score){const fl=st.S.pos.filter(q=>q.open).reduce((a,q)=>a+(+flo(q)),0);r='已實現 '+f2(st.S.closedPnl)+' 浮動 '+f2(fl)+' 合計 '+f2(st.S.closedPnl+fl)}
  else r='不認得的指令';
  out.push(JSON.stringify(o)+' -> '+r)}
