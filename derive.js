@@ -34,7 +34,7 @@ function derive(D){if(D._dv)return;D._dv=1;const M=D.m1,Z=D.Z,H=D.domains.find(x
  D.events.sort((a,b)=>a.i-b.i);D.evBase=D.events.slice();applyFilter(D)}
 function gapWarn(side,i){const M=GD.m1,pc=GD.prev.c,gp=M[0][1]-pc;if(Math.abs(gp)<3)return null;if(!(gp<0?side==='空':side==='多'))return null;for(let k=0;k<Math.min(i,M.length);k++){if(gp>0?M[k][3]<=pc:M[k][2]>=pc)return null}return{gp,pc}}
 function applyFilter(D){const M=D.m1,ev=D.evBase.slice(),mk=D.markBase.slice();const offN=D.domains.filter(d=>d.off).map(d=>d.name);
- (D.cands||[]).forEach(c=>{const tfs=Object.keys(c.tfs).map(Number).sort((a,b)=>a-b).filter(tf=>{if(!sigTf[tf])return false;const kk=c.tfs[tf].k;if(offN.indexOf(kk)<0)return true;const dd=D.domains.find(d=>d.name===kk);return !(dd&&c.px>=dd.lo&&c.px<=dd.hi)});if(!tfs.length)return;const f=tfs.map(tf=>c.tfs[tf]).sort((a,b)=>a.i-b.i)[0];
+ (D.cands||[]).forEach(c=>{const tfs=Object.keys(c.tfs).map(Number).sort((a,b)=>a-b).filter(tf=>{if(!sigTf[tf])return false;if(!released(D,c.side,c.tfs[tf].i))return false;const kk=c.tfs[tf].k;if(offN.indexOf(kk)<0)return true;const dd=D.domains.find(d=>d.name===kk);return !(dd&&c.px>=dd.lo&&c.px<=dd.hi)});if(!tfs.length)return;const f=tfs.map(tf=>c.tfs[tf]).sort((a,b)=>a.i-b.i)[0];
   const act=[];D.domains.forEach(d=>{if(d.side!==c.side||d.off)return;if((D.brk||[]).some(x=>x.name===d.name&&x.i<=f.i))return;act.push(d)});
   D.evBase.forEach(e=>{if(!e.sig||e.i>f.i||e.sig.side!==c.side)return;let dead=false;for(let q=e.i;q<f.i;q++){if(e.sig.side==='多'?M[q][3]<=e.sig.sl:M[q][2]>=e.sig.sl){dead=true;break}}if(!dead)act.push({name:e.sig.name,lo:e.sig.lo,hi:e.sig.hi})});
   let nd=null,nd0=1e9;act.forEach(d=>{const dist=c.px<d.lo?d.lo-c.px:c.px>d.hi?c.px-d.hi:0;if(dist<nd0){nd0=dist;nd=d}});
@@ -44,7 +44,9 @@ function applyFilter(D){const M=D.m1,ev=D.evBase.slice(),mk=D.markBase.slice();c
   if(gw){const le=ev[ev.length-1];le.why=(le.why||'')+'。⚠️今天開盤有'+(gw.gp<0?'向下':'向上')+'跳空缺口（'+Math.abs(gw.gp).toFixed(1)+' 點）還沒回補到昨收 '+gw.pc.toFixed(2)+'，缺口方向有利做'+(gw.gp<0?'多':'空')+'，這個轉'+c.side+'訊號傾向不參考'}
   const px=c.px;let k=-1;for(let j=Math.min(f.i,M.length)-1;j>=0;j--){if(Math.abs((c.side==='多'?M[j][3]:M[j][2])-px)<0.011){k=j;break}}if(k>=0)mk.push({k,e:f.i,txt:'轉'+c.side,side:c.side,kind:'sig'})});
  ev.sort((a,b)=>a.i-b.i);D.events=ev.filter(e=>!((e.k==='接近領域'||e.k==='進領域')&&e.t&&((D.brk||[]).some(x=>e.t.indexOf(x.name)>=0&&x.i<=e.i)||D.domains.some(d=>d.off&&e.t.indexOf(d.name)>=0))));D.marks=mk}
+/* 轉頭訊號放行（書豪 12/11、12/12、12/14 裁定）：B1 順方向直接；其餘（B1 逆方向、B2、震盪）要先破對應的突破口才放行：轉空要突破口高被破、轉多要突破口低被破；開盤已在領域裡或已越過（領域反灰）就不用等破。 */
+function released(D,side,i){var mod=D.module||'',b1=/B1/.test(mod),trend=mod[0]==='上'?'多':mod[0]==='下'?'空':'';if(b1&&side===trend)return true;var nm=side==='空'?'突破口高':'突破口低',dm=(D.domains||[]).find(function(x){return x.name===nm});if(!dm)return true;if(dm.off)return true;return (D.brk||[]).some(function(x){return x.name===nm&&x.i<=i})}
 function deriveDay(day,tf){if(tf)sigTf=tf;GD=day;day._dv=0;day.evBase=null;derive(day);applyFilter(day);return day}
-var API={deriveDay:deriveDay};
+var API={deriveDay:deriveDay,released:released};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SOYA_DERIVE=API;
 })(typeof window!=='undefined'?window:globalThis);

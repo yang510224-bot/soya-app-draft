@@ -407,7 +407,7 @@ function candlesTF(tf){const m1=P.data.m1,c=P.c,T=tf>=1440?1440:tf,off=tf>=1440?
 candlesTF=function(tf){const m1=P.data.m1,c=P.c,T=tf>=1440?1440:tf,off=tf>=1440?360:0,out=[];let key=null,cur=null;for(let j=c;j>=0;j--){const b=m1[j],k=Math.floor((b[0]-off)/T);if(k!==key){if(out.length>=60)break;key=k;cur=[b[1],b[2],b[3],b[4]];out.push(cur)}else{cur[0]=b[1];cur[1]=Math.max(cur[1],b[2]);cur[2]=Math.min(cur[2],b[3])}}return out.reverse()};
 const _candles=candles;candles=function(tf){return pracOn()?candlesTF(tf):_candles(tf)};
 function syncCS(){CS=pracOn()?candlesTF(S.tf):CS}
-function prepDay(){const d=dayO(),m1=P.data.m1;P.sigList=[];(d.cands||[]).forEach(cd=>Object.keys(cd.tfs).forEach(tf=>P.sigList.push({abs:d.s+cd.tfs[tf].i,tf:+tf,side:cd.side==='空'?'s':'b',px:cd.px,k:cd.tfs[tf].k,sig:cd.sig||null,cid:d.s+'_'+cd.px})));P.sigList.sort((a,b)=>a.abs-b.abs);
+function prepDay(){const d=dayO(),m1=P.data.m1;P.sigList=[];const _D=DD();(d.cands||[]).forEach(cd=>Object.keys(cd.tfs).forEach(tf=>{if(!SOYA_DERIVE.released(_D,cd.side,cd.tfs[tf].i))return;P.sigList.push({abs:d.s+cd.tfs[tf].i,tf:+tf,side:cd.side==='空'?'s':'b',px:cd.px,k:cd.tfs[tf].k,sig:cd.sig||null,cid:d.s+'_'+cd.px})}));P.sigList.sort((a,b)=>a.abs-b.abs);
  P.evList=DD().events.filter(e=>!e.cand).map(e=>({abs:d.s+e.i,k:e.k,t:e.t,brk:!!e.brk})).sort((a,b)=>a.abs-b.abs);P.oppList=DD().events.map(e=>({abs:d.s+e.i,k:e.k,t:e.t})).sort((a,b)=>a.abs-b.abs);P.sigN=0;P.evN=0;
  const op=m1[d.s][1],pc=d.prev.c,g=op-pc;P.gapDay=Math.abs(g)>=3?{lo:Math.min(op,pc),hi:Math.max(op,pc),pc,up:g>0}:null;P.gapFill=Infinity;
  if(P.gapDay){for(let j=d.s;j<Math.min(m1.length,d.s+4000);j++){if(P.gapDay.up?m1[j][3]<=pc:m1[j][2]>=pc){P.gapFill=j;break}}}
