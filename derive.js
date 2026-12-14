@@ -45,7 +45,12 @@ function applyFilter(D){const M=D.m1,ev=D.evBase.slice(),mk=D.markBase.slice();c
   const px=c.px;let k=-1;for(let j=Math.min(f.i,M.length)-1;j>=0;j--){if(Math.abs((c.side==='多'?M[j][3]:M[j][2])-px)<0.011){k=j;break}}if(k>=0)mk.push({k,e:f.i,txt:'轉'+c.side,side:c.side,kind:'sig'})});
  ev.sort((a,b)=>a.i-b.i);D.events=ev.filter(e=>!((e.k==='接近領域'||e.k==='進領域')&&e.t&&((D.brk||[]).some(x=>e.t.indexOf(x.name)>=0&&x.i<=e.i)||D.domains.some(d=>d.off&&e.t.indexOf(d.name)>=0))));D.marks=mk}
 /* 轉頭訊號放行（書豪 12/11、12/12、12/14 裁定）：B1 順方向直接；其餘（B1 逆方向、B2、震盪）要先破對應的突破口才放行：轉空要突破口高被破、轉多要突破口低被破；開盤已在領域裡或已越過（領域反灰）就不用等破。 */
-function released(D,side,i){var mod=D.module||'',b1=/B1/.test(mod),trend=mod[0]==='上'?'多':mod[0]==='下'?'空':'';if(b1&&side===trend)return true;var nm=side==='空'?'突破口高':'突破口低',dm=(D.domains||[]).find(function(x){return x.name===nm});if(!dm)return true;if(dm.off)return true;return (D.brk||[]).some(function(x){return x.name===nm&&x.i<=i})}
+/* 12/15 01:55 書豪確認（規則本 SOYA_RULES_CLEAN）：B2 看回調點那一邊——上漲B2 轉多只要美盤回調低被破就放行（不用等突破口低）；下跌B2 轉空只要美盤回調高被破就放行。另一邊照舊看突破口。12/11「回調點被破不放行」作廢。 */
+function released(D,side,i){var mod=D.module||'',b1=/B1/.test(mod),trend=mod[0]==='上'?'多':mod[0]==='下'?'空':'';if(b1&&side===trend)return true;var nm=side==='空'?'突破口高':'突破口低',dm=(D.domains||[]).find(function(x){return x.name===nm});
+ var ml=null;if(/B2/.test(mod)&&!b1&&!/震盪|V|掃盤/.test(mod)){var mn=(trend==='多'&&side==='多')?'美盤回調低':(trend==='空'&&side==='空')?'美盤回調高':'';if(mn)ml=(D.domains||[]).find(function(x){return x.name===mn})||null}
+ var brk=function(n){return (D.brk||[]).some(function(x){return x.name===n&&x.i<=i})};
+ if(ml){if(ml.off||brk(ml.name))return true;if(dm&&(dm.off||brk(nm)))return true;return false}
+ if(!dm)return true;if(dm.off)return true;return brk(nm)}
 function deriveDay(day,tf){if(tf)sigTf=tf;GD=day;day._dv=0;day.evBase=null;derive(day);applyFilter(day);return day}
 var API={deriveDay:deriveDay,released:released};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SOYA_DERIVE=API;
