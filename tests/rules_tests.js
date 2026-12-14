@@ -20,6 +20,9 @@ t('B19 overnightProtect 帶隔夜且浮盈達平均波幅自動保本', ()=>{ co
 t('B19 overnightProtect 未帶隔夜不觸發', ()=>{ const {S,id}=longPos(); const done=R.overnightProtect(S,102,0.1,1.5); eq(done.length,0,'未carried不應觸發'); });
 t('B25 layerPlan 三層 3/6/9%', ()=>{ const pl=R.layerPlan({side:'多',stop:99,risk:300,adr:10,px:100}); eq(pl.rows.map(r=>r.pct).join(','),'3,6,9','三層pct'); eq(pl.rows.map(r=>r.w).join(','),'30,50,20','三層分配'); });
 t('B25 edgePlan 邊緣單掛在最外緣', ()=>{ const pl=R.edgePlan({band:{name:'D',side:'多',lo:99,hi:101},sp:0.1,risk:100,px:103}); eq(pl.entry,101,'多邊緣單掛在hi'); });
+t('B24 逆勢單只開剩餘籌碼的1/3', ()=>{ const S=R.newState(); S.used['多']=200; eq(R.counterCap(S,'多'),100,'剩300→最多100'); const bad=R.openOrder(S,{side:'多',entry:100,stop:99,risk:150,px:90,sp:0.1,why:'x',counter:true}); eq(bad.ok,false,'超過1/3應拒絕'); const good=R.openOrder(S,{side:'多',entry:100,stop:99,risk:100,px:90,sp:0.1,why:'x',counter:true}); ok(good.ok,'剛好1/3可開'); const nc=R.openOrder(R.newState(),{side:'多',entry:100,stop:99,risk:400,px:90,sp:0.1,why:'x'}); ok(nc.ok,'順勢單不受限'); });
+t('B18 carryOver 過夜單不佔隔天額度', ()=>{ const {S,id}=longPos(); eq(S.used['多'],100,'開單後已用100'); R.carryOver(S); eq(S.used['多'],0,'過夜後已用歸0'); ok(S.pos.find(x=>x.id===id).carried,'標成過夜'); const r=R.openOrder(S,{side:'多',entry:200,stop:199,risk:500,px:190,sp:0.1,why:'x'}); ok(r.ok,'隔天仍可開滿500'); const c=R.closeAll(S,id,99,0.1); eq(c.rf,0,'平掉過夜單不會重複還籌碼'); });
+t('B20 keep 沒占籌碼的單不能類保本', ()=>{ const {S,id}=longPos(); const lk=R.lock(S,id,100,0.1,[{side:'空',lo:99,hi:101}]); const k=R.keep(S,lk.id,98,0.1); eq(k.ok,false,'對鎖單不能類保本'); const o=S.pos.find(x=>x.id===id); o.risk=0; eq(R.keep(S,id,102,0.1).ok,false,'risk=0的單不能類保本'); });
 results.forEach(r=>{ if(r[0]==='PASS') console.log('PASS '+r[1]); else console.log('FAIL '+r[1]+' | '+r[2]); });
 console.log('共 '+results.length+' 個, 失敗 '+results.filter(r=>r[0]==='FAIL').length+' 個');
 if(results.some(r=>r[0]==='FAIL')) process.exitCode=1;

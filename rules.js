@@ -13,7 +13,9 @@ function giveBack(S,q,lt,p,whole){if(q.lock||!(q.risk>0))return{rf:0,share:0,los
 function stopFor(b,sp){const lvl=b.side==='空'?b.hi:b.lo;return b.side==='空'?Math.ceil((lvl+sp+1)*10-1e-9)/10:Math.floor((lvl-sp-1)*10+1e-9)/10}
 function nearBand(bands,side,px){let best=null,bd=1e9;bands.filter(b=>b.side===side).forEach(b=>{const d=px<b.lo?b.lo-px:px>b.hi?px-b.hi:0;if(d<bd){bd=d;best=b}});return best?Object.assign({},best,{dist:bd}):null}
 function lockedNow(S,q){return q.lock?S.pos.some(x=>x.id===q.pair&&x.open):!!(q.lockedBy&&S.pos.some(x=>x.id===q.lockedBy&&x.open))}
+function counterCap(S,side){return Math.floor(Math.max(0,500-S.used[side])/3)}  // B24 逆勢單每次最多開「剩餘籌碼」的三分之一
 function openOrder(S,o){let{side,entry:en,stop:st,risk,px,sp,why}=o;const need=o.requireWhy!==false;
+ if(o.counter&&risk>counterCap(S,side)+0.5)return{ok:false,msg:'逆勢單每次只開剩餘籌碼的三分之一（這次最多 $'+counterCap(S,side)+'）。'};
  if(S.used[side]+risk>500&&S.used[side]+risk<=501.5)risk=Math.max(0.01,500-S.used[side]);
  if(!st)return{ok:false,msg:'要先寫止損才能下單。'};
  if(side==='多'?st>=en:st<=en)return{ok:false,msg:'止損方向不對：做多止損要在進場價下面，做空要在上面。'};
@@ -27,7 +29,7 @@ function hitCheck(S,bar,sp){const hits=[];S.pos.filter(q=>q.open&&q.stop>0&&q.st
 function closeAll(S,id,px,sp){const q=S.pos.find(x=>x.id===id);if(!q||!q.open)return{ok:false};q.pnl=fl(q,px,sp);const gb=giveBack(S,q,0,q.pnl,true);q.open=false;S.closedPnl+=q.pnl;return{ok:true,pnl:q.pnl,rf:gb.rf}}
 function partClose(S,id,lt,px,sp){const q=S.pos.find(x=>x.id===id);if(!q||!q.open)return{ok:false};if(!(lt>0))return{ok:false,msg:'先填要平幾手。'};lt=Math.min(lt,q.lots);lt=R2(lt);if(lt<=0)return{ok:false};const p=fl(q,px,sp,lt);const gb=giveBack(S,q,lt,p,false);q.lots=R2(q.lots-lt);S.closedPnl+=p;if(q.lots<=0.001){q.lots=0;q.open=false;q.pnl=0}return{ok:true,pnl:p,lots:q.lots,rf:gb.rf}}
 function protect(S,id,px){const q=S.pos.find(x=>x.id===id);if(!q||!q.open||curRisk(q)<=0)return{ok:false};const pp=q.side==='多'?px-q.entry:q.entry-px;if(pp<=0)return{ok:false,msg:'還沒有賺錢，不能把止損移到成本價。'};q.stop=q.entry;const g=giveBack(S,q,0,0,true);return{ok:true,rf:g.rf}}
-function keep(S,id,px,sp){const q=S.pos.find(x=>x.id===id);if(!q||!q.open)return{ok:false};const d0=curRisk(q),pp=q.side==='多'?px-q.entry:q.entry-px;if(d0<=0||pp<d0)return{ok:false,msg:'還沒賺到一倍止損距離，不能類保本。'};
+function keep(S,id,px,sp){const q=S.pos.find(x=>x.id===id);if(!q||!q.open)return{ok:false};if(q.lock||!(q.risk>0))return{ok:false,msg:'這張單沒占籌碼（例如對鎖後留下的單），不用類保本。'};const d0=curRisk(q),pp=q.side==='多'?px-q.entry:q.entry-px;if(d0<=0||pp<d0)return{ok:false,msg:'還沒賺到一倍止損距離，不能類保本。'};
  const f=keepLots(q.lots,pp,d0),Rr=f*pp*100;const g1=giveBack(S,q,f,Rr,false);q.lots=q.lots-f;q.kept=1;S.closedPnl+=Rr;const rest=Math.max(0,q.riskLeft||0);let rfTot=g1.rf;
  if(rest>0&&q.lots>=0.005){S.used[q.side]=Math.max(0,S.used[q.side]-rest);q.riskLeft=0;q.lastRf=(q.lastRf||0)+rest;rfTot+=rest}
  if(q.lots<0.005){q.lots=0;q.open=false;q.pnl=0}return{ok:true,f,R:Rr,lots:q.lots,rf:rfTot}}
@@ -38,6 +40,8 @@ function pairClose(S,id,lt,px,sp){const o=S.pos.find(x=>x.id===id),n=o&&S.pos.fi
  const pf=q=>(q.side==='多'?xp('多',px,sp)-q.entry:q.entry-xp('空',px,sp))*lt*100;const po=pf(o),pn=pf(n);const gb=giveBack(S,o,lt,po,false);o.lots=R2(o.lots-lt);n.lots=R2(n.lots-lt);S.closedPnl+=po+pn;
  if(o.lots<=0.001){o.lots=0;o.open=false;o.pnl=0}if(n.lots<=0.001){n.lots=0;n.open=false;n.pnl=0}return{ok:true,po,pn,rf:gb.rf}}
 function overnightProtect(S,px,sp,avg){const done=[];S.pos.filter(q=>q.open&&q.carried&&!q.kept&&!lockedNow(S,q)&&curRisk(q)>0&&(q.side==='多'?xp('多',px,sp)-q.entry:q.entry-xp('空',px,sp))>=avg).forEach(q=>{q.stop=q.entry;giveBack(S,q,0,0,true);done.push(q.id)});return done}
+// B18 過夜單不佔當天額度：按「下一天」時呼叫。所有還開著的單標成過夜、把它們占的籌碼還回（每邊隔天又是完整 $500），掛單撤掉。
+function carryOver(S){const c=cancelAllPend(S);S.pos.filter(q=>q.open).forEach(q=>{q.carried=true;if(!q.lock&&q.riskLeft>0){S.used[q.side]=Math.max(0,S.used[q.side]-q.riskLeft);q.riskLeft=0}});return{ok:true,canceled:c.n}}
 function chipsLeft(S){return{'多':500-S.used['多'],'空':500-S.used['空']}}
 
 // ===== 掛單（抽自 tpl8 的 layerPlan / edgePlan / oneclick / edgego / fillPend / cancelAllPend）=====
@@ -81,6 +85,6 @@ function suspectV(prev,pp){if(!prev||!pp)return'';const R=prev.h-prev.l;if(!(R>0
  if(prev.h>pp.h&&prev.c<=pp.h&&prev.c>=pp.l&&prev.h-prev.c>=R*.6)return'下V';return''}
 // 疑似到 V：今天盤中已破前一天低（高）、現價還在外面沒回到前一天區間。lo/hi＝今天到目前為止的最低／最高，px＝現價。回 '下破待V'／'上破待V'／''。
 function suspectToV(prev,lo,hi,px){if(!prev)return'';if(lo<prev.l&&px<prev.l)return'下破待V';if(hi>prev.h&&px>prev.h)return'上破待V';return''}
-const API={suspectRange,suspectV,suspectToV,LAYERS,layerPlan,placeLayers,edgePlan,placeEdge,fillPend,cancelPend,cancelAllPend,newState,lotsFor,keepLots,curRisk,giveBack,stopFor,nearBand,lockedNow,openOrder,hitCheck,closeAll,partClose,protect,keep,setStop,lock,pairClose,overnightProtect,chipsLeft};
+const API={counterCap,carryOver,suspectRange,suspectV,suspectToV,LAYERS,layerPlan,placeLayers,edgePlan,placeEdge,fillPend,cancelPend,cancelAllPend,newState,lotsFor,keepLots,curRisk,giveBack,stopFor,nearBand,lockedNow,openOrder,hitCheck,closeAll,partClose,protect,keep,setStop,lock,pairClose,overnightProtect,chipsLeft};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SOYA=API;
 })(typeof window!=='undefined'?window:this);
