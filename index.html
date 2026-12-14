@@ -59,6 +59,7 @@ canvas{display:block;width:100%;height:100%;touch-action:manipulation}
 .pos.b{background:rgba(15,157,107,.12)}
 .pos.s{background:rgba(214,69,61,.12)}
 .pos .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pc2{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px}.pc2 button{min-height:32px;padding:3px 8px;font-size:12.5px}.pc2 input{width:64px;min-height:32px;font-size:14px;padding:2px 6px}.pc2 .kb{background:var(--up);color:#fff;border-color:var(--up)}.pc2 .cl{background:var(--dn);color:#fff;border-color:var(--dn)}
 .pos .bt{display:flex;gap:4px;flex-wrap:wrap}
 .pos .bt button{flex:1;min-width:64px;min-height:34px;padding:4px 6px;font-size:13px}
 .tag{font-size:11px;border-radius:5px;padding:1px 6px;background:var(--btn);margin-left:4px}
@@ -263,7 +264,7 @@ function draw(){const cv=$('cv');if(!cv)return;const dpr=devicePixelRatio||1,w=c
  if(S.stop!=null)line(S.stop,V('--warn'),[2,3],'新單止損 '+(+S.stop).toFixed(1));if(S.em!=='mkt'&&curBand())line(entryPx(),V('--sim'),[2,3],S.em==='edge'?'邊緣單':'三層');
  if(pracOn()){{const dt=dayO().date.slice(5).replace('-','/'),tm=hm(P.data.m1[P.c][0]);g.font='800 22px sans-serif';const tw=g.measureText(tm).width;g.font='600 12px sans-serif';const dw=g.measureText(dt).width,bw0=tw+dw+22,bx=w-pr-8-bw0;g.fillStyle='#f5a300';g.beginPath();if(g.roundRect)g.roundRect(bx,4,bw0,30,8);else g.rect(bx,4,bw0,30);g.fill();g.fillStyle='#1a1a1a';g.textAlign='left';g.font='600 12px sans-serif';g.fillText(dt,bx+8,24);g.font='800 22px sans-serif';g.fillText(tm,bx+14+dw,27);g.textAlign='left'}}
  g.fillStyle=V('--fg');g.font='11px sans-serif';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g.fillText(v.toFixed(1),w-pr+4,Y(v)+4)}}
-function posList(){return `${S.pos.map(p=>{const x=pnl(p);return`<div class="pos ${p.side}"><div class="h"><span>#${p.id} ${p.side==='b'?'多':'空'} ${p.lot.toFixed(2)}${p.carry?'<span class="tag">過夜</span>':''}${p.lock?'<span class="tag">對鎖</span>':''}${p.be?'<span class="tag">保本</span>':''}</span><span style="color:var(${x>=0?'--up':'--dn'})">${x>=0?'+':''}${x.toFixed(0)}</span></div><div class="mute" style="font-size:12px">進 ${p.ent.toFixed(1)}｜止損 ${p.stop==null?'未設':p.stop.toFixed(1)}</div>${qbInfo(p)}<div class="bt"><button data-a="half" data-i="${p.id}">平一半</button><button data-a="qb" data-i="${p.id}">類保本</button><button data-a="be" data-i="${p.id}">保本</button><button data-a="lock" data-i="${p.id}">對鎖</button><button data-a="close" data-i="${p.id}">全平</button></div></div>`}).join('')||'<div class="mute">目前沒有單</div>'}${S.orders.length?'<h2 style="margin-top:10px">掛單</h2>'+S.orders.map(o=>`<div class="pos"><div class="h"><span>#${o.id} 掛${o.side==='b'?'多':'空'} ${o.lot.toFixed(2)} @ ${o.at.toFixed(1)}</span><button data-a="cx" data-i="${o.id}" style="min-height:30px">取消</button></div></div>`).join(''):''}`}
+function posList(){return `${S.pos.map(p=>{const x=pnl(p);return`<div class="pos ${p.side}"><div class="h"><span>#${p.id} ${p.side==='b'?'多':'空'} ${p.lot.toFixed(2)}${p.carry?'<span class="tag">過夜</span>':''}${p.lock?'<span class="tag">對鎖</span>':''}${p.be?'<span class="tag">保本</span>':''}</span><span style="color:var(${x>=0?'--up':'--dn'})">${x>=0?'+':''}${x.toFixed(0)}</span></div><div class="mute" style="font-size:12px">進 ${p.ent.toFixed(1)}｜止損 ${p.stop==null?'未設':p.stop.toFixed(1)}</div>${posCtl(p)}</div>`}).join('')||'<div class="mute">目前沒有單</div>'}${S.orders.length?'<h2 style="margin-top:10px">掛單</h2>'+S.orders.map(o=>`<div class="pos"><div class="h"><span>#${o.id} 掛${o.side==='b'?'多':'空'} ${o.lot.toFixed(2)} @ ${o.at.toFixed(1)}</span><button data-a="cx" data-i="${o.id}" style="min-height:30px">取消</button></div></div>`).join(''):''}`}
 function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,p)=>x+pnl(p),0);
  const al=S.alerts;
  $('app').innerHTML=`
@@ -339,9 +340,22 @@ function qbInfo(p){try{if(p.isLock||p.lock)return'';const g=(f)=>{const R=toRS()
 if(kr.ok)t+='類保本：收 '+kr.f.toFixed(2)+' 手 ＝ $'+kr.R.toFixed(0);
 else if(d0>0)t+='類保本：還差 '+Math.max(0,d0-pp).toFixed(1)+' 點';
 return t?'<div class="mute" style="font-size:12px;line-height:1.5;margin:3px 0 5px">'+t+'</div>':''}catch(e){return''}}
+function posCtl(p){try{const R0=toRS();const q=R0.pos.find(x=>x.id===p.id);if(!q)return'';const more=!!(S.more&&S.more[p.id]);
+const stopRow=`<div class="pc2"><input id="ns${p.id}" inputmode="decimal" placeholder="新止損" value="${p.stop==null?'':p.stop}"><button data-a="setstop" data-i="${p.id}">改止損</button>${p.isLock?'':`<button data-a="close" data-i="${p.id}" class="cl">全平</button>`}</div>`;
+if(p.isLock)return`<div class="pc2"><span class="mute" style="font-size:12px">鎖住中（#${p.pair} 的反向）</span><button data-a="more" data-i="${p.id}">${more?'收起':'改止損'}</button></div>`+(more?stopRow:'');
+const pp=p.side==='b'?S.px-p.ent:p.ent-S.px;const d0=SOYA.curRisk(q);
+const kr=SOYA.keep(toRS(),p.id,S.px,SP);const br=SOYA.protect(toRS(),p.id,S.px);
+let kb='';if(!p.kept&&!p.locked&&d0>0){kb=kr.ok?`<button class="kb" data-a="qb" data-i="${p.id}">類保本 收${kr.f.toFixed(2)}手 $${kr.R.toFixed(0)}</button>`:`<button disabled style="opacity:.45">類保本 再${Math.max(0,d0-pp).toFixed(1)}點</button>`}
+const bb=(!p.locked&&br.ok)?`<button data-a="be" data-i="${p.id}">保本</button>`:'';
+const lb=(p.lockedBy&&S.pos.some(x=>x.id===p.lockedBy))?'<span class="mute" style="font-size:12px">已鎖</span>':`<button data-a="lock" data-i="${p.id}">對鎖</button>`;
+return`<div class="pc2"><input id="pl${p.id}" inputmode="decimal" placeholder="平幾手"><button data-a="partn" data-i="${p.id}">平</button>${kb}${bb}${lb}<button data-a="more" data-i="${p.id}">${more?'收起':'更多'}</button></div>`+(more?stopRow:'')}catch(e){return''}}
+function visIn(i){const l=[...document.querySelectorAll('[id="'+i+'"]')];const e=l.find(x=>x.offsetParent!==null)||l[0];return e?e.value:''}
 function act(a,id){
  if(a==='cx'){const RS=toRS();const r=SOYA.cancelPend(RS,id);if(r.ok){fromRS(RS);note('#'+id+' 已撤單，還你籌碼 $'+r.rf)}S.sheet=null;render();return}
+ if(a==='more'){S.more=S.more||{};S.more[id]=!S.more[id];render();return}
  const p=S.pos.find(x=>x.id===id);if(!p)return;const RS=toRS();let r=null,msg='';
+ if(a==='setstop'){const v=+(visIn('ns'+id));r=SOYA.setStop(RS,id,v,S.px);if(r.ok){fromRS(RS);p.stop=v;note('#'+id+' 止損改成 '+v)}else toast((r&&r.msg)||'請輸入新止損價');return}
+ if(a==='partn'){const n=+(visIn('pl'+id));if(!(n>0)){toast('先填要平幾手');return}if(n>=p.lot-1e-9){toast('要全平請按「更多」裡的全平');return}r=SOYA.partClose(RS,id,n,S.px,SP);if(r.ok){fromRS(RS);note('#'+id+' 平 '+n.toFixed(2)+' 手，剩 '+r.lots.toFixed(2)+' 手，'+(r.pnl>=0?'賺':'賠')+' $'+Math.abs(r.pnl).toFixed(0)+(r.rf>0?'，還你籌碼 $'+r.rf.toFixed(0):''))}else toast((r&&r.msg)||'這張現在不能平');return}
  if(a==='close'){r=SOYA.closeAll(RS,id,S.px,SP);if(r.ok)msg='#'+id+' 已全平，'+(r.pnl>=0?'賺':'賠')+' $'+Math.abs(r.pnl).toFixed(0)+(r.rf>0?'，還你籌碼 $'+r.rf.toFixed(0):'')}
  else if(a==='half'){r=SOYA.partClose(RS,id,p.lot/2,S.px,SP);if(r.ok)msg='#'+id+' 平一半，剩 '+r.lots.toFixed(2)+' 手，'+(r.pnl>=0?'賺':'賠')+' $'+Math.abs(r.pnl).toFixed(0)+(r.rf>0?'，還你籌碼 $'+r.rf.toFixed(0):'')}
  else if(a==='be'){r=SOYA.protect(RS,id,S.px);if(r.ok){msg='#'+id+' 止損移到成本價，籌碼還你 $'+(r.rf||0).toFixed(0)}}
