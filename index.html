@@ -188,7 +188,7 @@ function refreshSig(){try{if(typeof pracOn==='function'&&pracOn()&&P.loaded){pre
 function SIGMIN(){try{return localStorage.getItem('soya-m5on')==='1'?5:15}catch(e){return window.__m5?5:15}}
 function setM5(v){setSigTf(5,v)}
 
-const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'exam',n:'🟩 考試倉',no:'',c:'--exam',w:false,s:'只讀・尚未解鎖'},{k:'resc',n:'🟥 拯救倉',no:'',c:'--resc',w:false,s:'只讀・尚未解鎖'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
+const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'exam',n:'🟩 考試倉',no:'',c:'--exam',w:false,s:'只讀・尚未解鎖'},{k:'resc',n:'🟥 拯救倉',no:'',c:'--resc',w:true,s:'可下單（考核帳號・多空各 250）'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
 function LAYTF(n){return n>=6?[1,5,15,30,60,240]:[5,15,30,60]}
 const TFS=[['1分',1],['5分',5],['15分',15],['30分',30],['1時',60],['4時',240],['日',1440]];
 const S={mode:'live',acc:'sim',tf:5,lay:(()=>{try{return+localStorage.getItem('soya-lay')||1}catch(e){return 1}})(),chipIn:200,dir:'b',band:null,manual:null,em:'mkt',why:'',rule:'突破口領域',note:'',noteOpen:false,ctlOpen:true,px:4048.2,clock:600,
@@ -314,7 +314,7 @@ function bind(){autoRule();document.querySelectorAll('[data-sq]').forEach(b=>b.o
  $('ci').oninput=e=>{S.chipIn=+e.target.value||0;render();const n=$('ci');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
  $('go').onclick=()=>order(S.dir);if($('layb'))$('layb').onclick=()=>{S.lay=S.lay===1?4:S.lay===4?6:1;try{localStorage.setItem('soya-lay',S.lay)}catch(e){}render()};q('[data-mc]',e=>e.onclick=()=>{S.tf=+e.dataset.mc;S.lay=1;try{localStorage.setItem('soya-lay',1)}catch(e){}if(pracOn())CS=candlesTF(S.tf);render()});if($('cv'))$('cv').onclick=()=>{if(S.gap&&S.gap.wake){S.gap.wake=false;render()}};if($('ct'))$('ct').onclick=ctOrder;
  $('pl').onclick=()=>{S.sheet='pos';render()};
- q('[data-ac]',e=>e.onclick=()=>{S.acc=e.dataset.ac;S.sheet=null;note('已切到 '+acc().n+(acc().w?'':'（只讀）'))});
+ q('[data-ac]',e=>e.onclick=()=>{S.acc=e.dataset.ac;S.sheet=null;note('已切到 '+acc().n+(acc().w?'':'（只讀）'));try{if(connOn()){S.pos=[];S.orders=[];poll(true)}}catch(x){}});
  const sh=$('sh');if(sh)sh.onclick=ev=>{if(ev.target===sh){S.sheet=null;render()}};
  q('[data-a]',e=>e.onclick=()=>act(e.dataset.a,+e.dataset.i));
  q('[data-st]',e=>e.onclick=()=>step(+e.dataset.st));
@@ -540,7 +540,7 @@ window.SoyaBtnAnalytics={load:load,summary:function(){return summary(load())}};
 const CN={url:'',token:'',ok:false,err:'',busy:false,gate:'on',acct:'',snapKey:''};
 try{const c=JSON.parse(localStorage.getItem('soya_conn')||'{}');CN.url=c.url||'';CN.token=c.token||''}catch(e){}
 const connOn=()=>live()&&!!CN.url&&!!CN.token;
-async function api(path,body){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(CN.url.replace(/\/+$/,'')+path,{method:body?'POST':'GET',headers:{'Authorization':'Bearer '+CN.token,'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:body?JSON.stringify(body):undefined,signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}}
+async function api(path,body){/* 12/14：🟥拯救倉也接上 NUC，請求帶 acc=resc，由 NUC 轉給拯救倉那份閘門（練習同步不分帳戶） */if(S.acc==='resc'&&!path.startsWith('/api/practice')){if(body)body={...body,acc:'resc'};else path+=(path.includes('?')?'&':'?')+'acc=resc'}const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(CN.url.replace(/\/+$/,'')+path,{method:body?'POST':'GET',headers:{'Authorization':'Bearer '+CN.token,'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:body?JSON.stringify(body):undefined,signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}}
 function connBar(){if(!connOn())return'<div class="mode" style="display:flex;align-items:center;gap:8px"><span style="flex:1">實盤：還沒連線，目前是範例資料</span><button id="cfg" style="min-height:32px">連線設定</button></div>';
  if(!CN.ok)return`<div class="mode" style="background:#e5484d;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px"><span style="flex:1">⚠ 沒連上 NUC，不能下單<br><small style="font-weight:400">${CN.err||''}</small></span><button id="cfg" style="min-height:32px">設定</button></div>`;
  return`<div class="mode" style="background:${CN.gate==='on'?'rgba(15,157,107,.15)':'#e5484d'};${CN.gate==='on'?'':'color:#fff;font-weight:700'};display:flex;align-items:center;gap:8px"><span style="flex:1">🟦 ${CN.acct||'模擬倉'} 已連線${CN.gate==='on'?'':'・閘門關閉，只能看不能下單'}</span><button id="cfg" style="min-height:32px">⚙</button></div>`}
@@ -554,12 +554,12 @@ async function poll(force){if(!connOn()||CN.busy)return;const ae=document.active
  try{const j=await api('/api/state?tf='+(S.tf>=1440?240:S.tf));if(!j||!j.ok)throw new Error((j&&j.msg)||'回應異常');applyState(j);CN.ok=true;CN.err=''}catch(e){CN.ok=false;CN.err=e.name==='AbortError'?'逾時':String(e.message||e)}
  CN.busy=false;const key=JSON.stringify([CN.ok,CN.gate,S.pos,S.orders,S.left,S.sigs.length,BANDS.length,S.alerts[0]&&S.alerts[0].id,S.tf]);if(key!==CN.snapKey||was!==CN.ok){CN.snapKey=key;if(!S.sheet)render()}else if(!S.sheet){const pxe=document.querySelector('.px');if(pxe&&pxe.firstChild)pxe.firstChild.textContent=S.px.toFixed(2)+' ';draw()}}
 setInterval(()=>poll(false),2000);
-const _order2=order;order=async function(side){if(!connOn())return _order2(side);if(!CN.ok){toast('還沒連上 NUC，不能下單');return}if(CN.gate!=='on'){toast('閘門關閉中，只能看不能下單');return}if(S.acc!=='sim'){toast('第一階段只開🟦模擬倉');return}
+const _order2=order;order=async function(side){if(!connOn())return _order2(side);if(!CN.ok){toast('還沒連上 NUC，不能下單');return}if(CN.gate!=='on'){toast('閘門關閉中，只能看不能下單');return}if(S.acc!=='sim'&&S.acc!=='resc'){toast('目前只開🟦模擬倉、🟥拯救倉');return}
  const g=gate(side);if(!g.ok)return;const b=curBand(),lot=lotFor();
  try{const j=await api('/api/order',{side,kind:S.em,stop:S.stop,lot,risk:effRisk(side),layerOn:S.em==='lay'?layOn():null,band:b?{name:b.n,lo:b.lo,hi:b.hi,side:b.side}:null,rule:S.rule,why:S.why,note:S.note,ct:!!(S.ct&&S.ct.side===side&&S.em==='mkt'&&S.rule==='B1 當日極值轉頭'),tf:S.tf});
-  if(j&&j.ok){S.note='';S.manual=null;note('🟦 '+(j.msg||'已送出'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出：'+(e.name==='AbortError'?'逾時':'連線失敗')+'，請先看持倉有沒有成交')}};
+  if(j&&j.ok){S.note='';S.manual=null;note(acc().n.slice(0,2)+' '+(j.msg||'已送出'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出：'+(e.name==='AbortError'?'逾時':'連線失敗')+'，請先看持倉有沒有成交')}};
 const _act2=act;act=async function(a,id){if(!connOn())return _act2(a,id);if(!CN.ok){toast('還沒連上 NUC');return}if(CN.gate!=='on'){toast('閘門關閉中');return}
- try{const j=await api('/api/manage',{action:a,id});if(j&&j.ok){S.sheet=null;note('🟦 '+(j.msg||'完成'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出，請先看持倉')}};
+ try{const j=await api('/api/manage',{action:a,id});if(j&&j.ok){S.sheet=null;note(acc().n.slice(0,2)+' '+(j.msg||'完成'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出，請先看持倉')}};
 
 // 撤回上一個動作（下單、管單都能撤）：動作前存一份，動作後有變才留
 (function(){const st=()=>JSON.stringify({pos:S.pos,orders:S.orders,left:S.left,real:S.real,ct:S.ctUsed});
