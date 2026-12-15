@@ -224,16 +224,16 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #gunListBtn{width:min(94vw,820px);margin-top:12px;min-height:64px;font-size:24px;font-weight:900}
 #gunAutoPrintBtn{width:min(94vw,820px);margin-top:16px;min-height:64px;font-size:24px;font-weight:900;background:var(--sel);color:var(--acc);border:2px solid var(--acc)}
 #gunAutoPrintBtn.off{background:var(--panel);color:var(--mut);border-color:var(--line)}
-/* ---------- 印標籤（GODEX / JayRay，紙張 60x25、驅動方向橫向、頁面不旋轉） ---------- */
+/* ---------- 印標籤（GODEX / JayRay，紙張 50x20、驅動方向橫向、頁面不旋轉） ---------- */
 .printHint{margin-top:14px;background:var(--amberbg);color:var(--amber);border-radius:16px;padding:14px 16px;font-weight:800;line-height:1.65;font-size:17px}
-.labelPreview{margin-top:14px;width:min(420px,100%);aspect-ratio:60/25;background:#fff;color:#000;border:2px solid var(--line);border-radius:10px;
+.labelPreview{margin-top:14px;width:min(420px,100%);aspect-ratio:50/20;background:#fff;color:#000;border:2px solid var(--line);border-radius:10px;
  display:flex;align-items:center;gap:12px;padding:18px 28px;overflow:hidden}
 .labelPreview .lpText{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:2px 0}
-.labelPreview .lpPart{font-size:15px;font-weight:700;line-height:1.2;word-break:break-all}
-.labelPreview .lpCode{font-size:34px;font-weight:900;line-height:1.05;word-break:break-all}
+.labelPreview .lpPart{font-size:13px;font-weight:700;line-height:1.2;word-break:break-all}
+.labelPreview .lpCode{font-size:30px;font-weight:900;line-height:1.05;word-break:break-all}
 .labelPreview .lpCode.none{font-size:20px;color:var(--warn)}
-.labelPreview .qrSlot{width:92px;height:92px;flex:none;display:flex;align-items:center;justify-content:center}
-.labelPreview .qrSlot img,.labelPreview .qrSlot canvas,.labelPreview .qrSlot table{width:92px!important;height:92px!important}
+.labelPreview .qrSlot{width:80px;height:80px;flex:none;display:flex;align-items:center;justify-content:center}
+.labelPreview .qrSlot img,.labelPreview .qrSlot canvas,.labelPreview .qrSlot table{width:80px!important;height:80px!important}
 .cfPrintBtn{flex:2;min-height:78px;border:none;border-radius:18px;background:var(--acc);color:#fff;font-size:30px;font-weight:900}
 .cfPrintBtn:hover{background:var(--acc2)}
 .cfPrintBtn:disabled{opacity:.55}
@@ -382,7 +382,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <h1>素情確認</h1>
   <div id="confirmStatus">雲端連線中…</div>
 
-  <div class="printHint">一次設好就不用再調：GODEX 列印喜好設定方向改<b>橫向</b>；列印視窗選印表機 <b>GODEX</b>（那台 JayRay 標籤機）、<b>紙張 60x25、方向橫向、邊界無</b>、縮放 <b>100%</b>，之後會記住，按列印直接出標籤。</div>
+  <div class="printHint">一次設好就不用再調：GODEX 列印喜好設定方向改<b>橫向</b>；列印視窗選印表機 <b>GODEX</b>（那台 JayRay 標籤機）、<b>紙張 50x20</b>（沒有就新增：寬 50mm、高 20mm）、<b>方向橫向、邊界無</b>、縮放 <b>100%</b>，之後會記住，按列印直接出標籤。</div>
 
   <div class="sec">待確認</div>
   <div class="secsub">小幫手掃的會自己跳進來，新的會亮起來。眼睛核對下面標籤預覽，沒錯按「確認並列印」，進正式資料庫並直接印，一捲一張。</div>
@@ -397,7 +397,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 </section>
 <div class="bottombar" id="confirmBar" style="display:none"><div class="inner">
   <button id="printAllBtn" type="button">印全部已確認標籤</button>
-  <div class="copyHint">印表機選 GODEX · 紙張 60x25 · 方向橫向 · 邊界無 · 縮放 100%</div>
+  <div class="copyHint">印表機選 GODEX · 紙張 50x20 · 方向橫向 · 邊界無 · 縮放 100%</div>
   <div class="excelBtns">
     <button id="dlExcelBtn2" type="button">下載 Excel（已確認）</button>
     <button id="copyExcelBtn2" type="button">複製貼到 Excel</button>
@@ -1124,7 +1124,7 @@ function flushQueue(){
     });
 }
 
-/* ---------- 印標籤：獨立列印視窗，內容 52x20mm 置中於 60x25 標籤，QR 內容=料號 ---------- */
+/* ---------- 印標籤：獨立列印視窗，內容 46x17mm 置中於 50x20 標籤，QR 內容=料號 ---------- */
 var QRCODE_CDNS=[
   "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js",
   "https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js",
@@ -1162,7 +1162,7 @@ function fillPreviewQRs(scope){
     });
   });
 }
-/* 定案：驅動方向橫向（列印喜好設定）對應頁面不旋轉，內容 56x22mm 直接印。
+/* 定案：驅動方向橫向（列印喜好設定）對應頁面不旋轉，內容 46x17mm 直接印。
    旋轉固定關，不讀舊的 localStorage 開啟設定，過程中不用再調整。 */
 var LS_ROTATE="wh-count-print-rotate-v3";
 var printRotate=false;
@@ -1212,10 +1212,9 @@ function qrDataUrl(part){
   if(url)qrCache[part]=url;
   return url;
 }
-/* 獨立標籤文件：純黑字白底、inline style。實體標籤 60x25mm，內容 56x22mm。
-   實印內容偏小且左邊（文字起頭）被切，故放大並往右移：左留 3mm、右留 1mm，
-   上下各留 1.5mm。定案預設不旋轉：頁面盒 60x25mm（@page 同尺寸），
-   配合驅動方向橫向，56x22 內容完整落在單張內，不跨張。
+/* 獨立標籤文件：純黑字白底、inline style。實體白標 50x20mm（使用者實量），內容 46x17mm 置中
+   （左右各留 2mm、上下各留 1.5mm）。定案預設不旋轉：頁面盒 50x20mm
+   （@page 同尺寸），配合驅動方向橫向，內容完整落在單張白標內，不跨張。
    @page 尺寸跟著頁面盒走，一張標籤就是一頁，不被分頁切開。 */
 function buildLabelDoc(items,rotate){
   var labels=[];
@@ -1228,23 +1227,23 @@ function buildLabelDoc(items,rotate){
     var qr=qrDataUrl(r.part);
     var last=idx===labels.length-1;
     return '<div class="page" style="position:relative;overflow:hidden;background:#fff;color:#000;'+
-      'width:'+(rotate?"25mm":"60mm")+';height:'+(rotate?"60mm":"25mm")+';'+
+      'width:'+(rotate?"20mm":"50mm")+';height:'+(rotate?"50mm":"20mm")+';'+
       'page-break-after:'+(last?"auto":"always")+';break-after:'+(last?"auto":"page")+'">'+
-      '<div class="label" style="position:absolute;width:56mm;height:22mm;box-sizing:border-box;'+
-      (rotate?'left:0;top:0;transform:translate(-15.5mm,20mm) rotate(90deg);transform-origin:center center;'
-             :'left:3mm;top:1.5mm;')+
+      '<div class="label" style="position:absolute;width:46mm;height:17mm;box-sizing:border-box;'+
+      (rotate?'left:0;top:0;transform:translate(-13mm,16.5mm) rotate(90deg);transform-origin:center center;'
+              :'left:2mm;top:1.5mm;')+
       'padding:.8mm 1mm;display:flex;align-items:center;gap:1.2mm;background:#fff;color:#000">'+
       '<div style="flex:1;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:.3mm 0">'+
-      '<div style="'+mono+'font-size:9pt;font-weight:700;line-height:1.15;word-break:break-all;overflow:hidden;color:#000">'+esc(r.part)+'</div>'+
-      '<div style="'+mono+'font-size:'+(r.code?"18pt":"11pt")+';font-weight:900;line-height:1.05;word-break:break-all;color:#000">'+
+      '<div style="'+mono+'font-size:8pt;font-weight:700;line-height:1.15;word-break:break-all;overflow:hidden;color:#000">'+esc(r.part)+'</div>'+
+      '<div style="'+mono+'font-size:'+(r.code?"14pt":"10pt")+';font-weight:900;line-height:1.05;word-break:break-all;color:#000">'+
       esc(r.code||"沒有編號")+'</div></div>'+
-      (qr?'<img src="'+qr+'" alt="" style="width:17mm;height:17mm;flex:none;box-sizing:border-box;padding:.5mm;background:#fff">':
-          '<div style="width:17mm;height:17mm;flex:none"></div>')+
+      (qr?'<img src="'+qr+'" alt="" style="width:13mm;height:13mm;flex:none;box-sizing:border-box;padding:.5mm;background:#fff">':
+          '<div style="width:13mm;height:13mm;flex:none"></div>')+
       '</div></div>';
   }).join("");
   var html='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'+
     '<title>標籤</title><style id="pageStyle">'+
-    '@page{size:'+(rotate?"25mm 60mm":"60mm 25mm")+';margin:0}</style><style>'+
+    '@page{size:'+(rotate?"20mm 50mm":"50mm 20mm")+';margin:0}</style><style>'+
     'html,body{margin:0;padding:0;background:#e8e8e8}'+
     '#bar{position:sticky;top:0;z-index:9;background:#14202b;color:#fff;padding:10px 12px;'+
     'font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:16px;font-weight:700;'+
@@ -1254,19 +1253,19 @@ function buildLabelDoc(items,rotate){
     '#bar button.on{background:#fff4d6;border-color:#ffcf6b}'+
     '@media print{html,body{background:#fff}#bar{display:none!important}}'+
     '</style></head><body>'+
-    '<div id="bar"><span>印 '+labels.length+' 張 · GODEX · 紙張 60x25 · 方向橫向 · 邊界無 · 100%</span>'+
+    '<div id="bar"><span>印 '+labels.length+' 張 · GODEX · 紙張 50x20 · 方向橫向 · 邊界無 · 100%</span>'+
     '<button type="button" onclick="window.print()">列印</button>'+
     '<button type="button" onclick="window.close()">關閉</button></div>'+
     body+
     '<script>var ROT='+(rotate?"true":"false")+';'+
     'function applyRot(){document.querySelectorAll(".page").forEach(function(pg){'+
-    'pg.style.width=ROT?"25mm":"60mm";pg.style.height=ROT?"60mm":"25mm";'+
+    'pg.style.width=ROT?"20mm":"50mm";pg.style.height=ROT?"50mm":"20mm";'+
     'var lb=pg.querySelector(".label");'+
-    'lb.style.left=ROT?"0":"3mm";lb.style.top=ROT?"0":"1.5mm";'+
-    'lb.style.transform=ROT?"translate(-15.5mm,20mm) rotate(90deg)":"";'+
+    'lb.style.left=ROT?"0":"2mm";lb.style.top=ROT?"0":"1.5mm";'+
+    'lb.style.transform=ROT?"translate(-13mm,16.5mm) rotate(90deg)":"";'+
     'lb.style.transformOrigin="center center";});'+
     'document.getElementById("pageStyle").textContent='+
-    '"@page{size:"+(ROT?"25mm 60mm":"60mm 25mm")+";margin:0}";'+
+    '"@page{size:"+(ROT?"20mm 50mm":"50mm 20mm")+";margin:0}";'+
     'var b=document.getElementById("rotBtn");'+
     'if(b){b.textContent="旋轉 90°："+(ROT?"開":"關");b.className=ROT?"on":"";}}'+
     'function toggleRot(){ROT=!ROT;applyRot();'+
@@ -1288,7 +1287,7 @@ function openPrintWindow(){
       '<body style="margin:0;background:#fff;color:#000;font-family:\'Microsoft JhengHei\',sans-serif;'+
       'display:flex;align-items:center;justify-content:center;min-height:100vh">'+
       '<div style="font-size:34px;font-weight:900;text-align:center;line-height:1.6">準備標籤…<br>'+
-      '<span style="font-size:19px;font-weight:700">馬上跳列印視窗，選 GODEX、紙張 60x25</span></div></body></html>');
+      '<span style="font-size:19px;font-weight:700">馬上跳列印視窗，選 GODEX、紙張 50x20</span></div></body></html>');
     win.document.close();
     win.focus();
   }catch(e){}
@@ -1315,7 +1314,7 @@ function printLabels(items,preWin){
     }catch(e){
       toast("列印視窗開不起來，按「補印」再試一次",true);return 0;
     }
-    toast("印 "+fmt(doc.count)+" 張：GODEX · 紙張 60x25 · 方向橫向 · 邊界無 · 100%"+
+    toast("印 "+fmt(doc.count)+" 張：GODEX · 紙張 50x20 · 方向橫向 · 邊界無 · 100%"+
       (ok?"":" · QR 沒載入，只印文字"),true);
     try{win.focus()}catch(e){}
     setTimeout(function(){try{win.focus();win.print()}catch(e){}},120);
