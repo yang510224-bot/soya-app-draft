@@ -290,7 +290,8 @@ table.xl tr.draft input.cell{background:var(--panel);border-color:var(--line)}
 table.xl .rowBtns{display:flex;gap:8px}
 table.xl .printBtn{flex:1;min-height:50px;border:none;border-radius:10px;background:var(--acc);color:#fff;font-size:20px;font-weight:900;padding:4px 6px}
 table.xl .delBtn{min-height:50px;width:50px;border-radius:10px;color:var(--warn);border-color:var(--warn);font-size:20px;font-weight:900;padding:4px}
-#results{position:absolute;left:0;right:0;z-index:30;margin-top:4px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.xlWrap{overflow:visible}
+#results{position:absolute;left:0;right:0;z-index:30;margin-top:4px;box-shadow:0 12px 32px rgba(0,0,0,.22);max-height:62dvh;overflow-y:auto}
 #totals{text-align:right;font-size:19px;font-weight:900;color:var(--mut);padding:12px 6px 0}
 @media (max-width:640px){
  #toolbar button{flex:1 1 28%;padding:8px 10px;font-size:20px;min-height:56px;white-space:nowrap}
@@ -447,10 +448,11 @@ function search(q){
 function renderResults(){
   var q=searchEl.value.trim();
   if(!q){resEl.className="";resEl.innerHTML="";results=[];return}
-  results=search(q);selIdx=0;
+  results=search(q);selIdx=0;selMoved=false;
   if(!results.length){
     resEl.className="open";
     resEl.innerHTML='<div class="nores"><button type="button" id="manualBtn">'+esc(q.toUpperCase())+'</button></div>';
+    $("manualBtn").addEventListener("mousedown",function(e){e.preventDefault()});
     $("manualBtn").addEventListener("click",function(){pick({part:q.toUpperCase(),spec:"",code:"",manual:true})});
     return;
   }
@@ -461,10 +463,12 @@ function renderResults(){
       (m.spec?'<div class="s">'+esc(m.spec)+'</div>':"")+'</button>';
   }).join("");
   Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el){
+    el.addEventListener("mousedown",function(e){e.preventDefault()});
     el.addEventListener("click",function(){pick(results[Number(el.dataset.i)])});
   });
 }
-function markSel(){Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el,i){el.classList.toggle("on",i===selIdx)})}
+var selMoved=false;
+function markSel(){Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el,i){el.classList.toggle("on",i===selIdx);if(i===selIdx&&el.scrollIntoView)el.scrollIntoView({block:"nearest"})})}
 /* ---------- Excel 表格：掃/打料號新增一列，打捲數，Enter 下一列 ---------- */
 var draft=null; /* {part,code,spec,manual,rolls:"",qty:"",qtyManual:false} */
 function newDraft(){draft={part:"",code:"",spec:"",manual:false,rolls:"",qty:"",qtyManual:false}}
@@ -498,6 +502,7 @@ function autoQty(){
   draft.qty=(per>0&&rolls>0)?String(per*rolls):"";
 }
 function addDraft(m){
+  resEl.className="";resEl.innerHTML="";results=[];
   if(draft.picked&&draft.part===m.part){
     draft.rolls=String(draftNums().rolls+1);autoQty();
     renderTable();focusDraftRolls();return;
@@ -509,7 +514,7 @@ function addDraft(m){
   $("scanFail").className="";
   renderTable();focusDraftRolls();
 }
-function pick(m){addDraft(m)}
+function pick(m){resEl.className="";resEl.innerHTML="";results=[];addDraft(m)}
 function commitDraft(){
   if(!draft.part)return null;
   var n=draftNums();
@@ -555,7 +560,7 @@ function renderTable(){
   html+='<tr class="draft">'+
     '<td><input id="draftPart" class="cell mono" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="料號" value="'+esc(draft.part)+'"></td>'+
     '<td><input id="draftRolls" class="cell numCell" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="捲數" value="'+esc(draft.rolls)+'"></td>'+
-    '<td class="code mono">'+esc(draft.code||"—")+'</td>'+
+    '<td class="code mono" id="draftCode">'+esc(draft.code||"—")+'</td>'+
     '<td><input id="draftQty" class="cell numCell" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="數量" value="'+esc(draft.qty)+'"></td>'+
     '<td><div class="rowBtns"><button type="button" class="printBtn" id="draftPrintBtn" tabindex="-1">列印</button></div></td></tr>';
   $("rows").innerHTML=html;
@@ -573,26 +578,40 @@ function bindTable(rows){
   searchEl.addEventListener("input",function(){
     draft.part=searchEl.value.trim().toUpperCase();
     draft.picked=false;draft.code="";draft.spec="";
+    /* 打到完整料號（或編號）就立刻把編號帶進這一列，不用等 Enter */
+    var nq=norm(draft.part),exact=null;
+    if(nq)for(var i=0;i<MASTER.length;i++){if(MASTER[i].np===nq||MASTER[i].nc===nq){exact=MASTER[i];break}}
+    if(exact){draft.code=exact.code||"";draft.spec=exact.spec||""}
+    var dc=$("draftCode");if(dc)dc.textContent=draft.code||"—";
     renderResults();
     positionResults();
   });
+  searchEl.addEventListener("focus",function(){
+    if(!draft.picked&&searchEl.value.trim()){renderResults();positionResults()}
+  });
   searchEl.addEventListener("keydown",function(e){
-    if(e.key==="ArrowDown"){e.preventDefault();if(results.length){selIdx=Math.min(selIdx+1,results.length-1);markSel()}}
-    else if(e.key==="ArrowUp"){e.preventDefault();if(results.length){selIdx=Math.max(selIdx-1,0);markSel()}}
+    if(e.key==="ArrowDown"){e.preventDefault();if(results.length){selIdx=Math.min(selIdx+1,results.length-1);selMoved=true;markSel()}}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(results.length){selIdx=Math.max(selIdx-1,0);selMoved=true;markSel()}}
     else if(e.key==="Enter"||e.key==="Tab"){
       e.preventDefault();
       var raw=searchEl.value.trim();
       if(!raw)return;
       var exact=search(raw).filter(function(m){return norm(m.part)===norm(raw)||norm(m.code)===norm(raw)})[0];
-      var m=exact||matchScanned(raw)||(results.length&&resEl.classList.contains("open")?results[selIdx]:null);
+      /* 上下鍵選過就以選的那筆為準；沒選過：完整料號/槍掃內容先配，否則取候選第一筆 */
+      var m=(selMoved&&results.length&&resEl.classList.contains("open")?results[selIdx]:null)
+        ||exact||matchScanned(raw)||(results.length&&resEl.classList.contains("open")?results[selIdx]:null);
       resEl.className="";resEl.innerHTML="";results=[];
       if(m)addDraft(m);
       else addDraft({part:raw.toUpperCase(),spec:"",code:"",manual:true});
     }
     else if(e.key==="Escape"){resEl.className="";resEl.innerHTML="";results=[]}
   });
-  searchEl.addEventListener("blur",function(){
-    setTimeout(function(){resEl.className="";resEl.innerHTML="";results=[]},200);
+  searchEl.addEventListener("blur",function(e){
+    if(e.relatedTarget&&resEl.contains(e.relatedTarget))return;
+    setTimeout(function(){
+      if(document.activeElement===searchEl)return;
+      resEl.className="";resEl.innerHTML="";results=[];
+    },200);
   });
   var dr=$("draftRolls"),dq=$("draftQty");
   dr.addEventListener("input",function(){draft.rolls=dr.value;autoQty();dq.value=draft.qty});
@@ -635,8 +654,11 @@ function bindTable(rows){
   });
 }
 function positionResults(){
-  var tr=document.querySelector("tr.draft");
-  if(tr)resEl.style.top=(tr.offsetTop+tr.offsetHeight)+"px";
+  var tr=document.querySelector("tr.draft"),wrap=resEl.parentElement;
+  if(tr&&wrap){
+    var wr=wrap.getBoundingClientRect(),trr=tr.getBoundingClientRect();
+    resEl.style.top=(trr.bottom-wr.top+4)+"px";
+  }
 }
 function commitAndNext(){
   if(!draft.part){focusDraftPart();return}
@@ -1268,7 +1290,7 @@ $("photoManualBtn").addEventListener("click",function(){
     var f=$("scanFail");
     f.textContent=cand.text+" ✕";
     f.className="show";
-    searchEl.value=cand.text;renderResults();searchEl.select();
+    searchEl.value=cand.text;renderResults();positionResults();searchEl.select();
   }
   searchEl.focus();
 });
