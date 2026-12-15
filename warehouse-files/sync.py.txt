@@ -1,0 +1,62 @@
+# 素情電腦全自動同步：雲端已確認紀錄 → 印標籤 Excel（供 GOLABEL 讀）
+# 使用前：填入 CLOUD_URL（Apps Script 部署網址）；需 Python + openpyxl（pip install openpyxl）
+import json, os, time, urllib.request
+
+CLOUD_URL = "https://script.google.com/macros/s/AKfycbxLuYEV0M3Bgs7-yENblGl_V9s-BpF-foK7vGO-fsIZfiIZE1ulAIOMzdoHDAIawg1VUQ/exec"
+EXCEL_PATH = os.path.join(os.path.expanduser("~"), "Desktop", "印標籤同步.xlsx")
+STATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "已同步紀錄.json")
+POLL_SECONDS = 5
+
+def fetch_confirmed():
+    req = urllib.request.Request(
+        CLOUD_URL,
+        data=json.dumps({"action": "list"}).encode("utf-8"),
+        headers={"Content-Type": "text/plain"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return [r for r in data.get("records", []) if r.get("status") == "已確認"]
+
+def load_seen():
+    if os.path.exists(STATE_PATH):
+        with open(STATE_PATH, encoding="utf-8") as f:
+            return set(json.load(f))
+    return set()
+
+def save_seen(seen):
+    with open(STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump(sorted(seen), f, ensure_ascii=False)
+
+def append_to_excel(rows):
+    from openpyxl import Workbook, load_workbook
+    if os.path.exists(EXCEL_PATH):
+        wb = load_workbook(EXCEL_PATH)
+        ws = wb["印標籤"] if "印標籤" in wb.sheetnames else wb.create_sheet("印標籤")
+    else:
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "印標籤"
+        ws.append(["料號", "捲數", "編號", "數量"])
+    for r in rows:
+        ws.append([r.get("part", ""), r.get("labels", 0), r.get("code", ""), r.get("total", 0)])
+    tmp = EXCEL_PATH + ".tmp.xlsx"
+    wb.save(tmp)
+    os.replace(tmp, EXCEL_PATH)  # 原子替換，避免 GOLABEL 讀到一半
+
+def main():
+    seen = load_seen()
+    print("同步程式啟動，每", POLL_SECONDS, "秒檢查雲端…（Ctrl+C 結束）")
+    while True:
+        try:
+            new = [r for r in fetch_confirmed() if r["id"] not in seen]
+            if new:
+                append_to_excel(new)
+                seen.update(r["id"] for r in new)
+                save_seen(seen)
+                print("新增", len(new), "筆到印標籤 Excel")
+        except Exception as e:
+            print("同步失敗，稍後重試：", e)
+        time.sleep(POLL_SECONDS)
+
+if __name__ == "__main__":
+    main()
