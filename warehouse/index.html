@@ -312,9 +312,22 @@ table.xl td.sel input.cell{background:transparent;border-color:transparent}
  table.xl col:nth-child(1){width:29%}
  table.xl col:nth-child(2){width:11%}
  table.xl col:nth-child(3){width:15%}
- table.xl col:nth-child(4){width:15%}
- table.xl col:nth-child(5){width:30%}
+ table.xl col:nth-child(4){width:19%}
+ table.xl col:nth-child(5){width:26%}
 }
+/* ---------- 數量小視窗：整捲 / 每捲 / 零數 / 零數卷 ---------- */
+#qtyModal .box{max-width:480px;padding:20px}
+#qtyPart{font-size:26px;font-weight:900;word-break:break-all;line-height:1.25}
+#qtyCode{font-size:30px;font-weight:900;color:var(--acc);line-height:1.2}
+.qtyGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.qtyGrid label{display:block;font-size:19px;font-weight:900;color:var(--mut);margin-bottom:6px}
+.qtyGrid input{width:100%;min-height:68px;font-size:34px;font-weight:900;text-align:right;padding:6px 12px;font-variant-numeric:tabular-nums}
+#qtyTotal{margin-top:18px;text-align:center;font-size:34px;font-weight:900;line-height:1.3}
+#qtyTotal .lab{color:var(--acc)}
+#qtyTotal.err{color:var(--warn)}
+#qtyOk{flex:2;min-height:72px;border:none;border-radius:18px;background:var(--acc);color:#fff;font-size:28px;font-weight:900}
+#qtyOk:hover{background:var(--acc2)}
+#qtyCancel{flex:1;min-height:72px;border-radius:18px;font-size:22px;font-weight:900}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -347,6 +360,21 @@ table.xl td.sel input.cell{background:transparent;border-color:transparent}
   </div>
   <div id="totals"></div>
 </main>
+
+<div class="modal" id="qtyModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <div id="qtyPart" class="mono"></div>
+    <div id="qtyCode" class="mono"></div>
+    <div class="qtyGrid">
+      <div><label for="qFull">整捲</label><input id="qFull" aria-label="整捲" type="text" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="qPer">每捲</label><input id="qPer" aria-label="每捲" type="text" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="qRem">零數</label><input id="qRem" aria-label="零數" type="text" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="qRemRolls">零數卷</label><input id="qRemRolls" aria-label="零數卷" type="text" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <div id="qtyTotal"></div>
+    <div class="row"><button id="qtyCancel" type="button">取消</button><button id="qtyOk" type="button">確定</button></div>
+  </div>
+</div>
 
 <div class="modal" id="scanModal" role="dialog" aria-modal="true">
   <div class="box">
@@ -477,21 +505,21 @@ var selMoved=false;
 function markSel(){Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el,i){el.classList.toggle("on",i===selIdx);if(i===selIdx&&el.scrollIntoView)el.scrollIntoView({block:"nearest"})})}
 /* ---------- Excel 表格：掃/打料號新增一列，打捲數，Enter 下一列 ---------- */
 var draft=null; /* {part,code,spec,manual,rolls:"",qty:"",qtyManual:false} */
-function newDraft(){draft={part:"",code:"",spec:"",manual:false,rolls:"",qty:"",qtyManual:false}}
+function newDraft(){draft={part:"",code:"",spec:"",manual:false,rolls:"",qty:"",qtyManual:false,calc:null}}
 newDraft();
 function displayRows(){
   var byId={},rows=[];
   cloudRecords.forEach(function(r){
     if(byId[r.id])return;byId[r.id]=1;
     rows.push({id:r.id,ts:r.ts,part:r.part,code:r.code||"",rolls:r.reels,per:r.per,rem:r.partial,
-      total:r.total,labels:r.labels||r.reels,sent:true,cloud:true});
+      total:r.total,labels:r.labels||r.reels,sent:true,cloud:true,fullRolls:null,remRolls:null});
   });
   list.forEach(function(r){
     if(byId[r.id]||r.status==="退回")return;
     if(r.sent&&cloudFirstDone)return; /* 已送出但雲端沒有＝被退回，不顯示 */
     byId[r.id]=1;
     rows.push({id:r.id,ts:r.ts,part:r.part,code:r.code||"",rolls:r.rolls,per:r.per,rem:r.rem,
-      total:r.total,labels:r.labels,sent:!!r.sent,cloud:false});
+      total:r.total,labels:r.labels,sent:!!r.sent,cloud:false,fullRolls:r.fullRolls,remRolls:r.remRolls});
   });
   rows.sort(function(a,b){return String(a.ts||"")<String(b.ts||"")?-1:1});
   return rows;
@@ -510,35 +538,133 @@ function autoQty(){
 function addDraft(m){
   resEl.className="";resEl.innerHTML="";results=[];
   if(draft.picked&&draft.part===m.part){
-    draft.rolls=String(draftNums().rolls+1);autoQty();
-    renderTable();focusDraftRolls();return;
+    if(draft.calc){draft.calc.full+=1;draft.calc.labels+=1;draft.calc.total+=draft.calc.per;
+      draft.rolls=String(draft.calc.labels);draft.qty=String(draft.calc.total)}
+    else{draft.rolls=String(draftNums().rolls+1);autoQty()}
+    renderTable();openQtyModal("commit");return;
   }
   if(draft.picked&&draft.part&&draftNums().rolls>0)commitDraft();
   var keepRolls=draft.picked?"":draft.rolls,keepQty=draft.picked?"":draft.qty,keepManual=draft.picked?false:draft.qtyManual;
-  draft={part:m.part,code:m.code||"",spec:m.spec||"",manual:!!m.manual,picked:true,rolls:keepRolls,qty:keepQty,qtyManual:keepManual};
+  draft={part:m.part,code:m.code||"",spec:m.spec||"",manual:!!m.manual,picked:true,rolls:keepRolls,qty:keepQty,qtyManual:keepManual,calc:null};
   autoQty();
   $("scanFail").className="";
-  renderTable();focusDraftRolls();
+  renderTable();openQtyModal("commit");
 }
 function pick(m){resEl.className="";resEl.innerHTML="";results=[];addDraft(m)}
 function commitDraft(){
   if(!draft.part)return null;
   var n=draftNums();
   if(n.rolls<=0&&n.qty<=0)return null;
-  var per=0,rem=0;
-  if(n.rolls>0&&n.qty>0){per=Math.floor(n.qty/n.rolls);rem=n.qty-per*n.rolls;
+  var per=0,rem=0,fullRolls=null,remRolls=null;
+  var calc=draft.calc;
+  if(calc&&calc.labels===n.rolls&&calc.total===n.qty){
+    per=calc.per;rem=calc.rem;fullRolls=calc.full;remRolls=calc.remRolls;
+    if(per>0)perMem[draft.part]=per;
+  }
+  else if(n.rolls>0&&n.qty>0){per=Math.floor(n.qty/n.rolls);rem=n.qty-per*n.rolls;
     if(per>0&&rem===0)perMem[draft.part]=per;}
   else if(n.rolls>0&&perMem[draft.part]>0){per=Number(perMem[draft.part]);n.qty=per*n.rolls;}
   var now=new Date();
   var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
     time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
     box:boxVal||"",part:draft.part,code:draft.code||"",spec:draft.spec||"",
-    manual:!!draft.manual,rolls:n.rolls,per:per,rem:rem,total:n.qty,labels:n.rolls,
+    manual:!!draft.manual,rolls:n.rolls,per:per,rem:rem,total:n.qty,labels:n.rolls,fullRolls:fullRolls,remRolls:remRolls,
     who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
   list.push(row);save();flushQueue();
   newDraft();
   return row;
 }
+/* ---------- 數量小視窗：整捲×每捲＋零數，列印＝整捲＋零數卷 ---------- */
+var qtyCtx=null; /* {mode:"commit"|"draft"|"row",row} */
+function qNum(id){return Math.max(0,Math.floor(Number(String($(id).value).replace(/[,\s]/g,""))||0))}
+function breakdownOf(rolls,total,per,rem,full,remRolls,part){
+  rolls=Number(rolls)||0;total=Number(total)||0;per=Number(per)||0;rem=Number(rem)||0;
+  if(full!=null&&remRolls!=null)return{full:full,per:per,rem:rem,remRolls:remRolls};
+  if(per>0&&total>=rem&&(total-rem)%per===0){
+    var f=(total-rem)/per,rr=rolls-f;
+    if(f>=0&&rr>=0)return{full:f,per:per,rem:rem,remRolls:rr};
+  }
+  if(!per&&part&&perMem[part]>0)per=Number(perMem[part]);
+  if(per>0&&rolls>0&&total===per*rolls)return{full:rolls,per:per,rem:0,remRolls:0};
+  return{full:rolls,per:per,rem:0,remRolls:0};
+}
+function openQtyModal(mode,row){
+  qtyCtx={mode:mode,row:row||null};
+  var part=mode==="row"?row.part:draft.part,code=mode==="row"?row.code:draft.code;
+  var b;
+  if(mode==="row")b=breakdownOf(row.rolls,row.total,row.per,row.rem,row.fullRolls,row.remRolls,part);
+  else if(draft.calc)b=draft.calc;
+  else{var n=draftNums();b=breakdownOf(n.rolls,n.qty,0,0,null,null,part)}
+  $("qtyPart").textContent=part||"";
+  $("qtyCode").textContent=code||"";
+  $("qFull").value=b.full?String(b.full):"";
+  $("qPer").value=b.per?String(b.per):"";
+  $("qRem").value=b.rem?String(b.rem):"";
+  $("qRemRolls").value=b.remRolls?String(b.remRolls):"";
+  updateQtyPreview();
+  $("qtyModal").classList.add("open");
+  var el=$("qFull");try{el.focus({preventScroll:true})}catch(e){el.focus()}
+  el.select&&el.select();
+}
+function qtyCalc(){
+  var full=qNum("qFull"),per=qNum("qPer"),rem=qNum("qRem"),remRolls=qNum("qRemRolls");
+  var labels=full+remRolls,total=full*per+rem,bad="";
+  if(full>0&&per<=0)bad="qPer";
+  else if(rem>0&&remRolls<=0)bad="qRemRolls";
+  else if(remRolls>0&&rem<=0)bad="qRem";
+  else if(labels<=0||total<=0)bad="qFull";
+  return{full:full,per:per,rem:rem,remRolls:remRolls,labels:labels,total:total,bad:bad};
+}
+function updateQtyPreview(){
+  var c=qtyCalc(),el=$("qtyTotal");
+  el.classList.toggle("err",!!c.bad&&(c.labels>0||c.total>0));
+  el.innerHTML=c.total>0||c.labels>0?fmt(c.total)+' <span class="lab">· '+fmt(c.labels)+' 張</span>':"";
+}
+function closeQtyModal(){$("qtyModal").classList.remove("open");qtyCtx=null}
+function confirmQtyModal(){
+  if(!qtyCtx)return;
+  var c=qtyCalc();
+  if(c.bad){updateQtyPreview();var el=$(c.bad);el.focus();el.select&&el.select();return}
+  var ctx=qtyCtx;closeQtyModal();
+  if(ctx.mode==="row"){
+    var id=updateRow(ctx.row,c.labels,c.total,c);
+    var inp=document.querySelector('tr[data-id="'+id+'"] .rowQty');
+    if(inp){inp.focus();inp.select&&inp.select()}else focusDraftPart();
+    return;
+  }
+  draft.rolls=String(c.labels);draft.qty=String(c.total);draft.qtyManual=true;draft.calc=c;
+  if(c.per>0)perMem[draft.part]=c.per;
+  if(ctx.mode==="commit"){
+    commitDraft();buzz(40);renderTable();focusDraftPart();
+  }else{
+    renderTable();
+    var dq=$("draftQty");if(dq){dq.focus();dq.select&&dq.select()}
+  }
+}
+function cancelQtyModal(){
+  if(!qtyCtx)return;
+  var ctx=qtyCtx;closeQtyModal();
+  if(ctx.mode==="commit")focusDraftRolls();
+  else if(ctx.mode==="draft"){var dq=$("draftQty");if(dq){dq.focus();dq.select&&dq.select()}}
+  else{var inp=document.querySelector('tr[data-id="'+ctx.row.id+'"] .rowQty');
+    if(inp){inp.focus();inp.select&&inp.select()}else focusDraftPart()}
+}
+["qFull","qPer","qRem","qRemRolls"].forEach(function(id){
+  $(id).addEventListener("focus",function(){var el=$(id);el.select&&el.select()});
+  $(id).addEventListener("input",function(){
+    if(id==="qRem"){
+      if(qNum("qRem")>0&&qNum("qRemRolls")<=0)$("qRemRolls").value="1";
+      else if(qNum("qRem")<=0)$("qRemRolls").value="";
+    }
+    updateQtyPreview();
+  });
+  $(id).addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();confirmQtyModal()}
+    else if(e.key==="Escape"){e.preventDefault();cancelQtyModal()}
+  });
+});
+$("qtyOk").addEventListener("click",confirmQtyModal);
+$("qtyCancel").addEventListener("click",cancelQtyModal);
 function focusDraftPart(){
   var el=$("draftPart");if(!el||modalOpen())return;
   try{el.focus({preventScroll:true})}catch(e){el.focus()}
@@ -621,8 +747,9 @@ function bindTable(rows){
     },200);
   });
   var dr=$("draftRolls"),dq=$("draftQty");
-  dr.addEventListener("input",function(){draft.rolls=dr.value;autoQty();dq.value=draft.qty});
-  dq.addEventListener("input",function(){draft.qty=dq.value;draft.qtyManual=true});
+  dr.addEventListener("input",function(){draft.rolls=dr.value;draft.calc=null;autoQty();dq.value=draft.qty});
+  dq.addEventListener("input",function(){draft.qty=dq.value;draft.qtyManual=true;draft.calc=null});
+  dq.addEventListener("dblclick",function(){if(draft.part)openQtyModal("draft");else focusDraftPart()});
   dr.addEventListener("keydown",function(e){
     if(e.key==="Enter"){e.preventDefault();commitAndNext()}
   });
@@ -649,6 +776,13 @@ function bindTable(rows){
     }
     rollsInp.addEventListener("change",changed);
     qtyInp.addEventListener("change",changed);
+    qtyInp.addEventListener("dblclick",function(){
+      var cur={};for(var k in r)cur[k]=r[k];
+      cur.rolls=Math.max(0,Math.floor(Number(rollsInp.value.replace(/[,\s]/g,""))||0));
+      cur.total=Math.max(0,Math.floor(Number(qtyInp.value.replace(/[,\s]/g,""))||0));
+      if(cur.rolls!==r.rolls||cur.total!==r.total){cur.per=0;cur.rem=0;cur.fullRolls=null;cur.remRolls=null}
+      openQtyModal("row",cur);
+    });
     rollsInp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();changed();focusDraftPart()}});
     qtyInp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();changed();focusDraftPart()}});
     tr.querySelector(".printBtn").addEventListener("click",function(){
@@ -674,25 +808,28 @@ function commitAndNext(){
   renderTable();focusDraftPart();
 }
 /* 改已存的列：雲端沒有改數字的接口，新增新筆＋退回舊筆，畫面不擋 */
-function updateRow(r,rolls,qty){
-  var per=0,rem=0;
-  if(rolls>0&&qty>0){per=Math.floor(qty/rolls);rem=qty-per*rolls}
+function updateRow(r,rolls,qty,calc){
+  var per=0,rem=0,fullRolls=null,remRolls=null;
+  if(calc){per=calc.per;rem=calc.rem;fullRolls=calc.full;remRolls=calc.remRolls;
+    if(per>0)perMem[r.part]=per;}
+  else if(rolls>0&&qty>0){per=Math.floor(qty/rolls);rem=qty-per*rolls}
   var local=list.filter(function(x){return x.id===r.id})[0];
   if(local&&!local.sent){
     local.rolls=rolls;local.per=per;local.rem=rem;local.total=qty;local.labels=rolls;
-    save();flushQueue();renderTable();return;
+    local.fullRolls=fullRolls;local.remRolls=remRolls;
+    save();flushQueue();renderTable();return local.id;
   }
   var now=new Date();
   var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
     time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
     box:boxVal||"",part:r.part,code:r.code||"",spec:"",
-    manual:false,rolls:rolls,per:per,rem:rem,total:qty,labels:rolls,
+    manual:false,rolls:rolls,per:per,rem:rem,total:qty,labels:rolls,fullRolls:fullRolls,remRolls:remRolls,
     who:currentUser||"",status:"待確認",ts:r.ts||now.toISOString(),sent:false};
   if(local)list.splice(list.indexOf(local),1);
   list.push(row);save();
   cloudPost({action:"reject",ids:[r.id],by:currentUser||"素情"}).catch(function(){});
   cloudRecords=cloudRecords.filter(function(c){return c.id!==r.id});
-  flushQueue();renderTable();
+  flushQueue();renderTable();return row.id;
 }
 function deleteRow(r){
   var local=list.filter(function(x){return x.id===r.id})[0];
@@ -1354,7 +1491,7 @@ function matchScanned(raw){
 function onScanned(raw,format){
   stopScan();closePhotoModal();buzz([70,40,70]);beep(1);
   var m=matchScanned(raw);
-  if(m){pick(m);toast("✓ "+(m.code||m.part));return}
+  if(m){pick(m);return}
   goHome();
   var text=String(raw).trim();
   var is1d=format&&!/qr|data_matrix/i.test(String(format));
