@@ -200,6 +200,23 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #gunErr .raw{font-size:clamp(34px,7vw,56px);font-weight:900;word-break:break-all;line-height:1.3}
 #gunErr .hint{font-size:21px;font-weight:800;margin-top:10px;line-height:1.6}
 #gunLast{margin-top:22px;font-size:24px;font-weight:900;color:var(--acc);min-height:1.4em;text-align:center}
+.gunPart{font-size:clamp(34px,6vw,58px);font-weight:900;word-break:break-all;line-height:1.2}
+.gunCode{font-size:clamp(28px,5vw,44px);font-weight:900;color:var(--acc);margin-top:6px}
+.gunCode.none{color:var(--warn);font-size:24px}
+#gunCount{font-size:clamp(90px,18vw,170px);font-weight:900;line-height:1.05}
+#gunCount.pop{animation:gunPop .28s ease-out}
+@keyframes gunPop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+.gunTotal{font-size:clamp(26px,5vw,40px);font-weight:900}
+.gunBreak{font-size:20px;font-weight:700;color:var(--mut);margin-top:4px}
+#gunBtns{width:min(94vw,820px);margin-top:22px}
+#gunDoneBtn{width:100%;min-height:92px;border:none;border-radius:24px;background:var(--acc);color:#fff;font-size:36px;font-weight:900}
+#gunDoneBtn:hover{background:var(--acc2)}
+.gunSmallRow{display:flex;gap:12px;margin-top:12px}
+.gunSmallRow button{flex:1;min-height:60px;font-size:20px;font-weight:800}
+#gunKeys{margin-top:16px;color:var(--mut);font-size:16px;font-weight:700;text-align:center}
+.gunNumInput{width:100%;min-height:84px;font-size:44px;font-weight:900;text-align:center;margin-top:14px}
+.gunModalErr{color:var(--warn);font-weight:900;min-height:1.4em;margin-top:10px;text-align:center}
+.gunOk{background:var(--acc)!important;color:#fff;border-color:var(--acc)!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -245,13 +262,49 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   </div>
   <div id="gunPanel">
     <div id="gunState">● 待命中，掃了就會進來</div>
-    <div id="gunBig">拿槍掃標籤</div>
-    <div id="gunSub">掃 QA 小標籤的 QR。掃到嗶一聲，跳填捲數；<br>打完捲數按 Enter 加入，自動回來等下一張，全程不用滑鼠。</div>
+    <div id="gunBody"></div>
+  </div>
+  <div id="gunBtns" style="display:none">
+    <button id="gunDoneBtn" type="button">這堆好了，加入</button>
+    <div class="gunSmallRow">
+      <button id="gunRemBtn" type="button">＋ 有零數</button>
+      <button id="gunUndoBtn" type="button">撤銷上一掃</button>
+    </div>
   </div>
   <input id="gunInput" class="mono" type="text" placeholder="掃碼槍打進來的字會出現在這裡（不用自己打）" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="掃碼槍輸入">
   <div id="gunErr"><div class="raw mono" id="gunErrRaw"></div><div class="hint">對不到料號。是不是掃到原廠標籤了？改掃 QA 小標籤的 QR；<br>按 Enter 清除，或直接再掃一張。</div></div>
+  <div id="gunKeys">Enter＝這堆好了 · Backspace＝撤銷上一掃 · Esc＝清除這堆</div>
   <div id="gunLast"></div>
 </section>
+
+<div class="modal" id="gunPerModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>一捲幾顆？</h3>
+    <div id="gunPerPart" class="mono" style="font-weight:900;font-size:22px;word-break:break-all"></div>
+    <div style="color:var(--mut);font-weight:800;margin-top:6px">這種料第一次掃，看標籤填一次，之後自動帶。</div>
+    <input id="gunPerInput" class="gunNumInput" type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="1" placeholder="看標籤" aria-label="一捲幾顆">
+    <div class="gunModalErr" id="gunPerErr"></div>
+    <div class="row"><button id="gunPerCancel" type="button">先不填</button><button id="gunPerOk" class="gunOk" type="button">確定，繼續掃</button></div>
+  </div>
+</div>
+
+<div class="modal" id="gunRemModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>零數幾顆？</h3>
+    <div id="gunRemPart" class="mono" style="font-weight:900;font-size:22px;word-break:break-all"></div>
+    <div style="color:var(--mut);font-weight:800;margin-top:6px">零數另外算一捲，也貼一張標籤。填 0 就是取消零數。</div>
+    <input id="gunRemInput" class="gunNumInput" type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="1" placeholder="照標籤" aria-label="零數幾顆">
+    <div class="row"><button id="gunRemCancel" type="button">取消</button><button id="gunRemOk" class="gunOk" type="button">確定</button></div>
+  </div>
+</div>
+
+<div class="modal" id="gunClearModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>清除目前這堆？</h3>
+    <div id="gunClearInfo" style="line-height:1.7;font-weight:700"></div>
+    <div class="row"><button id="gunClearNo" type="button">不要，繼續掃</button><button id="gunClearYes" class="btn-danger" type="button">清除</button></div>
+  </div>
+</div>
 
 <!-- 填捲數 -->
 <section class="screen" id="screenEntry">
@@ -738,11 +791,13 @@ $("clearYes").addEventListener("click",function(){
 
 /* ---------- 掃碼槍模式（USB/藍牙 HID 鍵盤模擬） ---------- */
 var gunInput=$("gunInput");
+var gunCur=null,gunPending=null,gunLastScan={part:"",time:0};
 function modalOpen(){return !!document.querySelector(".modal.open")}
 function gunReadyUI(){
   var ready=document.activeElement===gunInput;
   $("gunPanel").classList.toggle("off",!ready);
-  $("gunState").textContent=ready?"● 待命中，掃了就會進來":"○ 沒待命，點一下畫面再掃";
+  $("gunState").textContent=!ready?"○ 沒待命，點一下畫面再掃":
+    (gunCur?"● 累加中，繼續掃下一捲":"● 待命中，掃了就會進來");
 }
 function focusGun(){
   if(currentScreen!=="Gun"||modalOpen())return;
@@ -750,6 +805,7 @@ function focusGun(){
   setTimeout(gunReadyUI,30);
 }
 function goGun(){
+  renderGun();
   show("Gun");
   setTimeout(focusGun,60);
 }
@@ -765,23 +821,183 @@ $("modeGunBtn").addEventListener("click",function(){setMode("gun")});
 $("gunModePhoneBtn").addEventListener("click",function(){setMode("phone")});
 $("gunModeGunBtn").addEventListener("click",function(){focusGun()});
 function clearGunErr(){$("gunErr").classList.remove("show");$("gunErrRaw").textContent=""}
+function gunLabels(){return gunCur?gunCur.rolls+(gunCur.rem>0?1:0):0}
+function gunTotal(){return gunCur?gunCur.rolls*gunCur.per+gunCur.rem:0}
+function renderGun(pop){
+  var body=$("gunBody");
+  if(!gunCur){
+    body.innerHTML='<div id="gunBig">拿槍掃標籤</div>'+
+      '<div id="gunSub">一捲掃一次，一直掃自動加總，不用自己數。<br>換掃別的料號，上一堆自動加入；掃完按 Enter 或「這堆好了」。</div>';
+    $("gunBtns").style.display="none";
+  }else{
+    var parts=[];
+    if(gunCur.rolls>0)parts.push(fmt(gunCur.rolls)+" 捲 × "+(gunCur.per>0?fmt(gunCur.per):"？"));
+    if(gunCur.rem>0)parts.push("零數 "+fmt(gunCur.rem));
+    body.innerHTML='<div class="gunPart mono">'+esc(gunCur.part)+'</div>'+
+      (gunCur.code?'<div class="gunCode mono">'+esc(gunCur.code)+'</div>':'<div class="gunCode none">沒有金立鑫編號</div>')+
+      '<div id="gunCount">'+fmt(gunCur.rolls)+' 捲</div>'+
+      '<div class="gunTotal">共 '+(gunCur.per>0||gunCur.rolls===0?fmt(gunTotal()):"？")+' 顆 · 貼 '+fmt(gunLabels())+' 張標籤</div>'+
+      '<div class="gunBreak">'+esc(parts.join(" ＋ "))+(gunCur.per>0?"":" · 一捲幾顆還沒填")+'</div>';
+    $("gunBtns").style.display="";
+    if(pop){var c=$("gunCount");c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop")}
+  }
+  gunReadyUI();
+}
+function startGunPile(m){
+  gunCur={part:m.part,spec:m.spec||"",code:m.code||"",manual:!!m.manual,rolls:1,
+    per:perMem[m.part]>0?Number(perMem[m.part]):0,rem:0};
+  renderGun(true);
+  if(!gunCur.per)openGunPer();
+  else focusGun();
+}
+function finishGun(auto){
+  if(!gunCur)return false;
+  if(gunCur.rolls>0&&!gunCur.per){openGunPer();return false}
+  if(gunLabels()<=0){gunCur=null;renderGun();focusGun();return false}
+  var now=new Date();
+  var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
+    time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
+    box:boxVal||"",part:gunCur.part,code:gunCur.code||"",spec:gunCur.spec||"",
+    manual:!!gunCur.manual,rolls:gunCur.rolls,per:gunCur.per,rem:gunCur.rem,
+    total:gunTotal(),labels:gunLabels(),
+    who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
+  list.push(row);undoStack.push({type:"add",id:row.id});
+  if(row.per>0)perMem[row.part]=row.per;
+  save();flushQueue();renderAll();
+  $("gunLast").textContent="✓ 上一堆 "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · 共 "+fmt(row.total)+" 顆";
+  toast(auto?"上一堆 "+(row.code||row.part)+" "+fmt(row.labels)+" 捲已加入":
+    "✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲",true);
+  gunCur=null;renderGun();focusGun();
+  return true;
+}
+function onGunScan(m){
+  var now=Date.now();
+  /* 防連掃誤觸：同料號 300ms 內重複輸入視為掃碼槍連發，忽略 */
+  if(gunLastScan.part===m.part&&now-gunLastScan.time<300)return;
+  gunLastScan={part:m.part,time:now};
+  clearGunErr();beep(1);buzz(50);
+  if(!gunCur){startGunPile(m);return}
+  if(gunCur.part===m.part){gunCur.rolls++;renderGun(true);return}
+  if(gunCur.rolls>0&&!gunCur.per){
+    gunPending=m;openGunPer();
+    toast("先填上一堆一捲幾顆，填完自動換新料",true);
+    return;
+  }
+  finishGun(true);
+  startGunPile(m);
+}
 function submitGun(){
   var raw=gunInput.value.trim();
   gunInput.value="";
-  if(!raw){clearGunErr();return}
+  if(!raw)return;
   userInteracted=true;unlockAudio();
   var m=matchScanned(raw);
-  if(m){clearGunErr();beep(1);buzz([70,40,70]);pick(m);toast("掃到了："+(m.code||m.part));return}
+  if(m){onGunScan(m);return}
   beep(3,220);buzz([120,60,120]);
   $("gunErrRaw").textContent=raw;
   $("gunErr").classList.add("show");
   focusGun();
 }
+function gunUndo(){
+  if(!gunCur)return;
+  if(gunCur.rolls>0)gunCur.rolls--;
+  else if(gunCur.rem>0)gunCur.rem=0;
+  if(gunCur.rolls===0&&gunCur.rem===0){gunCur=null;toast("這堆歸零了，沒有加入")}
+  renderGun(true);focusGun();
+}
+/* 每捲數量：沒記憶時第一次掃到先填，之後記住 */
+function openGunPer(){
+  if(!gunCur)return;
+  $("gunPerPart").textContent=(gunCur.code?gunCur.code+" · ":"")+gunCur.part;
+  $("gunPerInput").value=gunCur.per>0?gunCur.per:"";
+  $("gunPerErr").textContent="";
+  $("gunPerModal").classList.add("open");
+  setTimeout(function(){var el=$("gunPerInput");el.focus();el.select()},60);
+}
+function closeGunPer(){$("gunPerModal").classList.remove("open")}
+function confirmGunPer(){
+  var raw=$("gunPerInput").value.trim();
+  if(/[A-Za-z]/.test(raw)){/* 填每捲時又掃了一捲：先記下捲數，不弄丟 */
+    var m=matchScanned(raw);$("gunPerInput").value="";
+    if(m&&gunCur&&m.part===gunCur.part){
+      gunCur.rolls++;gunLastScan={part:m.part,time:Date.now()};renderGun(true);
+      $("gunPerErr").textContent="已掃 "+fmt(gunCur.rolls)+" 捲，先填一捲幾顆再繼續";
+    }else $("gunPerErr").textContent="先填一捲幾顆，填完再掃下一捲";
+    $("gunPerInput").focus();return;
+  }
+  var v=Math.floor(Number(raw)||0);
+  if(!(v>0)){$("gunPerErr").textContent="填一下一捲幾顆（看標籤）";$("gunPerInput").focus();return}
+  if(gunCur){gunCur.per=v;perMem[gunCur.part]=v;save()}
+  closeGunPer();renderGun();
+  if(gunPending){var m=gunPending;gunPending=null;finishGun(true);startGunPile(m)}
+  else focusGun();
+}
+$("gunPerOk").addEventListener("click",confirmGunPer);
+$("gunPerCancel").addEventListener("click",function(){closeGunPer();gunPending=null;renderGun();focusGun()});
+$("gunPerInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();confirmGunPer()}
+  else if(e.key==="Escape"){e.preventDefault();$("gunPerCancel").click()}
+});
+/* 零數 */
+function openGunRem(){
+  if(!gunCur)return;
+  $("gunRemPart").textContent=(gunCur.code?gunCur.code+" · ":"")+gunCur.part;
+  $("gunRemInput").value=gunCur.rem>0?gunCur.rem:"";
+  $("gunRemModal").classList.add("open");
+  setTimeout(function(){var el=$("gunRemInput");el.focus();el.select()},60);
+}
+function confirmGunRem(){
+  if(/[A-Za-z]/.test($("gunRemInput").value)){$("gunRemInput").value="";toast("先填完零數，填完再掃");$("gunRemInput").focus();return}
+  var v=Math.max(0,Math.floor(Number($("gunRemInput").value)||0));
+  if(gunCur)gunCur.rem=v;
+  $("gunRemModal").classList.remove("open");
+  renderGun(true);focusGun();
+}
+$("gunRemBtn").addEventListener("click",openGunRem);
+$("gunRemOk").addEventListener("click",confirmGunRem);
+$("gunRemCancel").addEventListener("click",function(){$("gunRemModal").classList.remove("open");focusGun()});
+$("gunRemInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();confirmGunRem()}
+  else if(e.key==="Escape"){e.preventDefault();$("gunRemCancel").click()}
+});
+/* 清除這堆（要確認） */
+function openGunClear(){
+  if(!gunCur)return;
+  $("gunClearInfo").textContent="目前這堆是 "+(gunCur.code?gunCur.code+" · ":"")+gunCur.part+
+    "，已掃 "+fmt(gunCur.rolls)+" 捲（貼 "+fmt(gunLabels())+" 張）。清除後不會加入，要重新掃。";
+  $("gunClearModal").classList.add("open");
+  setTimeout(function(){$("gunClearNo").focus()},60);
+}
+$("gunClearNo").addEventListener("click",function(){$("gunClearModal").classList.remove("open");focusGun()});
+$("gunClearYes").addEventListener("click",function(){
+  gunCur=null;gunPending=null;
+  $("gunClearModal").classList.remove("open");
+  renderGun();toast("這堆清除了，沒有加入");focusGun();
+});
+$("gunClearModal").addEventListener("keydown",function(e){
+  if(e.key==="Escape"){e.preventDefault();$("gunClearNo").click()}
+});
+$("gunDoneBtn").addEventListener("click",function(){finishGun(false)});
+$("gunUndoBtn").addEventListener("click",gunUndo);
 gunInput.addEventListener("keydown",function(e){
   userInteracted=true;
-  if(e.key==="Enter"||(e.key==="Tab"&&gunInput.value.trim())){e.preventDefault();submitGun()}
-  else if(e.key==="Escape"){gunInput.value="";clearGunErr()}
+  if(e.key==="Enter"||e.key==="Tab"){
+    e.preventDefault();
+    if(gunInput.value.trim())submitGun();
+    else if(e.key==="Enter"){
+      if($("gunErr").classList.contains("show"))clearGunErr();
+      else finishGun(false);
+    }
+  }
+  else if(e.key==="Backspace"&&!gunInput.value){e.preventDefault();gunUndo()}
+  else if(e.key==="Escape"){
+    e.preventDefault();
+    if(gunInput.value){gunInput.value="";clearGunErr()}
+    else if($("gunErr").classList.contains("show"))clearGunErr();
+    else if(gunCur)openGunClear();
+  }
 });
+renderGun();
 gunInput.addEventListener("focus",gunReadyUI);
 gunInput.addEventListener("blur",function(){
   gunReadyUI();
