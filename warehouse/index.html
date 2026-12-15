@@ -265,11 +265,53 @@ table.xl td.emptyCell{text-align:center;color:var(--mut);font-weight:800;padding
 .rotateBtn{min-height:52px;padding:6px 18px;font-size:19px;font-weight:900;color:var(--mut)}
 .rotateBtn.on{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}
 #gunRotateBtn{width:min(94vw,820px);margin-top:10px}
+
+/* ---------- 一頁 Excel 表格 ---------- */
+#page{max-width:980px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#toolbar{position:sticky;top:0;z-index:20;display:flex;gap:10px;flex-wrap:wrap;background:var(--bg);padding:10px 0 12px}
+#toolbar button{min-height:60px;padding:8px 22px;font-size:22px;font-weight:900;border-radius:14px}
+#scanBtn{background:var(--acc);color:#fff;border:none;width:auto;height:auto;box-shadow:none}
+#scanBtn:hover{background:var(--acc2)}
+#printAllBtn{background:var(--acc);color:#fff;border:none}
+#toolbar .sp{flex:1}
+#whoChip{position:static;min-height:60px;border-radius:14px;font-size:19px}
+#scanFail{margin:0 0 10px}
+.xlWrap{position:relative}
+table.xl{font-size:19px;background:var(--panel)}
+table.xl th{font-size:19px;padding:12px 8px}
+table.xl td{padding:6px 8px;height:58px}
+table.xl td.part{font-weight:800}
+table.xl td.code{font-size:21px}
+table.xl input.cell{width:100%;min-height:48px;font-size:21px;font-weight:800;border:1px solid transparent;border-radius:8px;padding:4px 8px;background:transparent}
+table.xl input.cell:focus{border-color:var(--acc);background:var(--panel);outline:2px solid var(--acc);outline-offset:0}
+table.xl input.numCell{text-align:right;font-variant-numeric:tabular-nums}
+table.xl tr.draft td{background:var(--sel)}
+table.xl tr.draft input.cell{background:var(--panel);border-color:var(--line)}
+table.xl .rowBtns{display:flex;gap:8px}
+table.xl .printBtn{flex:1;min-height:50px;border:none;border-radius:10px;background:var(--acc);color:#fff;font-size:20px;font-weight:900;padding:4px 6px}
+table.xl .delBtn{min-height:50px;width:50px;border-radius:10px;color:var(--warn);border-color:var(--warn);font-size:20px;font-weight:900;padding:4px}
+#results{position:absolute;left:0;right:0;z-index:30;margin-top:4px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+#totals{text-align:right;font-size:19px;font-weight:900;color:var(--mut);padding:12px 6px 0}
+@media (max-width:640px){
+ #toolbar button{flex:1 1 28%;padding:8px 10px;font-size:20px;min-height:56px;white-space:nowrap}
+ #toolbar .sp{display:none}
+ table.xl{font-size:16px}
+ table.xl th{font-size:16px;padding:10px 4px}
+ table.xl td{padding:5px 4px;height:54px}
+ table.xl td.code{font-size:17px}
+ table.xl input.cell{font-size:17px;padding:4px 4px}
+ table.xl .printBtn{font-size:16px;white-space:nowrap;padding:4px 2px}
+ table.xl .delBtn{width:36px}
+ table.xl col:nth-child(1){width:29%}
+ table.xl col:nth-child(2){width:11%}
+ table.xl col:nth-child(3){width:15%}
+ table.xl col:nth-child(4){width:15%}
+ table.xl col:nth-child(5){width:30%}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<button id="whoChip" type="button" aria-label="切換是誰在掃">我是 <b id="whoName">？</b> ▾</button>
 <div class="modal" id="whoModal" role="dialog" aria-modal="true">
   <div class="box">
     <h3>你是誰？</h3>
@@ -278,135 +320,26 @@ table.xl td.emptyCell{text-align:center;color:var(--mut);font-weight:800;padding
   </div>
 </div>
 
-<!-- 第一畫面 -->
-<section class="screen active" id="screenHome">
-  <div class="seg" id="modeSeg" role="group" aria-label="掃描方式">
-    <button id="modePhoneBtn" class="on" type="button">手機掃</button>
-    <button id="modeGunBtn" type="button">掃碼槍（電腦）</button>
+<main id="page">
+  <div id="toolbar">
+    <button id="scanBtn" type="button">掃標籤</button>
+    <span class="sp"></span>
+    <button id="whoChip" type="button" aria-label="切換是誰在掃">我是 <b id="whoName">？</b> ▾</button>
+    <button id="printAllBtn" type="button">全部列印</button>
+    <button id="copyExcelBtn" type="button">複製</button>
+    <button id="dlExcelBtn" type="button">下載 Excel</button>
   </div>
-  <button id="scanBtn" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/><path d="M13 7h4v4h-4zM7 13h4v4H7z"/></svg>
-    <span class="t">掃標籤</span>
-  </button>
-  <div id="searchWrap">
-    <div id="scanFail"></div>
-    <input id="search" class="mono" type="text" placeholder="料號" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="打料號">
+  <div id="scanFail"></div>
+  <div class="xlWrap">
+    <table class="xl" id="mainTable">
+      <colgroup><col style="width:34%"><col style="width:13%"><col style="width:16%"><col style="width:16%"><col style="width:21%"></colgroup>
+      <thead><tr><th>料號</th><th>捲數</th><th>編號</th><th>數量</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
     <div id="results"></div>
   </div>
-</section>
-<div class="bottombar" id="homeBar"><div class="inner">
-  <button id="openListBtn" type="button"><span id="bottomText">0 堆 · 0 捲</span><span class="go">盤完了 ›</span></button>
-  <div class="cloudline"><span></span><button id="openConfirmBtn" type="button">素情確認<span id="confirmBadge" style="display:none"></span> ›</button></div>
-</div></div>
-
-<!-- 掃碼槍待命 -->
-<section class="screen" id="screenGun">
-  <div class="seg" id="gunModeSeg" role="group" aria-label="掃描方式" style="width:min(94vw,540px)">
-    <button id="gunModePhoneBtn" type="button">手機掃</button>
-    <button id="gunModeGunBtn" class="on" type="button">掃碼槍（電腦）</button>
-  </div>
-  <div id="gunPanel">
-    <div id="gunState">掃標籤</div>
-  </div>
-  <button id="gunAutoPrintBtn" type="button" aria-pressed="true">自動列印：開（F2）</button>
-  <button id="gunListBtn" type="button">盤完了 ›</button>
-  <input id="gunInput" class="mono" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="掃碼槍輸入">
-  <div id="gunErr"><div class="raw mono" id="gunErrRaw"></div><div class="hint">查不到</div></div>
-  <div id="gunLast"></div>
-</section>
-
-<div class="modal" id="gunConfirmModal" role="dialog" aria-modal="true" aria-label="確認這堆">
-  <div class="box">
-    <h3 id="gunCfTitle">捲數</h3>
-    <div class="gunLabel">料號</div>
-    <div class="gunPart mono" id="gunCfPart"></div>
-    <div class="gunLabel">金立鑫編號</div>
-    <div class="gunCode mono" id="gunCfCode"></div>
-    <div class="cfFieldGrid">
-      <div class="cfField"><label for="gunCfRolls">捲數（捲）</label>
-        <input id="gunCfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="捲數"></div>
-      <div class="cfField"><label for="gunCfPer">每捲數量（顆）</label>
-        <input id="gunCfPer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="每捲數量">
-        <div id="gunCfPerHint"></div></div>
-      <div class="cfField"><label for="gunCfRem">零數（顆）</label>
-        <input id="gunCfRem" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="零數"></div>
-    </div>
-    <div id="gunCfEq"></div>
-    <div id="gunCfErr"></div>
-    <div class="row">
-      <button id="gunCfBack" type="button">取消重掃（Esc）</button>
-      <button id="gunCfOk" type="button">加入並列印（Enter）</button>
-    </div>
-  </div>
-</div>
-
-<!-- 填捲數 -->
-<section class="screen" id="screenEntry">
-  <button class="backbtn" id="backBtn" type="button">‹ 換一堆</button>
-  <div id="pickedPart" class="mono"></div>
-  <div id="pickedCode"></div>
-  <div id="dupNote"></div>
-
-  <div class="q">捲數</div>
-  <div class="stepper">
-    <button id="minusBtn" type="button" tabindex="-1" aria-label="少一捲">－</button>
-    <input id="rolls" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" min="0" step="1" placeholder="0" aria-label="幾捲">
-    <span class="unit">捲</span>
-    <button id="plusBtn" type="button" tabindex="-1" aria-label="多一捲">＋</button>
-  </div>
-
-  <div class="rowline">
-    <label for="per">每捲數量</label>
-    <input id="per" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="0">
-  </div>
-
-  <button id="remToggle" type="button">＋ 零數</button>
-  <div id="remWrap">
-    <div class="rowline">
-      <label for="rem">零數</label>
-      <input id="rem" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="0">
-    </div>
-  </div>
-
-  <div class="calc"><div class="big" id="calcBig">共 0 顆</div><div class="sub" id="calcSub"></div></div>
-  <div class="err" id="err"></div>
-</section>
-<div class="bottombar" id="entryBar" style="display:none"><div class="inner">
-  <button id="addBtn" class="notready" type="button">加入，下一堆</button>
-</div></div>
-
-<!-- 今天盤的 -->
-<section class="screen" id="screenList">
-  <h1>今天盤的</h1>
-  <div class="card" id="detailList"></div>
-</section>
-<div class="bottombar" id="listBar" style="display:none"><div class="inner">
-  <div class="listBtns">
-    <button id="listBack" type="button">‹ 繼續盤</button>
-    <button id="copyBtn" type="button">素情確認 ›</button>
-  </div>
-  <div class="excelBtns">
-    <button id="dlExcelBtn" type="button">下載 Excel（已確認）</button>
-    <button id="copyExcelBtn" type="button">複製貼到 Excel</button>
-  </div>
-</div></div>
-
-<!-- 素情確認（雲端即時） -->
-<section class="screen" id="screenConfirm">
-  <button class="backbtn" id="confirmBack" type="button">‹ 回去掃</button>
-  <h1>素情確認</h1>
-  <div class="xlWrap"><table class="xl" id="confirmTable">
-    <colgroup><col style="width:31%"><col style="width:15%"><col style="width:17%"><col style="width:15%"><col style="width:22%"></colgroup>
-    <thead><tr><th>料號</th><th>捲數</th><th>編號</th><th>數量</th><th>狀態</th></tr></thead>
-    <tbody id="confirmRows"></tbody>
-  </table></div>
-</section>
-<div class="bottombar" id="confirmBar" style="display:none"><div class="inner">
-  <div class="excelBtns" style="margin-top:0">
-    <button id="dlExcelBtn2" type="button">下載 Excel（已確認）</button>
-    <button id="copyExcelBtn2" type="button">複製貼到 Excel</button>
-  </div>
-</div></div>
+  <div id="totals"></div>
+</main>
 
 <div class="modal" id="scanModal" role="dialog" aria-modal="true">
   <div class="box">
@@ -459,7 +392,7 @@ var LS_MODE="wh-count-mode-v1";
 var scanMode=load(LS_MODE,"phone")==="gun"?"gun":"phone";
 
 var $=function(id){return document.getElementById(id)};
-var searchEl=$("search"),resEl=$("results"),rollsEl=$("rolls"),perEl=$("per"),remEl=$("rem"),errEl=$("err"),addBtn=$("addBtn");
+var resEl=$("results");var searchEl=null; /* 打料號的格子在表格最後一列，renderTable 時綁定 */
 function fmt(n){return Number(n||0).toLocaleString("en-US")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var toastTimer=null;
@@ -475,7 +408,7 @@ var currentScreen="Home";
 
 /* ---------- 螢幕防睡：掃描 / 素情確認時保持亮屏 ---------- */
 var wakeLock=null;
-function wantWake(){return $("scanModal").classList.contains("open")||$("photoModal").classList.contains("open")||currentScreen==="Confirm"||currentScreen==="Gun"}
+function wantWake(){return $("scanModal").classList.contains("open")||$("photoModal").classList.contains("open")}
 function releaseWake(){if(wakeLock){var s=wakeLock;wakeLock=null;try{s.release()}catch(e){}}}
 function updateWakeLock(){
   if(!("wakeLock" in navigator))return;
@@ -492,28 +425,10 @@ document.addEventListener("visibilitychange",function(){
   updateWakeLock();pollCloud(true);flushQueue();
 });
 
-/* ---------- 畫面切換：一次只看一件事 ---------- */
-function show(name){
-  currentScreen=name;
-  var bars={Home:"homeBar",Gun:"",Entry:"entryBar",List:"listBar",Confirm:"confirmBar"};
-  ["Home","Gun","Entry","List","Confirm"].forEach(function(n){
-    $("screen"+n).classList.toggle("active",n===name);
-  });
-  ["homeBar","entryBar","listBar","confirmBar"].forEach(function(b){
-    $(b).style.display=(bars[name]===b)?"":"none";
-  });
-  window.scrollTo(0,0);
-  updateWakeLock();
-}
-function goHome(){
-  picked=null;searchEl.value="";resEl.className="";resEl.innerHTML="";results=[];
-  $("scanFail").className="";
-  renderAll();
-  if(scanMode==="gun")goGun();else show("Home");
-}
-$("backBtn").addEventListener("click",goHome);
-$("listBack").addEventListener("click",goHome);
-$("openListBtn").addEventListener("click",function(){renderAll();show("List")});
+/* ---------- 一頁完成：沒有分頁 ---------- */
+function show(name){currentScreen="Home";updateWakeLock()}
+function goHome(){renderTable();focusDraftPart()}
+function modalOpen(){return !!document.querySelector(".modal.open")}
 
 /* ---------- 打料號：打一個字就出候選，點了直接填捲數 ---------- */
 function search(q){
@@ -550,119 +465,273 @@ function renderResults(){
   });
 }
 function markSel(){Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el,i){el.classList.toggle("on",i===selIdx)})}
-searchEl.addEventListener("input",renderResults);
-searchEl.addEventListener("keydown",function(e){
-  if(e.key==="ArrowDown"){e.preventDefault();if(results.length){selIdx=Math.min(selIdx+1,results.length-1);markSel()}}
-  else if(e.key==="ArrowUp"){e.preventDefault();if(results.length){selIdx=Math.max(selIdx-1,0);markSel()}}
-  else if(e.key==="Enter"){e.preventDefault();
-    if(results.length)pick(results[selIdx]);
-    else if(searchEl.value.trim()){var b=$("manualBtn");if(b)b.click()}
-  }
-});
-
-/* ---------- 選到料號 → 問幾捲 ---------- */
-function pick(m){
-  picked={part:m.part,spec:m.spec||"",code:m.code||"",manual:!!m.manual};
-  $("pickedPart").innerHTML=esc(picked.part)+("");
-  var pc=$("pickedCode");
-  if(picked.code){
-    pc.innerHTML='<div class="codeline">金立鑫編號<span class="code mono">'+esc(picked.code)+'</span></div>';
-  }else{
-    pc.innerHTML='<div class="codeline">金立鑫編號<input id="codeInput" class="mono" type="text" placeholder="S41-066" autocomplete="off" aria-label="金立鑫編號"></div>';
-    $("codeInput").addEventListener("input",function(){picked.code=this.value.trim().toUpperCase()});
-  }
-  var dup=list.filter(function(r){return r.part===picked.part});
-  var dupCloud=cloudPending().filter(function(r){return r.part===picked.part});
-  var dupLabels=dupCloud.length?dupCloud.reduce(function(a,r){return a+r.labels},0):dup.reduce(function(a,r){return a+r.labels},0);
-  $("dupNote").innerHTML=(dup.length||dupCloud.length)?
-    '<div class="alert amber">'+fmt(dupLabels)+' 捲</div>':"";
-  rollsEl.value="";remEl.value="";
-  if(scanMode==="gun"){$("remWrap").classList.add("open");$("remToggle").style.display="none"}
-  else{$("remWrap").classList.remove("open");$("remToggle").style.display=""}
-  var remembered=perMem[picked.part]!=null;
-  perEl.value=remembered?perMem[picked.part]:"";
-  errEl.textContent="";updateCalc();
-  show("Entry");
-  setTimeout(function(){rollsEl.focus();rollsEl.select()},60);
+/* ---------- Excel 表格：掃/打料號新增一列，打捲數，Enter 下一列 ---------- */
+var draft=null; /* {part,code,spec,manual,rolls:"",qty:"",qtyManual:false} */
+function newDraft(){draft={part:"",code:"",spec:"",manual:false,rolls:"",qty:"",qtyManual:false}}
+newDraft();
+function displayRows(){
+  var byId={},rows=[];
+  cloudRecords.forEach(function(r){
+    if(byId[r.id])return;byId[r.id]=1;
+    rows.push({id:r.id,ts:r.ts,part:r.part,code:r.code||"",rolls:r.reels,per:r.per,rem:r.partial,
+      total:r.total,labels:r.labels||r.reels,sent:true,cloud:true});
+  });
+  list.forEach(function(r){
+    if(byId[r.id]||r.status==="退回")return;
+    if(r.sent&&cloudFirstDone)return; /* 已送出但雲端沒有＝被退回，不顯示 */
+    byId[r.id]=1;
+    rows.push({id:r.id,ts:r.ts,part:r.part,code:r.code||"",rolls:r.rolls,per:r.per,rem:r.rem,
+      total:r.total,labels:r.labels,sent:!!r.sent,cloud:false});
+  });
+  rows.sort(function(a,b){return String(a.ts||"")<String(b.ts||"")?-1:1});
+  return rows;
 }
-function nums(){return{rolls:Math.max(0,Math.floor(Number(rollsEl.value)||0)),
-  per:Math.max(0,Math.floor(Number(perEl.value)||0)),
-  rem:Math.max(0,Math.floor(Number(remEl.value)||0))}}
-function updateCalc(){
-  var n=nums(),total=n.per*n.rolls+n.rem,labels=n.rolls+(n.rem>0?1:0);
-  $("calcBig").textContent=fmt(total)+" 顆 · "+fmt(labels)+" 張";
-  var parts=[];
-  if(n.rolls>0)parts.push(fmt(n.rolls)+" 捲 × "+fmt(n.per));
-  if(n.rem>0)parts.push(fmt(n.rem));
-  $("calcSub").textContent=parts.join(" ＋ ");
-  addBtn.classList.toggle("notready",!(picked&&total>0&&labels>0&&!(n.rolls>0&&n.per<=0)));
-  addBtn.textContent=labels>0?"加入 "+fmt(labels)+" 捲":"加入";
-  return{total:total,labels:labels};
+function draftNums(){
+  var rolls=Math.max(0,Math.floor(Number(String(draft.rolls).replace(/[,\\s]/g,""))||0));
+  var qty=Math.max(0,Math.floor(Number(String(draft.qty).replace(/[,\\s]/g,""))||0));
+  return{rolls:rolls,qty:qty};
 }
-[rollsEl,perEl,remEl].forEach(function(el){el.addEventListener("input",function(){errEl.textContent="";updateCalc()})});
-$("plusBtn").addEventListener("click",function(){rollsEl.value=nums().rolls+1;errEl.textContent="";updateCalc()});
-$("minusBtn").addEventListener("click",function(){rollsEl.value=Math.max(0,nums().rolls-1);errEl.textContent="";updateCalc()});
-$("remToggle").addEventListener("click",function(){
-  $("remWrap").classList.add("open");this.style.display="none";remEl.focus();
-});
-function chain(el,next){el.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(next){next.focus();next.select&&next.select()}else addRow()}})}
-rollsEl.addEventListener("keydown",function(e){
-  if(e.key!=="Enter")return;e.preventDefault();
-  if(scanMode==="gun"&&nums().per>0)addRow();
-  else{perEl.focus();perEl.select&&perEl.select()}
-});
-chain(perEl,null);chain(remEl,null);
-
-function addRow(){
-  if(!picked){goHome();return}
-  var n=nums(),c=updateCalc();
-  if(n.rolls<=0&&n.rem<=0){errEl.textContent="捲數？";rollsEl.focus();return}
-  if(n.rolls>0&&n.per<=0){errEl.textContent="每捲數量？";perEl.focus();return}
+function autoQty(){
+  if(draft.qtyManual||!draft.part)return;
+  var per=perMem[draft.part]>0?Number(perMem[draft.part]):0;
+  var rolls=draftNums().rolls;
+  draft.qty=(per>0&&rolls>0)?String(per*rolls):"";
+}
+function addDraft(m){
+  if(draft.picked&&draft.part===m.part){
+    draft.rolls=String(draftNums().rolls+1);autoQty();
+    renderTable();focusDraftRolls();return;
+  }
+  if(draft.picked&&draft.part&&draftNums().rolls>0)commitDraft();
+  var keepRolls=draft.picked?"":draft.rolls,keepQty=draft.picked?"":draft.qty,keepManual=draft.picked?false:draft.qtyManual;
+  draft={part:m.part,code:m.code||"",spec:m.spec||"",manual:!!m.manual,picked:true,rolls:keepRolls,qty:keepQty,qtyManual:keepManual};
+  autoQty();
+  $("scanFail").className="";
+  renderTable();focusDraftRolls();
+}
+function pick(m){addDraft(m)}
+function commitDraft(){
+  if(!draft.part)return null;
+  var n=draftNums();
+  if(n.rolls<=0&&n.qty<=0)return null;
+  var per=0,rem=0;
+  if(n.rolls>0&&n.qty>0){per=Math.floor(n.qty/n.rolls);rem=n.qty-per*n.rolls;
+    if(per>0&&rem===0)perMem[draft.part]=per;}
+  else if(n.rolls>0&&perMem[draft.part]>0){per=Number(perMem[draft.part]);n.qty=per*n.rolls;}
   var now=new Date();
   var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
     time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
-    box:boxVal||"",part:picked.part,code:picked.code||"",spec:picked.spec||"",
-    manual:!!picked.manual,rolls:n.rolls,per:n.per,rem:n.rem,total:c.total,labels:c.labels,
+    box:boxVal||"",part:draft.part,code:draft.code||"",spec:draft.spec||"",
+    manual:!!draft.manual,rolls:n.rolls,per:per,rem:rem,total:n.qty,labels:n.rolls,
     who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
-  list.push(row);
-  if(n.per>0)perMem[picked.part]=n.per;
-  save();buzz();flushQueue();
-  buzz([50,40,90]);toast("✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲",true);
-  $("gunLast").textContent="✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · "+fmt(row.total)+" 顆";
-  goHome();
+  list.push(row);save();flushQueue();
+  newDraft();
+  return row;
 }
-addBtn.addEventListener("click",addRow);
-
-/* ---------- 清單 / 盤完了 ---------- */
-function rowHtml(r){
-  var st=r.status||"待確認";
-  var cls=st==="已確認"?"pending done":(st==="退回"?"pending back":"pending");
-  return '<div class="item"><div class="main">'+
-    (r.code?'<span class="code mono">'+esc(r.code)+'</span>':'<span class="code none">—</span>')+
-    ' <span class="part mono">'+esc(r.part)+'</span>'+
-    '<div class="sub"><span class="'+cls+'">'+esc(st)+'</span></div></div>'+
-    '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">'+fmt(r.total)+' 顆</div></div>'+
-    '<button type="button" class="del" data-id="'+esc(r.id)+'">刪掉</button></div>';
+function focusDraftPart(){
+  var el=$("draftPart");if(!el||modalOpen())return;
+  try{el.focus({preventScroll:true})}catch(e){el.focus()}
+  el.select&&el.select();
 }
-function renderAll(){
-  var rolls=list.reduce(function(a,r){return a+r.labels},0);
-  $("bottomText").textContent=fmt(list.length)+" 堆 · "+fmt(rolls)+" 捲";
-  renderCloudLine();
-  if(!list.length){
-    $("detailList").innerHTML='<div class="empty">0</div>';
-    return;
+function focusDraftRolls(){
+  var el=$("draftRolls");if(!el)return;
+  el.scrollIntoView({block:"center"});
+  try{el.focus({preventScroll:true})}catch(e){el.focus()}
+  el.select&&el.select();
+}
+function renderTable(){
+  var ae=document.activeElement;
+  var focusId=ae&&ae.id?ae.id:"";
+  var rows=displayRows();
+  var html=rows.map(function(r){
+    return '<tr data-id="'+esc(r.id)+'">'+
+      '<td class="part mono">'+esc(r.part)+'</td>'+
+      '<td><input class="cell numCell rowRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="捲數" value="'+(r.rolls||"")+'"></td>'+
+      '<td class="code mono">'+esc(r.code||"—")+'</td>'+
+      '<td><input class="cell numCell rowQty" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="數量" value="'+(r.total||"")+'"></td>'+
+      '<td><div class="rowBtns"><button type="button" class="printBtn" tabindex="-1">列印</button>'+
+      '<button type="button" class="delBtn" tabindex="-1" aria-label="刪掉">✕</button></div></td></tr>';
+  }).join("");
+  html+='<tr class="draft">'+
+    '<td><input id="draftPart" class="cell mono" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="料號" value="'+esc(draft.part)+'"></td>'+
+    '<td><input id="draftRolls" class="cell numCell" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="捲數" value="'+esc(draft.rolls)+'"></td>'+
+    '<td class="code mono">'+esc(draft.code||"—")+'</td>'+
+    '<td><input id="draftQty" class="cell numCell" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="數量" value="'+esc(draft.qty)+'"></td>'+
+    '<td><div class="rowBtns"><button type="button" class="printBtn" id="draftPrintBtn" tabindex="-1">列印</button></div></td></tr>';
+  $("rows").innerHTML=html;
+  var totRolls=rows.reduce(function(a,r){return a+(r.rolls||0)},0);
+  var totQty=rows.reduce(function(a,r){return a+(r.total||0)},0);
+  $("totals").textContent=rows.length?fmt(rows.length)+" 列 · "+fmt(totRolls)+" 捲 · "+fmt(totQty):"";
+  bindTable(rows);
+  if(focusId&&$(focusId)&&document.activeElement!==$(focusId)){
+    var el=$(focusId);try{el.focus({preventScroll:true})}catch(e){el.focus()}
   }
-  $("detailList").innerHTML=list.slice().reverse().map(rowHtml).join("");
-  Array.prototype.forEach.call($("detailList").querySelectorAll(".del"),function(b){
-    b.addEventListener("click",function(){
-      var i=list.findIndex(function(r){return r.id===b.dataset.id});
-      if(i<0)return;
-      var wasSent=!!list[i].sent;
-      list.splice(i,1);save();renderAll();
-      toast("✓");
+}
+function renderAll(){renderTable()}
+function bindTable(rows){
+  searchEl=$("draftPart");
+  searchEl.addEventListener("input",function(){
+    draft.part=searchEl.value.trim().toUpperCase();
+    draft.picked=false;draft.code="";draft.spec="";
+    renderResults();
+    positionResults();
+  });
+  searchEl.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){e.preventDefault();if(results.length){selIdx=Math.min(selIdx+1,results.length-1);markSel()}}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(results.length){selIdx=Math.max(selIdx-1,0);markSel()}}
+    else if(e.key==="Enter"||e.key==="Tab"){
+      e.preventDefault();
+      var raw=searchEl.value.trim();
+      if(!raw)return;
+      var exact=search(raw).filter(function(m){return norm(m.part)===norm(raw)||norm(m.code)===norm(raw)})[0];
+      var m=exact||matchScanned(raw)||(results.length&&resEl.classList.contains("open")?results[selIdx]:null);
+      resEl.className="";resEl.innerHTML="";results=[];
+      if(m)addDraft(m);
+      else addDraft({part:raw.toUpperCase(),spec:"",code:"",manual:true});
+    }
+    else if(e.key==="Escape"){resEl.className="";resEl.innerHTML="";results=[]}
+  });
+  searchEl.addEventListener("blur",function(){
+    setTimeout(function(){resEl.className="";resEl.innerHTML="";results=[]},200);
+  });
+  var dr=$("draftRolls"),dq=$("draftQty");
+  dr.addEventListener("input",function(){draft.rolls=dr.value;autoQty();dq.value=draft.qty});
+  dq.addEventListener("input",function(){draft.qty=dq.value;draft.qtyManual=true});
+  dr.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();commitAndNext()}
+  });
+  dq.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();commitAndNext()}
+  });
+  $("draftPrintBtn").addEventListener("click",function(){
+    var r=commitDraft();
+    renderTable();
+    if(r&&r.labels>0)printLabels([r]);
+    else if(draft.part)focusDraftRolls();
+    else focusDraftPart();
+  });
+  Array.prototype.forEach.call($("rows").querySelectorAll("tr[data-id]"),function(tr,i){
+    var r=rows[i];
+    var rollsInp=tr.querySelector(".rowRolls"),qtyInp=tr.querySelector(".rowQty");
+    function changed(){
+      if(tr.dataset.done)return;
+      var rolls=Math.max(0,Math.floor(Number(rollsInp.value.replace(/[,\\s]/g,""))||0));
+      var qty=Math.max(0,Math.floor(Number(qtyInp.value.replace(/[,\\s]/g,""))||0));
+      if(rolls===r.rolls&&qty===r.total)return;
+      tr.dataset.done="1";
+      updateRow(r,rolls,qty);
+    }
+    rollsInp.addEventListener("change",changed);
+    qtyInp.addEventListener("change",changed);
+    rollsInp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();changed();focusDraftPart()}});
+    qtyInp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();changed();focusDraftPart()}});
+    tr.querySelector(".printBtn").addEventListener("click",function(){
+      changed();
+      var cur=displayRows().filter(function(x){return x.id===r.id})[0]||r;
+      if(cur.rolls>0)printLabels([{part:cur.part,code:cur.code,labels:cur.rolls}]);
+      else toast("捲數？");
     });
+    tr.querySelector(".delBtn").addEventListener("click",function(){deleteRow(r)});
   });
 }
+function positionResults(){
+  var tr=document.querySelector("tr.draft");
+  if(tr)resEl.style.top=(tr.offsetTop+tr.offsetHeight)+"px";
+}
+function commitAndNext(){
+  if(!draft.part){focusDraftPart();return}
+  if(draftNums().rolls<=0&&draftNums().qty<=0){focusDraftRolls();return}
+  commitDraft();buzz(40);
+  renderTable();focusDraftPart();
+}
+/* 改已存的列：雲端沒有改數字的接口，新增新筆＋退回舊筆，畫面不擋 */
+function updateRow(r,rolls,qty){
+  var per=0,rem=0;
+  if(rolls>0&&qty>0){per=Math.floor(qty/rolls);rem=qty-per*rolls}
+  var local=list.filter(function(x){return x.id===r.id})[0];
+  if(local&&!local.sent){
+    local.rolls=rolls;local.per=per;local.rem=rem;local.total=qty;local.labels=rolls;
+    save();flushQueue();renderTable();return;
+  }
+  var now=new Date();
+  var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
+    time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
+    box:boxVal||"",part:r.part,code:r.code||"",spec:"",
+    manual:false,rolls:rolls,per:per,rem:rem,total:qty,labels:rolls,
+    who:currentUser||"",status:"待確認",ts:r.ts||now.toISOString(),sent:false};
+  if(local)list.splice(list.indexOf(local),1);
+  list.push(row);save();
+  cloudPost({action:"reject",ids:[r.id],by:currentUser||"素情"}).catch(function(){});
+  cloudRecords=cloudRecords.filter(function(c){return c.id!==r.id});
+  flushQueue();renderTable();
+}
+function deleteRow(r){
+  var local=list.filter(function(x){return x.id===r.id})[0];
+  if(local)list.splice(list.indexOf(local),1);
+  save();
+  if(r.sent||r.cloud){
+    cloudRecords=cloudRecords.filter(function(c){return c.id!==r.id});
+    cloudPost({action:"reject",ids:[r.id],by:currentUser||"素情"})
+      .then(function(){pollCloud(true)}).catch(function(){});
+  }
+  renderTable();focusDraftPart();
+}
+$("printAllBtn").addEventListener("click",function(){
+  commitDraft();renderTable();
+  var items=displayRows().filter(function(r){return r.rolls>0})
+    .map(function(r){return{part:r.part,code:r.code,labels:r.rolls}});
+  if(items.length)printLabels(items);else toast("0 張");
+});
+/* 掃碼槍：焦點在捲數/數量格或畫面其他地方掃到料號，直接新增一列。
+   字母一出現就是掃碼；數字開頭靠連打速度判定，已打進格子的數字會還原。 */
+var scanBuf="",scanActive=false,lastCharTime=0,digitChain=[];
+function resetScanBuf(){scanBuf="";scanActive=false;digitChain=[]}
+function submitScanBuf(){
+  var raw=scanBuf;resetScanBuf();
+  if(!raw||/^\\d+$/.test(raw))return;
+  var m=matchScanned(raw);
+  if(m){beep(1);buzz(50);addDraft(m)}
+  else{beep(3,220);buzz([120,60,120]);toast(raw+" ✕",true)}
+}
+document.addEventListener("keydown",function(e){
+  if(modalOpen())return;
+  var ae=document.activeElement;
+  if(ae&&ae.id==="draftPart")return; /* 料號格：槍直接打進去，Enter 處理 */
+  var now=Date.now();
+  if(scanActive&&now-lastCharTime>2500)resetScanBuf();
+  if(e.key&&e.key.length===1){
+    var isDigit=/[0-9]/.test(e.key);
+    var inCell=ae&&ae.tagName==="INPUT";
+    if(scanActive){e.preventDefault();scanBuf+=e.key;lastCharTime=now;return}
+    if(!isDigit){
+      if(!inCell&&e.key===" ")return;
+      e.preventDefault();
+      if(digitChain.length&&now-lastCharTime<70){
+        var f=digitChain[0];
+        if(f.el)f.el.value=f.valueBefore;
+        scanBuf=digitChain.map(function(d){return d.ch}).join("");
+        digitChain=[];
+      }else scanBuf="";
+      scanActive=true;scanBuf+=e.key;lastCharTime=now;return;
+    }
+    if(!inCell){e.preventDefault();scanActive=true;scanBuf+=e.key;lastCharTime=now;return}
+    if(digitChain.length&&now-lastCharTime<35&&digitChain[0].el===ae){
+      e.preventDefault();
+      var f2=digitChain[0];ae.value=f2.valueBefore;
+      scanBuf=digitChain.map(function(d){return d.ch}).join("")+e.key;
+      digitChain=[];scanActive=true;lastCharTime=now;return;
+    }
+    if(!digitChain.length||now-lastCharTime>=70||digitChain[0].el!==ae)
+      digitChain=[{ch:e.key,el:ae,valueBefore:ae.value}];
+    else digitChain.push({ch:e.key,el:ae});
+    lastCharTime=now;return;
+  }
+  if((e.key==="Enter"||e.key==="Tab")&&scanActive){
+    e.preventDefault();e.stopPropagation();submitScanBuf();return;
+  }
+  if(e.key==="Escape"&&scanActive){e.preventDefault();resetScanBuf()}
+},true);
+window.addEventListener("afterprint",function(){focusDraftPart()});
 
 /* ---------- 是誰在掃 ---------- */
 function renderWho(){
@@ -676,302 +745,14 @@ function renderWho(){
       try{localStorage.setItem(LS_USER,JSON.stringify(currentUser))}catch(e){}
       renderWho();$("whoModal").classList.remove("open");
       toast(currentUser);
-      if(scanMode==="gun"&&currentScreen==="Gun")focusGun();
+      focusDraftPart();
     });
   });
   $("whoCancelRow").style.display=currentUser?"":"none";
 }
 $("whoChip").addEventListener("click",function(){renderWho();$("whoModal").classList.add("open")});
-$("whoCancel").addEventListener("click",function(){$("whoModal").classList.remove("open");if(scanMode==="gun"&&currentScreen==="Gun")focusGun()});
+$("whoCancel").addEventListener("click",function(){$("whoModal").classList.remove("open");focusDraftPart()});
 
-$("copyBtn").addEventListener("click",function(){renderConfirm(true);show("Confirm");pollCloud(true)});
-
-/* ---------- 掃碼槍模式：一堆掃一次進畫面，繼續掃同料號捲數+1，或直接打捲數，混用 ---------- */
-var gunInput=$("gunInput");
-var gunCur=null,gunPending=null,gunCfSnapshot=null;
-var gunAutoPrint=load("wh-count-autoprint-v1",true)!==false;
-function renderAutoPrint(){
-  var b=$("gunAutoPrintBtn");
-  b.textContent="自動列印："+(gunAutoPrint?"開":"關")+"（F2）";
-  b.classList.toggle("off",!gunAutoPrint);
-  b.setAttribute("aria-pressed",gunAutoPrint?"true":"false");
-  $("gunCfOk").textContent=gunAutoPrint?"加入並列印（Enter）":"加入（Enter）";
-}
-function toggleAutoPrint(){
-  gunAutoPrint=!gunAutoPrint;
-  try{localStorage.setItem("wh-count-autoprint-v1",JSON.stringify(gunAutoPrint))}catch(e){}
-  renderAutoPrint();
-  toast(gunAutoPrint?"自動列印：開":"自動列印：關");
-  if(currentScreen==="Gun"&&!modalOpen())focusGun();
-}
-function modalOpen(){return !!document.querySelector(".modal.open")}
-function gunReadyUI(){
-  var ready=document.activeElement===gunInput;
-  $("gunPanel").classList.toggle("off",!ready);
-  $("gunState").textContent=ready?"掃標籤":"點畫面";
-}
-function renderGun(){gunReadyUI()}
-function focusGun(){
-  if(currentScreen!=="Gun"||modalOpen())return;
-  try{gunInput.focus({preventScroll:true})}catch(e){gunInput.focus()}
-  setTimeout(gunReadyUI,30);
-}
-function goGun(){
-  if(gunAutoPrint)loadQRCode();
-  show("Gun");
-  setTimeout(focusGun,60);
-}
-function setMode(m){
-  scanMode=m;
-  try{localStorage.setItem(LS_MODE,JSON.stringify(m))}catch(e){}
-  $("modePhoneBtn").classList.toggle("on",m==="phone");
-  $("modeGunBtn").classList.toggle("on",m==="gun");
-  if(m==="gun")goGun();else{renderAll();show("Home")}
-}
-$("modePhoneBtn").addEventListener("click",function(){setMode("phone")});
-$("modeGunBtn").addEventListener("click",function(){setMode("gun")});
-$("gunModePhoneBtn").addEventListener("click",function(){setMode("phone")});
-$("gunModeGunBtn").addEventListener("click",function(){focusGun()});
-function clearGunErr(){$("gunErr").classList.remove("show");$("gunErrRaw").textContent=""}
-
-/* 這堆畫面：捲數大框永遠可打（自己數的），掃描永遠有效（繼續掃同料號 +1） */
-function gunCfNums(){
-  function n(id){return Math.max(0,Math.floor(Number(String($(id).value).replace(/[,\s]/g,""))||0))}
-  return{rolls:n("gunCfRolls"),per:n("gunCfPer"),rem:n("gunCfRem")};
-}
-function gunCfHasLetters(){
-  return ["gunCfRolls","gunCfPer","gunCfRem"].some(function(id){return /[A-Za-z]/.test($(id).value)});
-}
-function updateGunCf(){
-  var n=gunCfNums(),total=n.per*n.rolls+n.rem,labels=n.rolls+(n.rem>0?1:0);
-  var eq=$("gunCfEq");
-  if(n.rolls>0&&n.per>0){
-    eq.className="";
-    eq.innerHTML=fmt(n.per)+" 顆 × "+fmt(n.rolls)+" 捲"+
-      (n.rem>0?" ＋ 零數 "+fmt(n.rem)+" 顆":"")+
-      ' ＝ <span class="tot">'+fmt(total)+" 顆</span> · "+fmt(labels)+" 張";
-  }else{
-    eq.className="incomplete";
-    eq.textContent="";
-  }
-  $("gunCfTitle").textContent="捲數";
-  $("gunCfOk").textContent=labels>0?(gunAutoPrint?"加入並印 "+fmt(labels)+" 張（Enter）":"加入 "+fmt(labels)+" 捲（Enter）"):
-    (gunAutoPrint?"加入並列印（Enter）":"加入（Enter）");
-  if(!gunCfHasLetters())
-    gunCfSnapshot={rolls:$("gunCfRolls").value,per:$("gunCfPer").value,rem:$("gunCfRem").value};
-  return{total:total,labels:labels};
-}
-function openGunPile(m){
-  gunCur={part:m.part,spec:m.spec||"",code:m.code||"",manual:!!m.manual};
-  var remembered=perMem[m.part]>0?Number(perMem[m.part]):0;
-  $("gunCfPart").textContent=gunCur.part;
-  var codeEl=$("gunCfCode");
-  codeEl.textContent=gunCur.code||"—";
-  codeEl.classList.toggle("none",!gunCur.code);
-  $("gunCfRolls").value="1";
-  $("gunCfPer").value=remembered?remembered:"";
-  $("gunCfPerHint").textContent="";
-  $("gunCfRem").value="0";
-  $("gunCfErr").textContent="";
-  gunCfSnapshot=null;resetScanBuf();
-  updateGunCf();
-  $("gunConfirmModal").classList.add("open");
-  setTimeout(function(){var el=$("gunCfRolls");el.focus();el.select()},60);
-}
-function closeGunPile(){$("gunConfirmModal").classList.remove("open")}
-function cancelGunPile(){
-  gunCur=null;closeGunPile();resetScanBuf();
-  if(gunPending){var m=gunPending;gunPending=null;openGunPile(m);return}
-  renderGun();focusGun();
-  toast("取消");
-}
-/* Enter 直接加入回待命（眼睛確認就在同一畫面大字看，不多一層） */
-function joinGunPile(){
-  if(!gunCur)return false;
-  if(gunCfHasLetters()){
-    if(gunCfSnapshot){
-      $("gunCfRolls").value=gunCfSnapshot.rolls;
-      $("gunCfPer").value=gunCfSnapshot.per;
-      $("gunCfRem").value=gunCfSnapshot.rem;
-    }
-    updateGunCf();beep(3,220);buzz([120,60,120]);
-    $("gunCfErr").textContent="✕";
-    var el0=$("gunCfRolls");el0.focus();el0.select();
-    return false;
-  }
-  var n=gunCfNums(),c=updateGunCf();
-  if(n.rolls<=0&&n.rem<=0){
-    $("gunCfErr").textContent="捲數？";
-    $("gunCfRolls").focus();$("gunCfRolls").select();return false;
-  }
-  if(n.rolls>0&&n.per<=0){
-    $("gunCfErr").textContent="每捲數量？";
-    $("gunCfPer").focus();$("gunCfPer").select();return false;
-  }
-  var now=new Date();
-  var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
-    time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
-    box:boxVal||"",part:gunCur.part,code:gunCur.code||"",spec:gunCur.spec||"",
-    manual:!!gunCur.manual,rolls:n.rolls,per:n.per,rem:n.rem,
-    total:c.total,labels:c.labels,
-    who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
-  list.push(row);
-  if(row.per>0)perMem[row.part]=row.per;
-  save();flushQueue();renderAll();
-  $("gunLast").textContent="✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · "+fmt(row.total)+" 顆";
-  toast("✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · "+fmt(row.total)+" 顆",true);
-  gunCur=null;closeGunPile();resetScanBuf();
-  if(gunPending){var m=gunPending;gunPending=null;openGunPile(m)}
-  else{renderGun();focusGun()}
-  if(gunAutoPrint)printLabels([row]);
-  return true;
-}
-/* 掃描判定：快速連打+Enter 是掃碼槍，慢速打數字是手打捲數。
-   字母/符號手打欄位用不到，一出現就是掃碼；數字開頭的料號靠連打速度判定，
-   已打進欄位的數字會還原，不被掃碼吃掉。純數字快速連打視為手打捲數。 */
-var scanBuf="",scanActive=false,lastCharTime=0,digitChain=[];
-function resetScanBuf(){scanBuf="";scanActive=false;digitChain=[]}
-function rollbackDigitChain(){
-  if(digitChain.length){
-    var first=digitChain[0];
-    $(first.field).value=first.valueBefore;
-    scanBuf=digitChain.map(function(d){return d.ch}).join("");
-  }
-  digitChain=[];
-}
-function submitScanBuf(){
-  var raw=scanBuf;resetScanBuf();
-  if(!raw)return;
-  if(/^\d+$/.test(raw)){
-    $("gunCfRolls").value=String(Math.max(0,Math.floor(Number(raw)||0)));
-    $("gunCfErr").textContent="";updateGunCf();
-    var el=$("gunCfRolls");el.focus();el.select();
-    return;
-  }
-  var m=matchScanned(raw);
-  if(!m){
-    beep(3,220);buzz([120,60,120]);
-    $("gunCfErr").textContent=raw+" ✕";
-    return;
-  }
-  beep(1);buzz(50);
-  if(!gunCur){openGunPile(m);return}
-  if(m.part===gunCur.part){
-    $("gunCfRolls").value=String(gunCfNums().rolls+1);
-    $("gunCfErr").textContent="";updateGunCf();
-    var el2=$("gunCfRolls");el2.focus();el2.select();
-    return;
-  }
-  /* 掃到別的料號：這堆直接加入，自動開始下一堆 */
-  gunPending=m;beep(2);buzz([80,50,80]);
-  joinGunPile();
-}
-function gunModalKeydown(e){
-  var now=Date.now();
-  if(scanActive&&now-lastCharTime>2500)resetScanBuf();
-  if(e.key&&e.key.length===1){
-    var isDigit=/[0-9]/.test(e.key);
-    if(scanActive){
-      e.preventDefault();scanBuf+=e.key;lastCharTime=now;return;
-    }
-    if(!isDigit){
-      e.preventDefault();
-      if(digitChain.length&&now-lastCharTime<70)rollbackDigitChain();
-      else scanBuf="";
-      scanActive=true;scanBuf+=e.key;lastCharTime=now;return;
-    }
-    /* 數字：慢速是手打，快速連打是掃碼開頭 */
-    var fieldId=document.activeElement&&document.activeElement.id;
-    if(digitChain.length&&now-lastCharTime<40&&digitChain[0].field===fieldId){
-      e.preventDefault();
-      rollbackDigitChain();
-      scanActive=true;scanBuf+=e.key;lastCharTime=now;return;
-    }
-    if(!digitChain.length||now-lastCharTime>=70||digitChain[0].field!==fieldId)
-      digitChain=[{ch:e.key,field:fieldId,valueBefore:document.activeElement?document.activeElement.value:""}];
-    else digitChain.push({ch:e.key,field:fieldId});
-    lastCharTime=now;return;
-  }
-  if(e.key==="Enter"||e.key==="Tab"){
-    if(scanActive){e.preventDefault();submitScanBuf();return}
-    if(e.key==="Enter"){
-      e.preventDefault();
-      joinGunPile();
-    }
-    return;
-  }
-  if(e.key==="Escape"){
-    e.preventDefault();
-    if(scanActive){resetScanBuf();return}
-    cancelGunPile();
-    return;
-  }
-  if(e.key==="Backspace"&&scanActive){
-    e.preventDefault();
-    scanBuf=scanBuf.slice(0,-1);
-    if(!scanBuf)resetScanBuf();
-  }
-}
-function onGunScan(m){
-  clearGunErr();beep(1);buzz(50);
-  openGunPile(m);
-}
-function submitGun(){
-  var raw=gunInput.value.trim();
-  gunInput.value="";
-  if(!raw)return;
-  userInteracted=true;unlockAudio();
-  var m=matchScanned(raw);
-  if(m){onGunScan(m);return}
-  beep(3,220);buzz([120,60,120]);
-  $("gunErrRaw").textContent=raw;
-  $("gunErr").classList.add("show");
-  focusGun();
-}
-$("gunListBtn").addEventListener("click",function(){renderAll();show("List")});
-$("gunCfOk").addEventListener("click",joinGunPile);
-$("gunCfBack").addEventListener("click",cancelGunPile);
-["gunCfRolls","gunCfPer","gunCfRem"].forEach(function(id){
-  $(id).addEventListener("input",function(){$("gunCfErr").textContent="";updateGunCf()});
-});
-$("gunConfirmModal").addEventListener("keydown",gunModalKeydown,true);
-$("gunAutoPrintBtn").addEventListener("click",toggleAutoPrint);
-renderAutoPrint();
-document.addEventListener("keydown",function(e){
-  if(e.key==="F2"&&currentScreen==="Gun"&&!modalOpen()){e.preventDefault();toggleAutoPrint()}
-});
-window.addEventListener("afterprint",function(){
-  if($("gunConfirmModal").classList.contains("open")){
-    var el=$("gunCfRolls");el.focus();el.select();
-  }else if(currentScreen==="Gun")focusGun();
-});
-gunInput.addEventListener("keydown",function(e){
-  userInteracted=true;
-  if(e.key==="Enter"||e.key==="Tab"){
-    e.preventDefault();
-    if(gunInput.value.trim())submitGun();
-    else if(e.key==="Enter")clearGunErr();
-  }
-  else if(e.key==="Escape"){
-    e.preventDefault();
-    gunInput.value="";clearGunErr();
-  }
-});
-renderGun();
-gunInput.addEventListener("focus",gunReadyUI);
-gunInput.addEventListener("blur",function(){
-  gunReadyUI();
-  setTimeout(function(){if(currentScreen==="Gun"&&!modalOpen())focusGun()},80);
-});
-document.addEventListener("click",function(e){
-  if(currentScreen!=="Gun"||modalOpen())return;
-  if(e.target.closest&&e.target.closest("button"))return;
-  focusGun();
-});
-setInterval(function(){
-  if(currentScreen!=="Gun"||modalOpen()||document.hidden)return;
-  if(document.activeElement!==gunInput)focusGun();else gunReadyUI();
-},900);
 
 /* ---------- 雲端共用紀錄池（Google 試算表） ---------- */
 var CLOUD_URL="https://script.google.com/macros/s/AKfycbxLuYEV0M3Bgs7-yENblGl_V9s-BpF-foK7vGO-fsIZfiIZE1ulAIOMzdoHDAIawg1VUQ/exec";
@@ -1009,10 +790,7 @@ function cloudPost(payload){
 function cloudPending(){return cloudRecords.filter(function(r){return r.sheet!=="正式資料庫"})}
 function cloudConfirmed(){return cloudRecords.filter(function(r){return r.sheet==="正式資料庫"})}
 function unsentRows(){return list.filter(function(r){return !r.sent})}
-function renderCloudLine(){
-  var b=$("confirmBadge"),p=cloudPending().length;
-  b.textContent=p?fmt(p):"";b.style.display=p?"":"none";
-}
+function renderCloudLine(){}
 function fmtCloudTime(ts){
   var d=new Date(ts);
   if(isNaN(d.getTime()))return String(ts||"").slice(0,16);
@@ -1046,16 +824,14 @@ function pollCloud(force){
     if(fresh.length){
       var until=Date.now()+15000;
       fresh.forEach(function(id){freshUntil[id]=until});
-      if($("screenConfirm").classList.contains("active")){beep(2);buzz()}
-      setTimeout(function(){if($("screenConfirm").classList.contains("active"))renderConfirm()},15500);
+      beep(2);buzz();
     }
     syncLocalWithCloud();
     renderCloudLine();
-    if($("screenConfirm").classList.contains("active"))renderConfirm();
-    if($("screenList").classList.contains("active"))renderAll();
+    var ae=document.activeElement;
+    if(!(ae&&ae.tagName==="INPUT"&&$("rows").contains(ae)))renderTable();
   }).catch(function(){
     cloudOk=false;renderCloudLine();
-    if($("screenConfirm").classList.contains("active"))renderConfirmStatus();
   }).then(function(){cloudBusy=false;cloudTried=true});
 }
 function syncLocalWithCloud(){
@@ -1153,7 +929,7 @@ function togglePrintRotate(){
   try{localStorage.setItem(LS_ROTATE,JSON.stringify(printRotate))}catch(e){}
   renderPrintRotate();
   toast(printRotate?"旋轉 90°：開":"旋轉 90°：關",true);
-  if(currentScreen==="Gun"&&!modalOpen())focusGun();
+  focusDraftPart();
 }
 ["gunRotateBtn","printRotateBtn"].forEach(function(id){
   var b=$(id);if(b)b.addEventListener("click",togglePrintRotate);
@@ -1161,11 +937,7 @@ function togglePrintRotate(){
 renderPrintRotate();
 /* 列印視窗裡切換旋轉/印完，同步回主頁面並把焦點還給掃碼槍 */
 window.__syncPrintRotate=function(v){printRotate=!!v;renderPrintRotate()};
-window.__refocusAfterPrint=function(){
-  if($("gunConfirmModal").classList.contains("open")){
-    var el=$("gunCfRolls");el.focus();el.select();
-  }else if(currentScreen==="Gun")focusGun();
-};
+window.__refocusAfterPrint=function(){focusDraftPart()};
 /* QR 先在主頁面產生好、轉 dataURL 內嵌進列印文件，不靠列印視窗載入任何東西 */
 var qrCache={};
 function qrDataUrl(part){
@@ -1295,136 +1067,10 @@ function printLabels(items,preWin){
   });
 }
 
-/* ---------- 素情確認畫面 ---------- */
-function mergedConfirmed(){
-  var map={},order=[];
-  cloudConfirmed().forEach(function(r){
-    if(!map[r.part]){map[r.part]={part:r.part,code:r.code,labels:0,total:0,rows:0};order.push(r.part)}
-    var s=map[r.part];s.labels+=r.labels;s.total+=r.total;s.rows++;
-    if(!s.code&&r.code)s.code=r.code;
-  });
-  return order.map(function(p){return map[p]});
-}
-function renderConfirmStatus(){}
-var lastConfirmSig="";
-var cfEdits={},cfFixIds={}; /* 素情改過的捲數先記著，雲端每5秒重畫不吃掉 */
-function renderConfirm(force){
-  var sig=cloudRecords.map(function(r){return [r.sheet,r.id,r.part,r.code,r.reels,r.per,r.partial,r.labels,r.total].join("|")}).join(",");
-  if(!force&&sig===lastConfirmSig)return;
-  var ae=document.activeElement;
-  if(!force&&ae&&ae.tagName==="INPUT"&&$("confirmRows").contains(ae))return;
-  lastConfirmSig=sig;
-  var pend=cloudPending().slice().sort(function(a,b){return String(a.ts)<String(b.ts)?-1:1});
-  var conf=cloudConfirmed().slice().reverse();
-  var rows=pend.map(function(r){
-    var ed=cfEdits[r.id]||{rolls:r.reels,per:r.per,rem:r.partial};
-    var labels=ed.rolls+(ed.rem>0?1:0),total=ed.rolls*ed.per+ed.rem;
-    return '<tr class="cfrow'+(freshUntil[r.id]>Date.now()?" fresh":"")+'" data-card="'+esc(r.id)+'" data-per="'+ed.per+'" data-rem="'+ed.rem+'">'+
-      '<td class="part mono">'+esc(r.part)+'</td>'+
-      '<td class="rolls"><input class="cfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="捲數" value="'+(ed.rolls||"")+'"></td>'+
-      '<td class="code mono">'+esc(r.code||"—")+'</td>'+
-      '<td class="num cfQty">'+fmt(total)+'</td>'+
-      '<td class="status"><span class="st pend">待確認</span>'+
-      '<button type="button" class="cfPrintBtn" data-id="'+esc(r.id)+'">確認並列印（'+fmt(labels)+' 張）</button>'+
-      '<button type="button" class="rejectBtn" data-id="'+esc(r.id)+'">退回</button></td></tr>';
-  }).concat(conf.map(function(r){
-    return '<tr>'+
-      '<td class="part mono">'+esc(r.part)+'</td>'+
-      '<td class="num">'+fmt(r.reels)+'</td>'+
-      '<td class="code mono">'+esc(r.code||"—")+'</td>'+
-      '<td class="num">'+fmt(r.total)+'</td>'+
-      '<td class="status"><span class="st done">已確認</span>'+
-      '<button type="button" class="reprintBtn" data-id="'+esc(r.id)+'">補印</button></td></tr>';
-  }));
-  var box=$("confirmRows");
-  box.innerHTML=rows.length?rows.join(""):'<tr><td class="emptyCell" colspan="5">0</td></tr>';
-  Array.prototype.forEach.call(box.querySelectorAll(".cfrow"),function(row){
-    var inp=row.querySelector(".cfRolls");
-    inp.addEventListener("input",function(){updateCfCard(row)});
-    inp.addEventListener("focus",function(){inp.select()});
-    updateCfCard(row);
-  });
-  Array.prototype.forEach.call(box.querySelectorAll(".cfPrintBtn"),function(b){
-    b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,true,openPrintWindow(),b.closest(".cfrow"))});
-  });
-  Array.prototype.forEach.call(box.querySelectorAll(".rejectBtn"),function(b){
-    b.addEventListener("click",function(){cloudAction("reject",b.dataset.id,b,false,null,b.closest(".cfrow"))});
-  });
-  Array.prototype.forEach.call(box.querySelectorAll(".reprintBtn"),function(b){
-    b.addEventListener("click",function(){
-      var r=cloudConfirmed().filter(function(x){return x.id===b.dataset.id})[0];
-      if(r)printLabels([r]);
-    });
-  });
-}
-function updateCfCard(card){
-  if(!card)return null;
-  var el=card.querySelector(".cfRolls");
-  var rolls=Math.max(0,Math.floor(Number(String(el?el.value:"").replace(/[,\s]/g,""))||0));
-  var per=Number(card.dataset.per)||0,rem=Number(card.dataset.rem)||0;
-  var labels=rolls+(rem>0?1:0),total=rolls*per+rem;
-  cfEdits[card.dataset.card]={rolls:rolls,per:per,rem:rem};
-  var q=card.querySelector(".cfQty");if(q)q.textContent=fmt(total);
-  var pb=card.querySelector(".cfPrintBtn");
-  var err=(rolls<=0&&rem<=0)?"捲數？":(rolls>0&&per<=0)?"每捲數量？":"";
-  if(pb){pb.textContent="確認並列印（"+fmt(labels)+" 張）";pb.disabled=!!err}
-  return{rolls:rolls,per:per,rem:rem,labels:labels,total:total,err:err};
-}
-function cloudAction(action,id,btn,printAfter,printWin,card){
-  var rec=cloudPending().filter(function(r){return r.id===id})[0];
-  var edited=null;
-  if(action==="confirm"&&rec&&card){
-    var c=updateCfCard(card);
-    if(c.err){var f=card.querySelector(".cfRolls");if(f){f.focus();f.select()}
-      if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}return}
-    edited={id:rec.id,ts:rec.ts,person:rec.person,part:rec.part,code:rec.code,
-      reels:c.rolls,per:c.per,partial:c.rem,labels:c.labels,total:c.total,box:rec.box||""};
-  }
-  var changed=!!edited&&(edited.reels!==rec.reels||edited.per!==rec.per||edited.partial!==rec.partial);
-  if(card)Array.prototype.forEach.call(card.querySelectorAll("button,input"),function(el){el.disabled=true});
-  btn.disabled=true;
-  btn.textContent=action==="confirm"?"確認中…":"退回中…";
-  var by=currentUser||"素情",oldLeft=false;
-  var job;
-  if(changed){
-    /* 雲端沒有改數字的接口：改好的先新增一筆並確認進正式資料庫，再退回舊筆。
-       重按時沿用同一新 id 並先看雲端狀態，不會重複新增。 */
-    if(!cfFixIds[id])cfFixIds[id]=Date.now()+"-fix-"+Math.random().toString(36).slice(2,7);
-    edited.id=cfFixIds[id];
-    var exist=cloudRecords.filter(function(r){return r.id===edited.id})[0];
-    job=Promise.resolve();
-    if(!exist)job=job.then(function(){return cloudPost({action:"add",record:{
-      id:edited.id,ts:edited.ts||new Date().toISOString(),person:edited.person||"",
-      part:edited.part,code:edited.code||"",reels:edited.reels,per:edited.per,
-      partial:edited.partial,labels:edited.labels,total:edited.total,box:edited.box||""}})});
-    if(!(exist&&exist.sheet==="正式資料庫"))
-      job=job.then(function(){return cloudPost({action:"confirm",ids:[edited.id],by:by})});
-    job=job.then(function(){
-      return cloudPost({action:"reject",ids:[id],by:by}).catch(function(){oldLeft=true});
-    });
-  }else{
-    job=cloudPost({action:action,ids:[id],by:by});
-  }
-  job.then(function(){
-    delete cfEdits[id];delete cfFixIds[id];
-    toast(action==="confirm"?"✓":"退回",!!oldLeft);
-    return pollCloud(true);
-  }).then(function(){
-    var toPrint=changed?edited:rec;
-    if(action==="confirm"&&printAfter&&toPrint)printLabels([toPrint],printWin);
-    else if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}
-  }).catch(function(){
-    if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}
-    toast("✕");
-    pollCloud(true).then(function(){renderConfirm(true)});
-  });
-}
-$("openConfirmBtn").addEventListener("click",function(){loadQRCode();renderConfirm(true);show("Confirm");pollCloud(true)});
-$("confirmBack").addEventListener("click",goHome);
-
 /* ---------- 下載 / 複製已確認（依料號彙總：料號,捲數,編號,數量） ---------- */
 function confirmedExportRows(){
-  return mergedConfirmed().map(function(r){return[r.part,r.labels,r.code||"",r.total]});
+  commitDraft();renderTable();
+  return displayRows().map(function(r){return[r.part,r.rolls,r.code||"",r.total]});
 }
 function downloadExcel(){
   var rows=confirmedExportRows();
@@ -1434,7 +1080,7 @@ function downloadExcel(){
   var a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   var d=new Date();
-  a.download="盤點已確認_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+".csv";
+  a.download="盤點_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+".csv";
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
   toast("✓ "+fmt(rows.length));
@@ -1442,7 +1088,7 @@ function downloadExcel(){
 function copyExcel(){
   var rows=confirmedExportRows();
   if(!rows.length){toast("0");return}
-  var tsv=rows.map(function(r){return r.join("\t")}).join("\n");
+  var tsv="料號\t捲數\t編號\t數量\n"+rows.map(function(r){return r.join("\t")}).join("\n");
   function done(){toast("✓",true)}
   function fallback(){
     var ta=document.createElement("textarea");ta.value=tsv;ta.style.position="fixed";ta.style.opacity="0";
@@ -1454,8 +1100,8 @@ function copyExcel(){
     navigator.clipboard.writeText(tsv).then(done,fallback);
   }else fallback();
 }
-["dlExcelBtn","dlExcelBtn2"].forEach(function(id){$(id).addEventListener("click",downloadExcel)});
-["copyExcelBtn","copyExcelBtn2"].forEach(function(id){$(id).addEventListener("click",copyExcel)});
+$("dlExcelBtn").addEventListener("click",downloadExcel);
+$("copyExcelBtn").addEventListener("click",copyExcel);
 
 /* ---------- 拍標籤 / 即時掃（ZXing TRY_HARDER + BarcodeDetector，多 CDN 載入） ---------- */
 var ZXING_CDNS=[
@@ -1519,7 +1165,7 @@ function onScanned(raw,format){
     text+" ✕":
     text+" ✕";
   f.className="show";
-  searchEl.value=text;renderResults();searchEl.focus();searchEl.select();
+  searchEl.value=text;renderResults();positionResults();searchEl.focus();searchEl.select();
 }
 
 /* ---------- 解碼工具：canvas → 灰階 → ZXing（TRY_HARDER） ---------- */
@@ -2008,10 +1654,8 @@ $("scanBtn").addEventListener("click",function(){
 });
 $("photoBtn").addEventListener("click",function(){stopScan();openPhotoPicker()});
 
-renderAll();renderWho();renderCloudLine();
-$("modePhoneBtn").classList.toggle("on",scanMode==="phone");
-$("modeGunBtn").classList.toggle("on",scanMode==="gun");
-if(scanMode==="gun")goGun();
+renderTable();renderWho();renderCloudLine();
+if(window.matchMedia&&matchMedia("(pointer:fine)").matches)focusDraftPart();
 if(!currentUser)$("whoModal").classList.add("open");
 loadZXing();loadJsQR();
 pollCloud(true).then(function(){return flushQueue()});
