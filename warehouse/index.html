@@ -95,7 +95,16 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 
 /* ---------- 盤完了畫面 ---------- */
 #screenList h1,#screenConfirm h1{font-size:40px;margin:6px 0 8px}
-#listSummary{font-size:22px;font-weight:800;line-height:1.6}
+.listBtns{display:flex;gap:12px}
+#listBack{flex:1;min-height:78px;margin:0;border:2px solid var(--acc);border-radius:20px;background:var(--panel);color:var(--acc);font-size:26px;font-weight:900;padding:6px}
+#listBar #copyBtn{flex:1.4;width:auto}
+.excelBtns{display:flex;gap:12px;margin-top:12px}
+.excelBtns button{flex:1;min-height:60px;font-size:20px;font-weight:900}
+#screenList{padding-bottom:215px}
+#screenConfirm{padding-bottom:245px}
+#screenList .item .sub{margin-top:6px}
+.pending.done{background:var(--sel);color:var(--acc)}
+.pending.back{background:var(--warnbg);color:var(--warn)}
 .sec{font-size:24px;font-weight:900;margin:34px 0 4px}
 .secsub{color:var(--mut);font-size:16px;font-weight:700;margin-bottom:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -108,11 +117,8 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .item .sub{color:var(--mut);font-size:15px;font-weight:700;margin-top:2px}
 .item .nums{text-align:right;font-weight:900;font-size:20px;white-space:nowrap}
 .item .nums .sub{font-size:15px}
-.del{min-height:56px;padding:6px 14px;color:var(--warn);font-weight:900;border-color:var(--warn)}
+.del{min-height:48px;padding:4px 12px;font-size:16px;color:var(--warn);font-weight:900;border-color:var(--warn)}
 .empty{color:var(--mut);font-size:21px;font-weight:800;text-align:center;padding:36px 10px;line-height:1.7}
-.smallrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
-.smallrow button{min-height:56px;padding:8px 18px;font-size:18px;font-weight:800}
-#clearBtn{color:var(--warn);border-color:var(--warn)}
 .copyHint{text-align:center;color:var(--mut);font-weight:700;font-size:16px;margin-top:10px}
 
 /* ---------- 彈窗 / 提示 ---------- */
@@ -139,8 +145,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .seg{display:flex;gap:8px;margin:0 0 12px}
 .seg button{flex:1;min-height:56px;font-size:20px;font-weight:900;border-radius:14px}
 .seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.grouphead{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:16px 16px 6px;font-size:23px;font-weight:900}
-.grouphead .sub{color:var(--mut);font-size:15px;font-weight:800;white-space:nowrap}
 .pending{display:inline-block;background:var(--amberbg);color:var(--amber);border-radius:7px;padding:0 8px;font-size:14px;font-weight:900}
 /* ---------- 雲端共用 / 素情確認 ---------- */
 .cloudline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px 0;font-size:15px;font-weight:800;color:var(--mut)}
@@ -220,7 +224,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #gunListBtn{width:min(94vw,820px);margin-top:12px;min-height:64px;font-size:24px;font-weight:900}
 #gunAutoPrintBtn{width:min(94vw,820px);margin-top:16px;min-height:64px;font-size:24px;font-weight:900;background:var(--sel);color:var(--acc);border:2px solid var(--acc)}
 #gunAutoPrintBtn.off{background:var(--panel);color:var(--mut);border-color:var(--line)}
-/* ---------- 雲端直接印標籤 60x25mm（JayRay BP330-530） ---------- */
+/* ---------- 雲端直接印標籤 60x25mm（印表機選 GODEX，JayRay BP330-530） ---------- */
 .printHint{margin-top:14px;background:var(--amberbg);color:var(--amber);border-radius:16px;padding:14px 16px;font-weight:800;line-height:1.65;font-size:17px}
 .labelPreview{margin-top:14px;width:min(420px,100%);aspect-ratio:60/25;background:#fff;color:#000;border:2px solid var(--line);border-radius:10px;
  display:flex;align-items:center;gap:12px;padding:10px 14px;overflow:hidden}
@@ -367,33 +371,20 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <button id="addBtn" class="notready" type="button">加入，下一堆</button>
 </div></div>
 
-<!-- 盤完了 -->
+<!-- 今天盤的 -->
 <section class="screen" id="screenList">
-  <button class="backbtn" id="listBack" type="button">‹ 繼續盤</button>
-  <h1>盤完了</h1>
-  <div id="listSummary"></div>
-
-  <div class="sec">彙總</div>
-  <div class="secsub">這是這台加入的。素情確認後，在「素情確認」直接印標籤。</div>
-  <div class="card" id="mergedList"></div>
-
-  <div class="sec">每一堆</div>
-  <div class="secsub">加錯了在這裡刪掉。狀態跟雲端同步：待確認 → 素情確認後變已確認。</div>
-  <div class="seg">
-    <button id="segPerson" class="on" type="button">依人看</button>
-    <button id="segPart" type="button">依料號看</button>
-  </div>
+  <h1>今天盤的</h1>
   <div class="card" id="detailList"></div>
-
-  <div class="smallrow">
-    <button id="undoBtn" type="button">復原上一步</button>
-    <button id="csvBtn" type="button">下載備份檔</button>
-    <button id="clearBtn" type="button">全部清掉</button>
-  </div>
 </section>
 <div class="bottombar" id="listBar" style="display:none"><div class="inner">
-  <button id="copyBtn" type="button">去素情確認印標籤 ›</button>
-  <div class="copyHint">雲端直接印，不用 Excel、不用 GoLabel</div>
+  <div class="listBtns">
+    <button id="listBack" type="button">‹ 繼續盤</button>
+    <button id="copyBtn" type="button">素情確認 ›</button>
+  </div>
+  <div class="excelBtns">
+    <button id="dlExcelBtn" type="button">下載 Excel（已確認）</button>
+    <button id="copyExcelBtn" type="button">複製貼到 Excel</button>
+  </div>
 </div></div>
 
 <!-- 素情確認（雲端即時） -->
@@ -402,7 +393,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <h1>素情確認</h1>
   <div id="confirmStatus">雲端連線中…</div>
 
-  <div class="printHint">列印不用 Excel、不用 GoLabel。第一次印，列印視窗選標籤機 <b>JayRay BP330-530</b>，紙張 <b>60×25mm</b>、邊界 <b>無</b>、縮放 <b>100%</b>；之後瀏覽器會記住。列印視窗沒跳出來就按 <b>Ctrl+P</b>。</div>
+  <div class="printHint">第一次印，列印視窗選印表機 <b>GODEX</b>（就是那台 JayRay 標籤機，驅動顯示 GODEX），紙張 <b>60×25mm</b>、邊界 <b>無</b>、縮放 <b>100%</b>；之後瀏覽器會記住。列印視窗沒跳出來就按 <b>Ctrl+P</b>。</div>
 
   <div class="sec">待確認</div>
   <div class="secsub">小幫手掃的會自己跳進來，新的會亮起來。眼睛核對下面標籤預覽，沒錯按「確認並列印」，進正式資料庫並直接印，一捲一張。</div>
@@ -417,16 +408,12 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 </section>
 <div class="bottombar" id="confirmBar" style="display:none"><div class="inner">
   <button id="printAllBtn" type="button">印全部已確認標籤</button>
-  <div class="copyHint">選 JayRay BP330-530 · 紙張 60×25mm · 邊界無 · 縮放 100%</div>
-</div></div>
-
-<div class="modal" id="clearModal" role="dialog" aria-modal="true">
-  <div class="box">
-    <h3>全部清掉？</h3>
-    <div id="clearInfo" style="line-height:1.7;font-weight:700"></div>
-    <div class="row"><button id="clearNo" type="button">不要</button><button id="clearYes" class="btn-danger" type="button">清掉</button></div>
+  <div class="copyHint">印表機選 GODEX · 紙張 60×25mm · 邊界無 · 縮放 100%</div>
+  <div class="excelBtns">
+    <button id="dlExcelBtn2" type="button">下載 Excel（已確認）</button>
+    <button id="copyExcelBtn2" type="button">複製貼到 Excel</button>
   </div>
-</div>
+</div></div>
 
 <div class="modal" id="scanModal" role="dialog" aria-modal="true">
   <div class="box">
@@ -472,7 +459,7 @@ var list=load(LS_LIST,[]),perMem=load(LS_PER,{}),boxVal=load(LS_BOX,"");
 var LS_USER="wh-count-user-v1",PEOPLE=["Yang","素情","小幫手"];
 var currentUser=load(LS_USER,"");
 if(!Array.isArray(list))list=[];
-var picked=null,results=[],selIdx=0,undoStack=[];
+var picked=null,results=[],selIdx=0;
 var LS_MODE="wh-count-mode-v1";
 var scanMode=load(LS_MODE,"phone")==="gun"?"gun":"phone";
 
@@ -664,7 +651,7 @@ function addRow(){
     box:boxVal||"",part:picked.part,code:picked.code||"",spec:picked.spec||"",
     manual:!!picked.manual,rolls:n.rolls,per:n.per,rem:n.rem,total:c.total,labels:c.labels,
     who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
-  list.push(row);undoStack.push({type:"add",id:row.id});
+  list.push(row);
   if(n.per>0)perMem[picked.part]=n.per;
   save();buzz();flushQueue();
   buzz([50,40,90]);toast("✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲",true);
@@ -674,86 +661,36 @@ function addRow(){
 addBtn.addEventListener("click",addRow);
 
 /* ---------- 清單 / 盤完了 ---------- */
-function summary(){
-  var map={},order=[];
-  list.forEach(function(r){
-    if(!map[r.part]){map[r.part]={part:r.part,code:r.code,spec:r.spec,manual:r.manual,labels:0,total:0,rows:0};order.push(r.part)}
-    var s=map[r.part];s.labels+=r.labels;s.total+=r.total;s.rows++;
-    if(!s.code&&r.code)s.code=r.code;
-  });
-  return order.map(function(p){return map[p]});
+function rowHtml(r){
+  var st=r.status||"待確認";
+  var cls=st==="已確認"?"pending done":(st==="退回"?"pending back":"pending");
+  return '<div class="item"><div class="main">'+
+    (r.code?'<span class="code mono">'+esc(r.code)+'</span>':'<span class="code none">沒有編號</span>')+
+    ' <span class="part mono">'+esc(r.part)+'</span>'+
+    '<div class="sub"><span class="'+cls+'">'+esc(st)+'</span></div></div>'+
+    '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">共 '+fmt(r.total)+' 顆</div></div>'+
+    '<button type="button" class="del" data-id="'+esc(r.id)+'">刪掉</button></div>';
 }
 function renderAll(){
-  var sum=summary(),rolls=list.reduce(function(a,r){return a+r.labels},0);
+  var rolls=list.reduce(function(a,r){return a+r.labels},0);
   $("bottomText").textContent=list.length?
     "已加入 "+fmt(list.length)+" 堆 · "+fmt(rolls)+" 捲":"還沒加入任何一堆";
   renderCloudLine();
-  var pending=list.filter(function(r){return (r.status||"待確認")==="待確認"}).length;
-  $("listSummary").textContent=list.length?
-    "共 "+fmt(list.length)+" 堆、"+fmt(sum.length)+" 種料、"+fmt(rolls)+" 捲（貼 "+fmt(rolls)+" 張標籤）"+(pending?"，"+fmt(pending)+" 堆待確認":""):
-    "還沒加入任何一堆。回去掃標籤，一堆一堆加。";
   if(!list.length){
-    $("mergedList").innerHTML='<div class="empty">還沒有東西</div>';
     $("detailList").innerHTML='<div class="empty">還沒有東西</div>';
     return;
   }
-  $("mergedList").innerHTML=sum.map(function(s){
-    return '<div class="item"><div class="main">'+
-      (s.code?'<span class="code mono">'+esc(s.code)+'</span>':'<span class="code none">沒有編號</span>')+
-      ' <span class="part mono">'+esc(s.part)+'</span>'+(s.manual?' <span class="tag">自己打的</span>':"")+
-      '</div><div class="nums">'+fmt(s.labels)+' 捲<div class="sub">共 '+fmt(s.total)+' 顆</div></div></div>';
-  }).join("");
-  $("detailList").innerHTML=renderDetail();
+  $("detailList").innerHTML=list.slice().reverse().map(rowHtml).join("");
   Array.prototype.forEach.call($("detailList").querySelectorAll(".del"),function(b){
     b.addEventListener("click",function(){
       var i=list.findIndex(function(r){return r.id===b.dataset.id});
       if(i<0)return;
       var wasSent=!!list[i].sent;
-      undoStack.push({type:"del",row:list[i],index:i});
       list.splice(i,1);save();renderAll();
-      toast(wasSent?"本機刪掉了，雲端那筆請素情在「素情確認」退回":"刪掉一堆了，按「復原上一步」可以救回");
+      toast(wasSent?"這台刪掉了，雲端那筆請素情在「素情確認」退回":"刪掉一堆了");
     });
   });
 }
-var groupMode="person";
-function rowHtml(r,showWho){
-  var breakdown=(r.rolls>0?fmt(r.rolls)+" 捲 × "+fmt(r.per):"")+(r.rem>0?(r.rolls>0?" ＋ ":"")+"零數 "+fmt(r.rem):"");
-  return '<div class="item"><div class="main">'+
-    (r.code?'<span class="code mono">'+esc(r.code)+'</span>':'<span class="code none">沒有編號</span>')+
-    ' <span class="part mono">'+esc(r.part)+'</span>'+(r.manual?' <span class="tag">自己打的</span>':"")+
-    '<div class="sub">'+(showWho?esc(r.who||"未標記")+" 掃的 · ":"")+esc(breakdown)+(r.box?" · "+esc(r.box):"")+" · "+esc(r.time)+
-    ' <span class="pending">'+esc(r.status||"待確認")+(r.sent?"":" · 待送雲端")+'</span></div></div>'+
-    '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">共 '+fmt(r.total)+' 顆</div></div>'+
-    '<button type="button" class="del" data-id="'+esc(r.id)+'">刪掉</button></div>';
-}
-function renderDetail(){
-  var groups=[],map={};
-  function keyOf(r){return groupMode==="person"?(r.who||"未標記"):r.part}
-  list.slice().reverse().forEach(function(r){
-    var k=keyOf(r);
-    if(!map[k]){map[k]={key:k,rows:[],labels:0,total:0,code:r.code||""};groups.push(map[k])}
-    map[k].rows.push(r);map[k].labels+=r.labels;map[k].total+=r.total;
-    if(!map[k].code&&r.code)map[k].code=r.code;
-  });
-  if(groupMode==="person"){
-    var order=PEOPLE.concat(["未標記"]);
-    groups.sort(function(a,b){return order.indexOf(a.key)-order.indexOf(b.key)});
-  }
-  return groups.map(function(g){
-    var title=groupMode==="person"?esc(g.key):
-      (g.code?'<span class="mono" style="color:var(--acc)">'+esc(g.code)+'</span> ':"")+'<span class="mono">'+esc(g.key)+'</span>';
-    return '<div class="grouphead"><span>'+title+'</span><span class="sub">'+fmt(g.rows.length)+' 堆 · '+fmt(g.labels)+' 捲 · 共 '+fmt(g.total)+' 顆</span></div>'+
-      g.rows.map(function(r){return rowHtml(r,groupMode!=="person")}).join("");
-  }).join("");
-}
-function setGroup(mode){
-  groupMode=mode;
-  $("segPerson").classList.toggle("on",mode==="person");
-  $("segPart").classList.toggle("on",mode==="part");
-  renderAll();
-}
-$("segPerson").addEventListener("click",function(){setGroup("person")});
-$("segPart").addEventListener("click",function(){setGroup("part")});
 
 /* ---------- 是誰在掃 ---------- */
 function renderWho(){
@@ -775,46 +712,7 @@ function renderWho(){
 $("whoChip").addEventListener("click",function(){renderWho();$("whoModal").classList.add("open")});
 $("whoCancel").addEventListener("click",function(){$("whoModal").classList.remove("open");if(scanMode==="gun"&&currentScreen==="Gun")focusGun()});
 
-$("undoBtn").addEventListener("click",function(){
-  var u=undoStack.pop();
-  if(!u){toast("沒有可以復原的");return}
-  if(u.type==="add"){list=list.filter(function(r){return r.id!==u.id});toast("復原了：剛加的那堆拿掉了")}
-  else{list.splice(Math.min(u.index,list.length),0,u.row);toast("復原了：刪掉的那堆回來了")}
-  save();renderAll();
-});
-
-/* ---------- 複製到 Excel / 備份 / 清掉 ---------- */
-function exportRows(){return summary().map(function(s){return[s.part,s.labels,s.code||"",s.total]})}
 $("copyBtn").addEventListener("click",function(){renderConfirm(true);show("Confirm");pollCloud(true)});
-function fallbackCopy(text,done){
-  var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
-  document.body.appendChild(ta);ta.select();
-  try{document.execCommand("copy");done()}catch(e){toast("複製不成功，改按「下載備份檔」")}
-  document.body.removeChild(ta);
-}
-$("csvBtn").addEventListener("click",function(){
-  var rows=exportRows();
-  if(!rows.length){toast("還沒加入任何一堆，沒東西可下載");return}
-  function q(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-  var csv="﻿料號,捲數,編號,數量\n"+rows.map(function(r){return r.map(q).join(",")}).join("\n");
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  var d=new Date();
-  a.download="盤點清單_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+"_"+("0"+d.getHours()).slice(-2)+("0"+d.getMinutes()).slice(-2)+".csv";
-  document.body.appendChild(a);a.click();document.body.removeChild(a);
-  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  toast("備份檔下載好了");
-});
-$("clearBtn").addEventListener("click",function(){
-  if(!list.length){toast("已經是空的了");return}
-  $("clearInfo").textContent="這台現在有 "+list.length+" 堆、"+fmt(list.reduce(function(a,r){return a+r.labels},0))+" 捲。清掉只清這台，雲端共用紀錄還在；還沒送到雲端的待送紀錄會一起不見。";
-  $("clearModal").classList.add("open");
-});
-$("clearNo").addEventListener("click",function(){$("clearModal").classList.remove("open")});
-$("clearYes").addEventListener("click",function(){
-  list=[];undoStack=[];save();renderAll();
-  $("clearModal").classList.remove("open");toast("全部清掉了");goHome();
-});
 
 /* ---------- 掃碼槍模式：一堆掃一次進畫面，繼續掃同料號捲數+1，或直接打捲數，混用 ---------- */
 var gunInput=$("gunInput");
@@ -944,7 +842,7 @@ function joinGunPile(){
     manual:!!gunCur.manual,rolls:n.rolls,per:n.per,rem:n.rem,
     total:c.total,labels:c.labels,
     who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
-  list.push(row);undoStack.push({type:"add",id:row.id});
+  list.push(row);
   if(row.per>0)perMem[row.part]=row.per;
   save();flushQueue();renderAll();
   $("gunLast").textContent="✓ 上一堆 "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · 共 "+fmt(row.total)+" 顆";
@@ -1297,7 +1195,7 @@ function printLabels(items){
   return loadQRCode().then(function(ok){
     if(!ok){toast("QR 載入失敗，檢查網路後按「補印」再印",true);return 0}
     var n=buildPrintLabels(clean);
-    toast("印 "+fmt(n)+" 張標籤：選 JayRay BP330-530、紙張 60×25mm、邊界無",true);
+    toast("印 "+fmt(n)+" 張標籤：印表機選 GODEX、紙張 60×25mm、邊界無",true);
     setTimeout(function(){window.print()},80);
     return n;
   });
@@ -1403,6 +1301,41 @@ function cloudAction(action,id,btn,printAfter){
 $("openConfirmBtn").addEventListener("click",function(){loadQRCode();renderConfirm(true);show("Confirm");pollCloud(true)});
 $("confirmBack").addEventListener("click",goHome);
 $("printAllBtn").addEventListener("click",function(){printLabels(mergedConfirmed())});
+
+/* ---------- 下載 / 複製已確認（依料號彙總：料號,捲數,編號,數量） ---------- */
+function confirmedExportRows(){
+  return mergedConfirmed().map(function(r){return[r.part,r.labels,r.code||"",r.total]});
+}
+function downloadExcel(){
+  var rows=confirmedExportRows();
+  if(!rows.length){toast("還沒有已確認的，沒東西可下載");return}
+  function q(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+  var csv="\ufeff料號,捲數,編號,數量\n"+rows.map(function(r){return r.map(q).join(",")}).join("\n");
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  var d=new Date();
+  a.download="盤點已確認_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+".csv";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast("已確認 "+fmt(rows.length)+" 種料，下載好了");
+}
+function copyExcel(){
+  var rows=confirmedExportRows();
+  if(!rows.length){toast("還沒有已確認的，沒東西可複製");return}
+  var tsv=rows.map(function(r){return r.join("\t")}).join("\n");
+  function done(){toast("複製好了，貼到印標籤 Excel 的 A2",true)}
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=tsv;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done()}catch(e){toast("複製不成功，改按「下載 Excel」")}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(tsv).then(done,fallback);
+  }else fallback();
+}
+["dlExcelBtn","dlExcelBtn2"].forEach(function(id){$(id).addEventListener("click",downloadExcel)});
+["copyExcelBtn","copyExcelBtn2"].forEach(function(id){$(id).addEventListener("click",copyExcel)});
 
 /* ---------- 拍標籤 / 即時掃（ZXing TRY_HARDER + BarcodeDetector，多 CDN 載入） ---------- */
 var ZXING_CDNS=[
