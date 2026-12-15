@@ -37,7 +37,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #scanBtn:hover{background:var(--acc2)}
 #scanBtn svg{width:84px;height:84px}
 #scanBtn .t{font-size:clamp(48px,11vw,64px);font-weight:900;line-height:1.1}
-#scanBtn .s{font-size:19px;opacity:.92}
 #liveScanBtn{margin-top:20px;background:none;border:none;font-size:19px;font-weight:700;color:var(--mut);padding:14px 22px;text-decoration:underline;text-underline-offset:5px}
 #searchWrap{width:min(94vw,540px);margin-top:24px}
 #search{width:100%;min-height:68px;font-size:26px;font-weight:800;text-transform:uppercase;padding:12px 16px}
@@ -61,8 +60,8 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .bottombar .inner{max-width:680px;margin:0 auto}
 #openListBtn{width:100%;min-height:64px;border:none;background:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px;font-size:21px;font-weight:800;text-align:left}
 #openListBtn .go{color:var(--acc);font-weight:900;white-space:nowrap}
-#addBtn,#copyBtn,#confirmCopyBtn,#printAllBtn{width:100%;min-height:78px;border:none;border-radius:20px;background:var(--acc);color:#fff;font-size:29px;font-weight:900}
-#addBtn:hover,#copyBtn:hover,#confirmCopyBtn:hover,#printAllBtn:hover{background:var(--acc2)}
+#addBtn,#copyBtn,#confirmCopyBtn{width:100%;min-height:78px;border:none;border-radius:20px;background:var(--acc);color:#fff;font-size:29px;font-weight:900}
+#addBtn:hover,#copyBtn:hover,#confirmCopyBtn:hover{background:var(--acc2)}
 #addBtn.notready{background:var(--grey)}
 
 /* ---------- 填捲數畫面 ---------- */
@@ -80,7 +79,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .stepper button{width:82px;min-height:86px;font-size:46px;font-weight:900;border-radius:20px;background:var(--panel)}
 #rolls{flex:1;min-width:0;text-align:center;font-size:54px;font-weight:900;min-height:86px;padding:6px;border-color:var(--acc)}
 #rolls::placeholder{font-size:32px;color:var(--grey)}
-.q .qhint{font-size:20px;color:var(--mut);margin-left:10px}
 #gunCfRolls{border-color:var(--acc)}
 .cfEditGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;text-align:center}
 .cfEditGrid label{display:block;font-size:18px;font-weight:900;color:var(--mut);margin-bottom:6px}
@@ -95,7 +93,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #remToggle{width:100%;min-height:62px;margin-top:20px;font-size:21px;font-weight:800;border:2px dashed var(--line);background:none;color:var(--mut)}
 #remWrap{display:none}
 #remWrap.open{display:block}
-#remNote{color:var(--mut);font-size:16px;font-weight:700;margin-top:8px}
 .calc{margin-top:22px;background:var(--chip);border-radius:18px;padding:14px;text-align:center}
 .calc .big{font-size:30px;font-weight:900;line-height:1.35}
 .calc .sub{color:var(--mut);font-size:17px;font-weight:700;margin-top:4px}
@@ -109,12 +106,11 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .excelBtns{display:flex;gap:12px;margin-top:12px}
 .excelBtns button{flex:1;min-height:60px;font-size:20px;font-weight:900}
 #screenList{padding-bottom:215px}
-#screenConfirm{padding-bottom:245px}
+#screenConfirm{padding-bottom:150px}
 #screenList .item .sub{margin-top:6px}
 .pending.done{background:var(--sel);color:var(--acc)}
 .pending.back{background:var(--warnbg);color:var(--warn)}
 .sec{font-size:24px;font-weight:900;margin:34px 0 4px}
-.secsub{color:var(--mut);font-size:16px;font-weight:700;margin-bottom:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .item{display:flex;align-items:center;gap:12px;padding:15px 16px;border-top:1px solid var(--line)}
 .item:first-child{border-top:none}
@@ -127,8 +123,28 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .item .nums .sub{font-size:15px}
 .del{min-height:48px;padding:4px 12px;font-size:16px;color:var(--warn);font-weight:900;border-color:var(--warn)}
 .empty{color:var(--mut);font-size:21px;font-weight:800;text-align:center;padding:36px 10px;line-height:1.7}
-.copyHint{text-align:center;color:var(--mut);font-weight:700;font-size:16px;margin-top:10px}
 
+
+/* ---------- 素情確認：Excel 表格 ---------- */
+#screenConfirm{max-width:920px}
+.xlWrap{background:var(--panel);border:1px solid var(--line);overflow:hidden}
+table.xl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:16px}
+table.xl th,table.xl td{border:1px solid var(--line);padding:8px 6px;vertical-align:middle;word-break:break-all}
+table.xl th{background:var(--chip);color:var(--ink);font-weight:900;text-align:center;padding:10px 6px}
+table.xl td.num,table.xl td.rolls{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+table.xl td.code{font-weight:900;color:var(--acc);text-align:center}
+table.xl td.part{font-weight:800}
+table.xl tr.fresh td{background:var(--amberbg)}
+table.xl .cfRolls{width:100%;min-height:48px;font-size:20px;font-weight:900;text-align:right;padding:4px 6px;border-radius:8px;border-width:1px}
+table.xl td.status{text-align:center}
+table.xl .st{font-weight:900;font-size:15px}
+table.xl .st.pend{color:var(--amber)}
+table.xl .st.done{color:var(--acc)}
+table.xl td.status button{display:block;width:100%;min-height:48px;margin-top:6px;border-radius:10px;font-size:16px;font-weight:900;padding:4px 2px}
+table.xl .cfPrintBtn{background:var(--acc);color:#fff;border:none}
+table.xl .rejectBtn{color:var(--warn);border-color:var(--warn)}
+table.xl .reprintBtn{color:var(--acc);border-color:var(--acc)}
+table.xl td.emptyCell{text-align:center;color:var(--mut);font-weight:800;padding:28px 6px}
 /* ---------- 彈窗 / 提示 ---------- */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.open{display:flex}
@@ -159,7 +175,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .cloudline .warnline{color:var(--amber)}
 #openConfirmBtn{border:none;background:none;font-size:19px;font-weight:900;color:var(--acc);padding:8px 2px;white-space:nowrap}
 #confirmBadge{display:inline-block;background:var(--warn);color:#fff;border-radius:999px;min-width:28px;padding:0 8px;margin:0 4px;font-size:16px;line-height:28px;text-align:center;vertical-align:middle}
-#confirmStatus{font-size:19px;font-weight:800;color:var(--mut);line-height:1.6}
 .cfcard{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
 .cfcard.fresh{border-color:var(--amber);animation:freshPulse 1s ease-in-out 6 alternate}
 @keyframes freshPulse{from{background:var(--amberbg)}to{background:var(--panel)}}
@@ -181,8 +196,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #zoomRow{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:18px;font-weight:900}
 #zoomRow input{flex:1;height:56px;accent-color:var(--acc)}
 #zoomVal{min-width:52px;text-align:right}
-#installHint{display:block;width:min(94vw,540px);margin-top:18px;background:none;border:none;color:var(--mut);
- font-size:15px;font-weight:700;line-height:1.7;padding:10px 14px;text-align:center}
 #toast.big{font-size:27px;padding:20px 28px;border-radius:20px;line-height:1.45}
 .cloudline .warnline{background:var(--amberbg);border-radius:999px;padding:5px 12px}
 #camHelp{display:none;margin-top:14px;background:var(--amberbg);color:var(--amber);border-radius:14px;
@@ -233,7 +246,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #gunAutoPrintBtn{width:min(94vw,820px);margin-top:16px;min-height:64px;font-size:24px;font-weight:900;background:var(--sel);color:var(--acc);border:2px solid var(--acc)}
 #gunAutoPrintBtn.off{background:var(--panel);color:var(--mut);border-color:var(--line)}
 /* ---------- 印標籤（GODEX / JayRay，紙張 50x20、驅動方向橫向、頁面不旋轉） ---------- */
-.printHint{margin-top:14px;background:var(--amberbg);color:var(--amber);border-radius:16px;padding:14px 16px;font-weight:800;line-height:1.65;font-size:17px}
 /* 預覽與實印同比例（50x20mm，1mm=2cqw）：料號 10.5pt、編號 20pt、QR 15mm、左欄約 30mm */
 .labelPreview{margin-top:14px;width:min(420px,100%);aspect-ratio:50/20;background:#fff;color:#000;border:2px solid var(--line);border-radius:10px;
  display:flex;align-items:center;gap:1%;padding:3.8% 5%;overflow:hidden;container-type:inline-size}
@@ -253,7 +265,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .rotateBtn{min-height:52px;padding:6px 18px;font-size:19px;font-weight:900;color:var(--mut)}
 .rotateBtn.on{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}
 #gunRotateBtn{width:min(94vw,820px);margin-top:10px}
-.printHint .rotateBtn{margin-top:12px;background:var(--panel)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -262,7 +273,6 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 <div class="modal" id="whoModal" role="dialog" aria-modal="true">
   <div class="box">
     <h3>你是誰？</h3>
-    <div style="color:var(--mut);font-weight:800">選一次就好，之後每一堆會記是誰掃的。</div>
     <div id="whoBtns"></div>
     <div class="row" id="whoCancelRow" style="display:none"><button id="whoCancel" type="button">取消</button></div>
   </div>
@@ -277,18 +287,16 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <button id="scanBtn" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/><path d="M13 7h4v4h-4zM7 13h4v4H7z"/></svg>
     <span class="t">掃標籤</span>
-    <span class="s">把 QA 小標籤的 QR 放進框裡</span>
   </button>
   <div id="searchWrap">
     <div id="scanFail"></div>
     <input id="search" class="mono" type="text" placeholder="料號" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="打料號">
     <div id="results"></div>
   </div>
-  <button id="installHint" type="button" style="display:none" aria-label="關閉加入主畫面提示"></button>
 </section>
 <div class="bottombar" id="homeBar"><div class="inner">
-  <button id="openListBtn" type="button"><span id="bottomText">還沒加入任何一堆</span><span class="go">盤完了 ›</span></button>
-  <div class="cloudline"><span id="cloudText">雲端連線中…</span><button id="openConfirmBtn" type="button">素情確認<span id="confirmBadge" style="display:none"></span> ›</button></div>
+  <button id="openListBtn" type="button"><span id="bottomText">0 堆 · 0 捲</span><span class="go">盤完了 ›</span></button>
+  <div class="cloudline"><span></span><button id="openConfirmBtn" type="button">素情確認<span id="confirmBadge" style="display:none"></span> ›</button></div>
 </div></div>
 
 <!-- 掃碼槍待命 -->
@@ -298,27 +306,27 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
     <button id="gunModeGunBtn" class="on" type="button">掃碼槍（電腦）</button>
   </div>
   <div id="gunPanel">
-    <div id="gunState">拿槍掃標籤</div>
+    <div id="gunState">掃標籤</div>
   </div>
-  <button id="gunAutoPrintBtn" type="button" aria-pressed="true">加入後自動列印標籤：開（F2）</button>
+  <button id="gunAutoPrintBtn" type="button" aria-pressed="true">自動列印：開（F2）</button>
   <button id="gunListBtn" type="button">盤完了 ›</button>
   <input id="gunInput" class="mono" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="掃碼槍輸入">
-  <div id="gunErr"><div class="raw mono" id="gunErrRaw"></div><div class="hint">對不到料號。是不是掃到原廠標籤了？改掃 QA 小標籤的 QR，再掃一次。</div></div>
+  <div id="gunErr"><div class="raw mono" id="gunErrRaw"></div><div class="hint">查不到</div></div>
   <div id="gunLast"></div>
 </section>
 
 <div class="modal" id="gunConfirmModal" role="dialog" aria-modal="true" aria-label="確認這堆">
   <div class="box">
-    <h3 id="gunCfTitle">有幾捲打幾捲，或繼續掃 +1</h3>
+    <h3 id="gunCfTitle">捲數</h3>
     <div class="gunLabel">料號</div>
     <div class="gunPart mono" id="gunCfPart"></div>
     <div class="gunLabel">金立鑫編號</div>
     <div class="gunCode mono" id="gunCfCode"></div>
     <div class="cfFieldGrid">
       <div class="cfField"><label for="gunCfRolls">捲數（捲）</label>
-        <input id="gunCfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="數一數" aria-label="捲數"></div>
+        <input id="gunCfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="捲數"></div>
       <div class="cfField"><label for="gunCfPer">每捲數量（顆）</label>
-        <input id="gunCfPer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="看標籤" aria-label="每捲數量">
+        <input id="gunCfPer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="每捲數量">
         <div id="gunCfPerHint"></div></div>
       <div class="cfField"><label for="gunCfRem">零數（顆）</label>
         <input id="gunCfRem" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="零數"></div>
@@ -339,27 +347,25 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <div id="pickedCode"></div>
   <div id="dupNote"></div>
 
-  <div class="q">幾捲？<span class="qhint">有幾捲打幾捲</span></div>
+  <div class="q">捲數</div>
   <div class="stepper">
     <button id="minusBtn" type="button" tabindex="-1" aria-label="少一捲">－</button>
-    <input id="rolls" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" min="0" step="1" placeholder="數一數" aria-label="幾捲">
+    <input id="rolls" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" min="0" step="1" placeholder="0" aria-label="幾捲">
     <span class="unit">捲</span>
     <button id="plusBtn" type="button" tabindex="-1" aria-label="多一捲">＋</button>
   </div>
 
   <div class="rowline">
-    <label for="per">一捲幾顆？</label>
-    <input id="per" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="看標籤">
-    <span class="hint" id="perHint"></span>
+    <label for="per">每捲數量</label>
+    <input id="per" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="0">
   </div>
 
-  <button id="remToggle" type="button">＋ 有零數（不滿一捲的）</button>
+  <button id="remToggle" type="button">＋ 零數</button>
   <div id="remWrap">
     <div class="rowline">
-      <label for="rem">零數幾顆？</label>
-      <input id="rem" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="照標籤">
+      <label for="rem">零數</label>
+      <input id="rem" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="0">
     </div>
-    <div id="remNote">零數另外算一捲，也貼一張標籤。</div>
   </div>
 
   <div class="calc"><div class="big" id="calcBig">共 0 顆</div><div class="sub" id="calcSub"></div></div>
@@ -389,25 +395,14 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 <section class="screen" id="screenConfirm">
   <button class="backbtn" id="confirmBack" type="button">‹ 回去掃</button>
   <h1>素情確認</h1>
-  <div id="confirmStatus">雲端連線中…</div>
-
-  <div class="printHint">一次設好就不用再調：GODEX 列印喜好設定方向改<b>橫向</b>；列印視窗選印表機 <b>GODEX</b>（那台 JayRay 標籤機）、<b>紙張 50x20</b>（沒有就新增：寬 50mm、高 20mm）、<b>方向橫向、邊界無</b>、縮放 <b>100%</b>，之後會記住，按列印直接出標籤。</div>
-
-  <div class="sec">待確認</div>
-  <div class="secsub">小幫手掃的會自己跳進來，新的會亮起來。捲數不對直接改下面大字（有幾捲打幾捲），總數量和印幾張自己算；沒錯按「確認並列印」，進正式資料庫並直接印，一捲一張。</div>
-  <div id="pendingList"></div>
-
-  <div class="sec">已確認（正式資料庫）</div>
-  <div class="secsub">同一種料自動加在一起。標籤沒印好，按「補印」重印這一堆／這種料。</div>
-  <div class="card" id="confirmedList"></div>
-
-  <div class="sec">已確認每一堆</div>
-  <div class="card" id="confirmedRows"></div>
+  <div class="xlWrap"><table class="xl" id="confirmTable">
+    <colgroup><col style="width:31%"><col style="width:15%"><col style="width:17%"><col style="width:15%"><col style="width:22%"></colgroup>
+    <thead><tr><th>料號</th><th>捲數</th><th>編號</th><th>數量</th><th>狀態</th></tr></thead>
+    <tbody id="confirmRows"></tbody>
+  </table></div>
 </section>
 <div class="bottombar" id="confirmBar" style="display:none"><div class="inner">
-  <button id="printAllBtn" type="button">印全部已確認標籤</button>
-  <div class="copyHint">印表機選 GODEX · 紙張 50x20 · 方向橫向 · 邊界無 · 縮放 100%</div>
-  <div class="excelBtns">
+  <div class="excelBtns" style="margin-top:0">
     <button id="dlExcelBtn2" type="button">下載 Excel（已確認）</button>
     <button id="copyExcelBtn2" type="button">複製貼到 Excel</button>
   </div>
@@ -421,16 +416,16 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
       <div class="scanframe" aria-hidden="true"></div>
     </div>
     <div id="zoomRow" style="display:none"><span>放大</span><input id="zoomRange" type="range" aria-label="放大"><span id="zoomVal"></span></div>
-    <div id="scanMsg">把 QA 小標籤的 QR 放進框裡，靠近一點</div>
+    <div id="scanMsg"></div>
     <div id="scanRes"></div>
     <div id="camHelp"></div>
-    <div class="row"><button id="torchBtn" type="button" style="display:none">手電筒</button><button id="photoBtn" type="button">拍標籤（備案）</button><button id="scanClose" type="button">不掃了</button></div>
+    <div class="row"><button id="torchBtn" type="button" style="display:none">手電筒</button><button id="photoBtn" type="button">拍標籤</button><button id="scanClose" type="button">不掃了</button></div>
   </div>
 </div>
 
 <div class="modal" id="photoModal" role="dialog" aria-modal="true">
   <div class="box">
-    <h3 id="photoTitle">辨識中…</h3>
+    <h3 id="photoTitle">…</h3>
     <img id="photoThumb" alt="剛拍的標籤照片">
     <div id="photoMsg"></div>
     <div class="row" id="photoRetakeRow" style="display:none"><button id="retakeBtn" type="button">重拍</button></div>
@@ -477,26 +472,6 @@ var IS_ANDROID=/Android/i.test(UA);
 var IS_STANDALONE=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
 var IN_APP=/Line\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/i.test(UA);
 var currentScreen="Home";
-
-/* ---------- 加入主畫面提示 ---------- */
-function initInstallHint(){
-  var el=$("installHint");
-  if(IS_STANDALONE||(!IS_IOS&&!IS_ANDROID))return;
-  try{if(localStorage.getItem("wh-count-hint-v1"))return}catch(e){}
-  var txt="";
-  if(IN_APP)txt=IS_IOS?"你現在在 App 裡開，相機常被擋。請用 Safari 開這個連結，再按分享 → 加入主畫面，之後像 App 一樣開。"
-    :"你現在在 App 裡開，相機常被擋。請用 Chrome 開這個連結，再按右上 ⋮ → 加入主畫面，之後像 App 一樣開。";
-  else if(IS_IOS)txt=/CriOS|FxiOS|EdgiOS/.test(UA)
-    ?"請改用 Safari 開這個連結，再按分享 → 加入主畫面，之後像 App 一樣開，相機權限只問一次。"
-    :"Safari 分享 → 加入主畫面，之後像 App 一樣開，相機權限只問一次。";
-  else txt="Chrome 右上 ⋮ → 加入主畫面／安裝應用程式，之後像 App 一樣開，相機權限只問一次。";
-  el.textContent=txt+"（點我關閉）";
-  el.style.display="";
-  el.addEventListener("click",function(){
-    el.style.display="none";
-    try{localStorage.setItem("wh-count-hint-v1","1")}catch(e){}
-  });
-}
 
 /* ---------- 螢幕防睡：掃描 / 素情確認時保持亮屏 ---------- */
 var wakeLock=null;
@@ -560,15 +535,14 @@ function renderResults(){
   results=search(q);selIdx=0;
   if(!results.length){
     resEl.className="open";
-    resEl.innerHTML='<div class="nores"><b>查不到「'+esc(q)+'」</b><br>先看有沒有打錯（0 和 O、1 和 I 最容易混）。確定標籤就是這樣寫，就直接用它：'+
-      '<button type="button" id="manualBtn">就用「'+esc(q.toUpperCase())+'」</button></div>';
+    resEl.innerHTML='<div class="nores"><button type="button" id="manualBtn">'+esc(q.toUpperCase())+'</button></div>';
     $("manualBtn").addEventListener("click",function(){pick({part:q.toUpperCase(),spec:"",code:"",manual:true})});
     return;
   }
   resEl.className="open";
   resEl.innerHTML=results.map(function(m,i){
     return '<button type="button" class="res'+(i===selIdx?" on":"")+'" data-i="'+i+'"><span class="p mono">'+esc(m.part)+'</span>'+
-      (m.code?'<span class="c mono">'+esc(m.code)+'</span>':'<span class="c none">沒有編號</span>')+
+      (m.code?'<span class="c mono">'+esc(m.code)+'</span>':'<span class="c none">—</span>')+
       (m.spec?'<div class="s">'+esc(m.spec)+'</div>':"")+'</button>';
   }).join("");
   Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el){
@@ -589,26 +563,24 @@ searchEl.addEventListener("keydown",function(e){
 /* ---------- 選到料號 → 問幾捲 ---------- */
 function pick(m){
   picked={part:m.part,spec:m.spec||"",code:m.code||"",manual:!!m.manual};
-  $("pickedPart").innerHTML=esc(picked.part)+(picked.manual?' <span class="tag">自己打的</span>':"");
+  $("pickedPart").innerHTML=esc(picked.part)+("");
   var pc=$("pickedCode");
   if(picked.code){
     pc.innerHTML='<div class="codeline">金立鑫編號<span class="code mono">'+esc(picked.code)+'</span></div>';
   }else{
-    pc.innerHTML='<div class="alert warn">這個料號還沒有金立鑫編號，印標籤前要先確認。知道編號的話填在下面，不知道就先空著：'+
-      '<input id="codeInput" class="mono" type="text" placeholder="例 S41-066" autocomplete="off" aria-label="金立鑫編號"></div>';
+    pc.innerHTML='<div class="codeline">金立鑫編號<input id="codeInput" class="mono" type="text" placeholder="S41-066" autocomplete="off" aria-label="金立鑫編號"></div>';
     $("codeInput").addEventListener("input",function(){picked.code=this.value.trim().toUpperCase()});
   }
   var dup=list.filter(function(r){return r.part===picked.part});
   var dupCloud=cloudPending().filter(function(r){return r.part===picked.part});
   var dupLabels=dupCloud.length?dupCloud.reduce(function(a,r){return a+r.labels},0):dup.reduce(function(a,r){return a+r.labels},0);
   $("dupNote").innerHTML=(dup.length||dupCloud.length)?
-    '<div class="alert amber">這種料前面已經加過 '+fmt(dupLabels)+' 捲了'+(dupCloud.length?'（雲端待確認 '+fmt(dupCloud.length)+' 堆）':'')+'。是另一箱的就照常加，會自動加在一起；如果是重複加同一堆，就按「換一堆」回去。</div>':"";
+    '<div class="alert amber">'+fmt(dupLabels)+' 捲</div>':"";
   rollsEl.value="";remEl.value="";
   if(scanMode==="gun"){$("remWrap").classList.add("open");$("remToggle").style.display="none"}
   else{$("remWrap").classList.remove("open");$("remToggle").style.display=""}
   var remembered=perMem[picked.part]!=null;
   perEl.value=remembered?perMem[picked.part]:"";
-  $("perHint").textContent=remembered?"上次填的，不對就改":"看標籤上寫多少";
   errEl.textContent="";updateCalc();
   show("Entry");
   setTimeout(function(){rollsEl.focus();rollsEl.select()},60);
@@ -618,13 +590,13 @@ function nums(){return{rolls:Math.max(0,Math.floor(Number(rollsEl.value)||0)),
   rem:Math.max(0,Math.floor(Number(remEl.value)||0))}}
 function updateCalc(){
   var n=nums(),total=n.per*n.rolls+n.rem,labels=n.rolls+(n.rem>0?1:0);
-  $("calcBig").textContent="共 "+fmt(total)+" 顆 · 貼 "+fmt(labels)+" 張標籤";
+  $("calcBig").textContent=fmt(total)+" 顆 · "+fmt(labels)+" 張";
   var parts=[];
   if(n.rolls>0)parts.push(fmt(n.rolls)+" 捲 × "+fmt(n.per));
-  if(n.rem>0)parts.push("零數 "+fmt(n.rem));
+  if(n.rem>0)parts.push(fmt(n.rem));
   $("calcSub").textContent=parts.join(" ＋ ");
   addBtn.classList.toggle("notready",!(picked&&total>0&&labels>0&&!(n.rolls>0&&n.per<=0)));
-  addBtn.textContent=labels>0?"加入 "+fmt(labels)+" 捲，下一堆":"加入，下一堆";
+  addBtn.textContent=labels>0?"加入 "+fmt(labels)+" 捲":"加入";
   return{total:total,labels:labels};
 }
 [rollsEl,perEl,remEl].forEach(function(el){el.addEventListener("input",function(){errEl.textContent="";updateCalc()})});
@@ -644,8 +616,8 @@ chain(perEl,null);chain(remEl,null);
 function addRow(){
   if(!picked){goHome();return}
   var n=nums(),c=updateCalc();
-  if(n.rolls<=0&&n.rem<=0){errEl.textContent="先填幾捲";rollsEl.focus();return}
-  if(n.rolls>0&&n.per<=0){errEl.textContent="一捲幾顆？看標籤填一下";perEl.focus();return}
+  if(n.rolls<=0&&n.rem<=0){errEl.textContent="捲數？";rollsEl.focus();return}
+  if(n.rolls>0&&n.per<=0){errEl.textContent="每捲數量？";perEl.focus();return}
   var now=new Date();
   var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
     time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
@@ -655,8 +627,8 @@ function addRow(){
   list.push(row);
   if(n.per>0)perMem[picked.part]=n.per;
   save();buzz();flushQueue();
-  buzz([50,40,90]);toast("✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲",true);
-  $("gunLast").textContent="✓ 上一堆 "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · 共 "+fmt(row.total)+" 顆";
+  buzz([50,40,90]);toast("✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲",true);
+  $("gunLast").textContent="✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · "+fmt(row.total)+" 顆";
   goHome();
 }
 addBtn.addEventListener("click",addRow);
@@ -666,19 +638,18 @@ function rowHtml(r){
   var st=r.status||"待確認";
   var cls=st==="已確認"?"pending done":(st==="退回"?"pending back":"pending");
   return '<div class="item"><div class="main">'+
-    (r.code?'<span class="code mono">'+esc(r.code)+'</span>':'<span class="code none">沒有編號</span>')+
+    (r.code?'<span class="code mono">'+esc(r.code)+'</span>':'<span class="code none">—</span>')+
     ' <span class="part mono">'+esc(r.part)+'</span>'+
     '<div class="sub"><span class="'+cls+'">'+esc(st)+'</span></div></div>'+
-    '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">共 '+fmt(r.total)+' 顆</div></div>'+
+    '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">'+fmt(r.total)+' 顆</div></div>'+
     '<button type="button" class="del" data-id="'+esc(r.id)+'">刪掉</button></div>';
 }
 function renderAll(){
   var rolls=list.reduce(function(a,r){return a+r.labels},0);
-  $("bottomText").textContent=list.length?
-    "已加入 "+fmt(list.length)+" 堆 · "+fmt(rolls)+" 捲":"還沒加入任何一堆";
+  $("bottomText").textContent=fmt(list.length)+" 堆 · "+fmt(rolls)+" 捲";
   renderCloudLine();
   if(!list.length){
-    $("detailList").innerHTML='<div class="empty">還沒有東西</div>';
+    $("detailList").innerHTML='<div class="empty">0</div>';
     return;
   }
   $("detailList").innerHTML=list.slice().reverse().map(rowHtml).join("");
@@ -688,7 +659,7 @@ function renderAll(){
       if(i<0)return;
       var wasSent=!!list[i].sent;
       list.splice(i,1);save();renderAll();
-      toast(wasSent?"這台刪掉了，雲端那筆請素情在「素情確認」退回":"刪掉一堆了");
+      toast("✓");
     });
   });
 }
@@ -704,7 +675,7 @@ function renderWho(){
       currentUser=b.dataset.who;
       try{localStorage.setItem(LS_USER,JSON.stringify(currentUser))}catch(e){}
       renderWho();$("whoModal").classList.remove("open");
-      toast("好，現在是 "+currentUser+" 在掃");
+      toast(currentUser);
       if(scanMode==="gun"&&currentScreen==="Gun")focusGun();
     });
   });
@@ -721,23 +692,23 @@ var gunCur=null,gunPending=null,gunCfSnapshot=null;
 var gunAutoPrint=load("wh-count-autoprint-v1",true)!==false;
 function renderAutoPrint(){
   var b=$("gunAutoPrintBtn");
-  b.textContent="加入後自動列印標籤："+(gunAutoPrint?"開":"關")+"（F2）";
+  b.textContent="自動列印："+(gunAutoPrint?"開":"關")+"（F2）";
   b.classList.toggle("off",!gunAutoPrint);
   b.setAttribute("aria-pressed",gunAutoPrint?"true":"false");
-  $("gunCfOk").textContent=gunAutoPrint?"加入並列印（Enter）":"加入，下一堆（Enter）";
+  $("gunCfOk").textContent=gunAutoPrint?"加入並列印（Enter）":"加入（Enter）";
 }
 function toggleAutoPrint(){
   gunAutoPrint=!gunAutoPrint;
   try{localStorage.setItem("wh-count-autoprint-v1",JSON.stringify(gunAutoPrint))}catch(e){}
   renderAutoPrint();
-  toast(gunAutoPrint?"好，Enter 加入同時印標籤":"好，只加入待確認，不印");
+  toast(gunAutoPrint?"自動列印：開":"自動列印：關");
   if(currentScreen==="Gun"&&!modalOpen())focusGun();
 }
 function modalOpen(){return !!document.querySelector(".modal.open")}
 function gunReadyUI(){
   var ready=document.activeElement===gunInput;
   $("gunPanel").classList.toggle("off",!ready);
-  $("gunState").textContent=ready?"拿槍掃標籤":"點一下畫面，再拿槍掃";
+  $("gunState").textContent=ready?"掃標籤":"點畫面";
 }
 function renderGun(){gunReadyUI()}
 function focusGun(){
@@ -778,15 +749,14 @@ function updateGunCf(){
     eq.className="";
     eq.innerHTML=fmt(n.per)+" 顆 × "+fmt(n.rolls)+" 捲"+
       (n.rem>0?" ＋ 零數 "+fmt(n.rem)+" 顆":"")+
-      ' ＝ <span class="tot">共 '+fmt(total)+" 顆</span> · 貼 "+fmt(labels)+" 張標籤";
+      ' ＝ <span class="tot">'+fmt(total)+" 顆</span> · "+fmt(labels)+" 張";
   }else{
     eq.className="incomplete";
-    eq.textContent=n.rolls>0?"一捲幾顆打完，總數量自己算":"總數量打完自己算";
+    eq.textContent="";
   }
-  $("gunCfTitle").textContent=(n.rolls>0&&n.per<=0)?"看標籤，打一捲幾顆":
-    "有幾捲打幾捲，或繼續掃 +1";
-  $("gunCfOk").textContent=labels>0?(gunAutoPrint?"加入並印 "+fmt(labels)+" 張（Enter）":"加入 "+fmt(labels)+" 捲，下一堆（Enter）"):
-    (gunAutoPrint?"加入並列印（Enter）":"加入，下一堆（Enter）");
+  $("gunCfTitle").textContent="捲數";
+  $("gunCfOk").textContent=labels>0?(gunAutoPrint?"加入並印 "+fmt(labels)+" 張（Enter）":"加入 "+fmt(labels)+" 捲（Enter）"):
+    (gunAutoPrint?"加入並列印（Enter）":"加入（Enter）");
   if(!gunCfHasLetters())
     gunCfSnapshot={rolls:$("gunCfRolls").value,per:$("gunCfPer").value,rem:$("gunCfRem").value};
   return{total:total,labels:labels};
@@ -796,11 +766,11 @@ function openGunPile(m){
   var remembered=perMem[m.part]>0?Number(perMem[m.part]):0;
   $("gunCfPart").textContent=gunCur.part;
   var codeEl=$("gunCfCode");
-  codeEl.textContent=gunCur.code||"沒有金立鑫編號";
+  codeEl.textContent=gunCur.code||"—";
   codeEl.classList.toggle("none",!gunCur.code);
   $("gunCfRolls").value="1";
   $("gunCfPer").value=remembered?remembered:"";
-  $("gunCfPerHint").textContent=remembered?"上次填的，不對就改":"第一次，填了記住";
+  $("gunCfPerHint").textContent="";
   $("gunCfRem").value="0";
   $("gunCfErr").textContent="";
   gunCfSnapshot=null;resetScanBuf();
@@ -813,7 +783,7 @@ function cancelGunPile(){
   gunCur=null;closeGunPile();resetScanBuf();
   if(gunPending){var m=gunPending;gunPending=null;openGunPile(m);return}
   renderGun();focusGun();
-  toast("取消了，重新掃下一堆");
+  toast("取消");
 }
 /* Enter 直接加入回待命（眼睛確認就在同一畫面大字看，不多一層） */
 function joinGunPile(){
@@ -825,17 +795,17 @@ function joinGunPile(){
       $("gunCfRem").value=gunCfSnapshot.rem;
     }
     updateGunCf();beep(3,220);buzz([120,60,120]);
-    $("gunCfErr").textContent="數字被掃碼打亂了，已還原。好了按 Enter。";
+    $("gunCfErr").textContent="✕";
     var el0=$("gunCfRolls");el0.focus();el0.select();
     return false;
   }
   var n=gunCfNums(),c=updateGunCf();
   if(n.rolls<=0&&n.rem<=0){
-    $("gunCfErr").textContent="先打捲數，或繼續掃";
+    $("gunCfErr").textContent="捲數？";
     $("gunCfRolls").focus();$("gunCfRolls").select();return false;
   }
   if(n.rolls>0&&n.per<=0){
-    $("gunCfErr").textContent="一捲幾顆？看標籤打數字，填完按 Enter";
+    $("gunCfErr").textContent="每捲數量？";
     $("gunCfPer").focus();$("gunCfPer").select();return false;
   }
   var now=new Date();
@@ -848,8 +818,8 @@ function joinGunPile(){
   list.push(row);
   if(row.per>0)perMem[row.part]=row.per;
   save();flushQueue();renderAll();
-  $("gunLast").textContent="✓ 上一堆 "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · 共 "+fmt(row.total)+" 顆";
-  toast("✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲 · 共 "+fmt(row.total)+" 顆",true);
+  $("gunLast").textContent="✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · "+fmt(row.total)+" 顆";
+  toast("✓ "+(row.code||row.part)+" · "+fmt(row.labels)+" 捲 · "+fmt(row.total)+" 顆",true);
   gunCur=null;closeGunPile();resetScanBuf();
   if(gunPending){var m=gunPending;gunPending=null;openGunPile(m)}
   else{renderGun();focusGun()}
@@ -881,7 +851,7 @@ function submitScanBuf(){
   var m=matchScanned(raw);
   if(!m){
     beep(3,220);buzz([120,60,120]);
-    $("gunCfErr").textContent="掃到的「"+raw+"」對不到料號，改掃 QA 小標籤的 QR。";
+    $("gunCfErr").textContent=raw+" ✕";
     return;
   }
   beep(1);buzz(50);
@@ -1040,14 +1010,6 @@ function cloudPending(){return cloudRecords.filter(function(r){return r.sheet!==
 function cloudConfirmed(){return cloudRecords.filter(function(r){return r.sheet==="正式資料庫"})}
 function unsentRows(){return list.filter(function(r){return !r.sent})}
 function renderCloudLine(){
-  var el=$("cloudText");if(!el)return;
-  var unsent=unsentRows().length,txt;
-  if(!navigator.onLine)txt="離線中，紀錄先存在這台";
-  else if(cloudOk)txt="雲端共用：待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆";
-  else txt="雲端連線中…紀錄先存在這台";
-  if(unsent)txt+=" · 待送 "+fmt(unsent)+" 筆（連上自動送）";
-  el.textContent=txt;
-  el.classList.toggle("warnline",unsent>0||!cloudOk||!navigator.onLine);
   var b=$("confirmBadge"),p=cloudPending().length;
   b.textContent=p?fmt(p):"";b.style.display=p?"":"none";
 }
@@ -1162,9 +1124,9 @@ function fillQR(slot,part,size){
 function labelPreviewHtml(r){
   return '<div class="labelPreview" aria-label="標籤預覽"><div class="lpText">'+
     '<div class="lpPart mono">'+esc(r.part)+'</div>'+
-    '<div class="lpCode mono'+(r.code?"":" none")+'">'+esc(r.code||"沒有編號")+'</div></div>'+
+    '<div class="lpCode mono'+(r.code?"":" none")+'">'+esc(r.code||"—")+'</div></div>'+
     '<div class="qrSlot" data-qr="'+esc(r.part)+'"></div></div>'+
-    '<div class="cfsub lpCount">標籤預覽 · 印 '+fmt(r.labels)+' 張（一捲一張）· QR 內容是料號</div>';
+    '<div class="cfsub lpCount">'+fmt(r.labels)+' 張</div>';
 }
 function fillPreviewQRs(scope){
   loadQRCode().then(function(ok){
@@ -1190,7 +1152,7 @@ function togglePrintRotate(){
   printRotate=!printRotate;
   try{localStorage.setItem(LS_ROTATE,JSON.stringify(printRotate))}catch(e){}
   renderPrintRotate();
-  toast(printRotate?"好，標籤旋轉 90 度印。按「補印」試一張":"好，不旋轉。按「補印」試一張",true);
+  toast(printRotate?"旋轉 90°：開":"旋轉 90°：關",true);
   if(currentScreen==="Gun"&&!modalOpen())focusGun();
 }
 ["gunRotateBtn","printRotateBtn"].forEach(function(id){
@@ -1249,7 +1211,7 @@ function buildLabelDoc(items,rotate){
       '<div style="flex:none;width:29.5mm;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between">'+
       '<div style="'+mono+'font-size:10.5pt;font-weight:900;line-height:1.15;word-break:break-all;overflow:hidden;color:#000">'+esc(r.part)+'</div>'+
       '<div style="'+mono+'font-size:'+(r.code?"20pt":"10pt")+';font-weight:900;line-height:1.05;white-space:nowrap;letter-spacing:-.02em;color:#000">'+
-      esc(r.code||"沒有編號")+'</div></div>'+
+      esc(r.code||"—")+'</div></div>'+
       (qr?'<img src="'+qr+'" alt="" style="width:15mm;height:15mm;flex:none;box-sizing:border-box;padding:.5mm;background:#fff">':
           '<div style="width:15mm;height:15mm;flex:none"></div>')+
       '</div></div>';
@@ -1266,7 +1228,7 @@ function buildLabelDoc(items,rotate){
     '#bar button.on{background:#fff4d6;border-color:#ffcf6b}'+
     '@media print{html,body{background:#fff}#bar{display:none!important}}'+
     '</style></head><body>'+
-    '<div id="bar"><span>印 '+labels.length+' 張 · GODEX · 紙張 50x20 · 方向橫向 · 邊界無 · 100%</span>'+
+    '<div id="bar"><span>'+labels.length+' 張</span>'+
     '<button type="button" onclick="window.print()">列印</button>'+
     '<button type="button" onclick="window.close()">關閉</button></div>'+
     body+
@@ -1299,8 +1261,7 @@ function openPrintWindow(){
     win.document.write('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>標籤</title></head>'+
       '<body style="margin:0;background:#fff;color:#000;font-family:\'Microsoft JhengHei\',sans-serif;'+
       'display:flex;align-items:center;justify-content:center;min-height:100vh">'+
-      '<div style="font-size:34px;font-weight:900;text-align:center;line-height:1.6">準備標籤…<br>'+
-      '<span style="font-size:19px;font-weight:700">馬上跳列印視窗，選 GODEX、紙張 50x20</span></div></body></html>');
+      '<div style="font-size:34px;font-weight:900;text-align:center">…</div></body></html>');
     win.document.close();
     win.focus();
   }catch(e){}
@@ -1310,11 +1271,11 @@ function printLabels(items,preWin){
   var clean=(items||[]).filter(function(r){return r&&r.part&&Number(r.labels)>0});
   if(!clean.length){
     if(preWin&&!preWin.closed)try{preWin.close()}catch(e){}
-    toast("沒有可印的標籤，先確認一堆");return Promise.resolve(0);
+    toast("0 張");return Promise.resolve(0);
   }
   var win=preWin||openPrintWindow();
   if(!win){
-    toast("瀏覽器擋住列印視窗了：允許這個網站的彈出視窗，再按「補印」",true);
+    toast("✕",true);
     return Promise.resolve(0);
   }
   /* QR 載太久就先印文字，不讓整張標籤卡住 */
@@ -1325,10 +1286,9 @@ function printLabels(items,preWin){
     try{
       win.document.open();win.document.write(doc.html);win.document.close();
     }catch(e){
-      toast("列印視窗開不起來，按「補印」再試一次",true);return 0;
+      toast("✕",true);return 0;
     }
-    toast("印 "+fmt(doc.count)+" 張：GODEX · 紙張 50x20 · 方向橫向 · 邊界無 · 100%"+
-      (ok?"":" · QR 沒載入，只印文字"),true);
+    toast(fmt(doc.count)+" 張",true);
     try{win.focus()}catch(e){}
     setTimeout(function(){try{win.focus();win.print()}catch(e){}},120);
     return doc.count;
@@ -1345,121 +1305,77 @@ function mergedConfirmed(){
   });
   return order.map(function(p){return map[p]});
 }
-function renderConfirmStatus(){
-  var el=$("confirmStatus");if(!el)return;
-  var unsent=unsentRows().length;
-  el.textContent=(cloudOk?
-    "雲端已連上 · 待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆 · 每 5 秒自動更新":
-    "雲端連不上，正在重試…（確認前先檢查網路）")+(unsent?" · 這台待送 "+fmt(unsent)+" 筆":"");
-}
+function renderConfirmStatus(){}
 var lastConfirmSig="";
 var cfEdits={},cfFixIds={}; /* 素情改過的捲數先記著，雲端每5秒重畫不吃掉 */
 function renderConfirm(force){
-  renderConfirmStatus();
   var sig=cloudRecords.map(function(r){return [r.sheet,r.id,r.part,r.code,r.reels,r.per,r.partial,r.labels,r.total].join("|")}).join(",");
   if(!force&&sig===lastConfirmSig)return;
-  /* 素情正在改捲數時不重畫（不搶游標），改完離開欄位後下次輪詢自己補上新堆 */
   var ae=document.activeElement;
-  if(!force&&ae&&ae.tagName==="INPUT"&&$("pendingList").contains(ae))return;
+  if(!force&&ae&&ae.tagName==="INPUT"&&$("confirmRows").contains(ae))return;
   lastConfirmSig=sig;
   var pend=cloudPending().slice().sort(function(a,b){return String(a.ts)<String(b.ts)?-1:1});
-  var box=$("pendingList");
-  if(!pend.length){
-    box.innerHTML='<div class="empty">現在沒有待確認的。<br>小幫手掃到新的，會自己跳出來。</div>';
-  }else{
-    box.innerHTML=pend.map(function(r){
-      var ed=cfEdits[r.id]||{rolls:r.reels,per:r.per,rem:r.partial};
-      var labels=ed.rolls+(ed.rem>0?1:0),total=ed.rolls*ed.per+ed.rem;
-      return '<div class="cfcard'+(freshUntil[r.id]>Date.now()?" fresh":"")+'" data-card="'+esc(r.id)+'">'+
-        '<div>'+(r.code?'<span class="cfcode mono">'+esc(r.code)+'</span>':'<span class="cfcode none">沒有編號</span>')+
-        ' <span class="cfpart mono">'+esc(r.part)+'</span></div>'+
-        '<div class="cfsub">'+esc(r.person||"未標記")+" 掃的 · "+esc(fmtCloudTime(r.ts))+(r.box?" · "+esc(r.box):"")+'</div>'+
-        '<div class="cfEditGrid">'+
-        '<div><label>捲數（捲）</label><input class="cfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="數一數" aria-label="捲數" value="'+(ed.rolls||"")+'"></div>'+
-        '<div><label>每捲數量（顆）</label><input class="cfPer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="看標籤" aria-label="每捲數量" value="'+(ed.per||"")+'"></div>'+
-        '<div><label>零數（顆）</label><input class="cfRem" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="零數" value="'+(ed.rem||"")+'"></div>'+
-        '</div>'+
-        '<div class="cfnums">'+fmt(labels)+' 捲（貼 '+fmt(labels)+' 張）· 共 '+fmt(total)+' 顆</div>'+
-        '<div class="cfErr"></div>'+
-        labelPreviewHtml({part:r.part,code:r.code,labels:labels})+
-        '<div class="cfbtns"><button type="button" class="cfPrintBtn" data-id="'+esc(r.id)+'">確認並列印（'+fmt(labels)+' 張）</button>'+
-        '<button type="button" class="rejectBtn" data-id="'+esc(r.id)+'">退回</button></div>'+
-        '<div class="cfSubBtns"><button type="button" class="confirmBtn" data-id="'+esc(r.id)+'">確認不印</button></div></div>';
-    }).join("");
-    Array.prototype.forEach.call(box.querySelectorAll(".cfcard"),function(card){
-      Array.prototype.forEach.call(card.querySelectorAll("input"),function(inp){
-        inp.addEventListener("input",function(){updateCfCard(card)});
-        inp.addEventListener("focus",function(){inp.select()});
-      });
-      updateCfCard(card);
-    });
-    fillPreviewQRs(box);
-    Array.prototype.forEach.call(box.querySelectorAll(".cfPrintBtn"),function(b){
-      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,true,openPrintWindow(),b.closest(".cfcard"))});
-    });
-    Array.prototype.forEach.call(box.querySelectorAll(".confirmBtn"),function(b){
-      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,false,null,b.closest(".cfcard"))});
-    });
-    Array.prototype.forEach.call(box.querySelectorAll(".rejectBtn"),function(b){
-      b.addEventListener("click",function(){cloudAction("reject",b.dataset.id,b,false,null,b.closest(".cfcard"))});
-    });
-  }
-  var conf=mergedConfirmed();
-  $("confirmedList").innerHTML=conf.length?conf.map(function(s){
-    return '<div class="item"><div class="main">'+
-      (s.code?'<span class="code mono">'+esc(s.code)+'</span>':'<span class="code none">沒有編號</span>')+
-      ' <span class="part mono">'+esc(s.part)+'</span></div>'+
-      '<div class="nums">'+fmt(s.labels)+' 捲<div class="sub">共 '+fmt(s.total)+' 顆</div></div>'+
-      '<button type="button" class="reprintBtn" data-part="'+esc(s.part)+'">補印</button></div>';
-  }).join(""):'<div class="empty">還沒有已確認的</div>';
-  Array.prototype.forEach.call($("confirmedList").querySelectorAll(".reprintBtn"),function(b){
-    b.addEventListener("click",function(){
-      var s=mergedConfirmed().filter(function(x){return x.part===b.dataset.part})[0];
-      if(s)printLabels([s]);
-    });
+  var conf=cloudConfirmed().slice().reverse();
+  var rows=pend.map(function(r){
+    var ed=cfEdits[r.id]||{rolls:r.reels,per:r.per,rem:r.partial};
+    var labels=ed.rolls+(ed.rem>0?1:0),total=ed.rolls*ed.per+ed.rem;
+    return '<tr class="cfrow'+(freshUntil[r.id]>Date.now()?" fresh":"")+'" data-card="'+esc(r.id)+'" data-per="'+ed.per+'" data-rem="'+ed.rem+'">'+
+      '<td class="part mono">'+esc(r.part)+'</td>'+
+      '<td class="rolls"><input class="cfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="捲數" value="'+(ed.rolls||"")+'"></td>'+
+      '<td class="code mono">'+esc(r.code||"—")+'</td>'+
+      '<td class="num cfQty">'+fmt(total)+'</td>'+
+      '<td class="status"><span class="st pend">待確認</span>'+
+      '<button type="button" class="cfPrintBtn" data-id="'+esc(r.id)+'">確認並列印（'+fmt(labels)+' 張）</button>'+
+      '<button type="button" class="rejectBtn" data-id="'+esc(r.id)+'">退回</button></td></tr>';
+  }).concat(conf.map(function(r){
+    return '<tr>'+
+      '<td class="part mono">'+esc(r.part)+'</td>'+
+      '<td class="num">'+fmt(r.reels)+'</td>'+
+      '<td class="code mono">'+esc(r.code||"—")+'</td>'+
+      '<td class="num">'+fmt(r.total)+'</td>'+
+      '<td class="status"><span class="st done">已確認</span>'+
+      '<button type="button" class="reprintBtn" data-id="'+esc(r.id)+'">補印</button></td></tr>';
+  }));
+  var box=$("confirmRows");
+  box.innerHTML=rows.length?rows.join(""):'<tr><td class="emptyCell" colspan="5">0</td></tr>';
+  Array.prototype.forEach.call(box.querySelectorAll(".cfrow"),function(row){
+    var inp=row.querySelector(".cfRolls");
+    inp.addEventListener("input",function(){updateCfCard(row)});
+    inp.addEventListener("focus",function(){inp.select()});
+    updateCfCard(row);
   });
-  var rows=cloudConfirmed().slice().reverse().slice(0,50);
-  $("confirmedRows").innerHTML=rows.length?rows.map(function(r){
-    return '<div class="item"><div class="main">'+
-      (r.code?'<span class="code mono">'+esc(r.code)+'</span> ':'')+
-      '<span class="part mono">'+esc(r.part)+'</span>'+
-      '<div class="sub">'+esc(r.person||"未標記")+" 掃的 · "+esc(fmtCloudTime(r.ts))+'</div></div>'+
-      '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">共 '+fmt(r.total)+' 顆</div></div>'+
-      '<button type="button" class="reprintBtn" data-id="'+esc(r.id)+'">補印</button></div>';
-  }).join(""):'<div class="empty">還沒有</div>';
-  Array.prototype.forEach.call($("confirmedRows").querySelectorAll(".reprintBtn"),function(b){
+  Array.prototype.forEach.call(box.querySelectorAll(".cfPrintBtn"),function(b){
+    b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,true,openPrintWindow(),b.closest(".cfrow"))});
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".rejectBtn"),function(b){
+    b.addEventListener("click",function(){cloudAction("reject",b.dataset.id,b,false,null,b.closest(".cfrow"))});
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".reprintBtn"),function(b){
     b.addEventListener("click",function(){
       var r=cloudConfirmed().filter(function(x){return x.id===b.dataset.id})[0];
       if(r)printLabels([r]);
     });
   });
 }
-function cfCardNums(card){
-  function n(sel){var el=card?card.querySelector(sel):null;
-    return Math.max(0,Math.floor(Number(String(el?el.value:"").replace(/[,\s]/g,""))||0))}
-  return{rolls:n(".cfRolls"),per:n(".cfPer"),rem:n(".cfRem")};
-}
 function updateCfCard(card){
   if(!card)return null;
-  var n=cfCardNums(card),labels=n.rolls+(n.rem>0?1:0),total=n.rolls*n.per+n.rem;
-  cfEdits[card.dataset.card]=n;
-  var numsEl=card.querySelector(".cfnums");
-  if(numsEl)numsEl.textContent=fmt(labels)+" 捲（貼 "+fmt(labels)+" 張）· 共 "+fmt(total)+" 顆";
-  var lp=card.querySelector(".lpCount");
-  if(lp)lp.textContent="標籤預覽 · 印 "+fmt(labels)+" 張（一捲一張）· QR 內容是料號";
+  var el=card.querySelector(".cfRolls");
+  var rolls=Math.max(0,Math.floor(Number(String(el?el.value:"").replace(/[,\s]/g,""))||0));
+  var per=Number(card.dataset.per)||0,rem=Number(card.dataset.rem)||0;
+  var labels=rolls+(rem>0?1:0),total=rolls*per+rem;
+  cfEdits[card.dataset.card]={rolls:rolls,per:per,rem:rem};
+  var q=card.querySelector(".cfQty");if(q)q.textContent=fmt(total);
   var pb=card.querySelector(".cfPrintBtn");
-  if(pb&&!pb.disabled)pb.textContent="確認並列印（"+fmt(labels)+" 張）";
-  var err=(n.rolls<=0&&n.rem<=0)?"先打捲數，有幾捲打幾捲":(n.rolls>0&&n.per<=0)?"一捲幾顆？打完再確認":"";
-  var errEl=card.querySelector(".cfErr");if(errEl)errEl.textContent=err;
-  Array.prototype.forEach.call(card.querySelectorAll(".cfPrintBtn,.confirmBtn"),function(b){b.disabled=!!err});
-  return{rolls:n.rolls,per:n.per,rem:n.rem,labels:labels,total:total,err:err};
+  var err=(rolls<=0&&rem<=0)?"捲數？":(rolls>0&&per<=0)?"每捲數量？":"";
+  if(pb){pb.textContent="確認並列印（"+fmt(labels)+" 張）";pb.disabled=!!err}
+  return{rolls:rolls,per:per,rem:rem,labels:labels,total:total,err:err};
 }
 function cloudAction(action,id,btn,printAfter,printWin,card){
   var rec=cloudPending().filter(function(r){return r.id===id})[0];
   var edited=null;
   if(action==="confirm"&&rec&&card){
     var c=updateCfCard(card);
-    if(c.err){var f=card.querySelector(c.rolls<=0?".cfRolls":".cfPer");if(f){f.focus();f.select()}
+    if(c.err){var f=card.querySelector(".cfRolls");if(f){f.focus();f.select()}
       if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}return}
     edited={id:rec.id,ts:rec.ts,person:rec.person,part:rec.part,code:rec.code,
       reels:c.rolls,per:c.per,partial:c.rem,labels:c.labels,total:c.total,box:rec.box||""};
@@ -1491,8 +1407,7 @@ function cloudAction(action,id,btn,printAfter,printWin,card){
   }
   job.then(function(){
     delete cfEdits[id];delete cfFixIds[id];
-    toast(action==="confirm"?(oldLeft?"✓ 已確認，舊的那筆還在待確認，請按退回":
-      (printAfter?"✓ 已確認，正在印標籤":"✓ 已確認，進正式資料庫")):"已退回",!!oldLeft);
+    toast(action==="confirm"?"✓":"退回",!!oldLeft);
     return pollCloud(true);
   }).then(function(){
     var toPrint=changed?edited:rec;
@@ -1500,13 +1415,12 @@ function cloudAction(action,id,btn,printAfter,printWin,card){
     else if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}
   }).catch(function(){
     if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}
-    toast("雲端連不上，沒有送出，再按一次");
+    toast("✕");
     pollCloud(true).then(function(){renderConfirm(true)});
   });
 }
 $("openConfirmBtn").addEventListener("click",function(){loadQRCode();renderConfirm(true);show("Confirm");pollCloud(true)});
 $("confirmBack").addEventListener("click",goHome);
-$("printAllBtn").addEventListener("click",function(){printLabels(mergedConfirmed())});
 
 /* ---------- 下載 / 複製已確認（依料號彙總：料號,捲數,編號,數量） ---------- */
 function confirmedExportRows(){
@@ -1514,7 +1428,7 @@ function confirmedExportRows(){
 }
 function downloadExcel(){
   var rows=confirmedExportRows();
-  if(!rows.length){toast("還沒有已確認的，沒東西可下載");return}
+  if(!rows.length){toast("0");return}
   function q(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
   var csv="\ufeff料號,捲數,編號,數量\n"+rows.map(function(r){return r.map(q).join(",")}).join("\n");
   var a=document.createElement("a");
@@ -1523,17 +1437,17 @@ function downloadExcel(){
   a.download="盤點已確認_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+".csv";
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  toast("已確認 "+fmt(rows.length)+" 種料，下載好了");
+  toast("✓ "+fmt(rows.length));
 }
 function copyExcel(){
   var rows=confirmedExportRows();
-  if(!rows.length){toast("還沒有已確認的，沒東西可複製");return}
+  if(!rows.length){toast("0");return}
   var tsv=rows.map(function(r){return r.join("\t")}).join("\n");
-  function done(){toast("複製好了，貼到印標籤 Excel 的 A2",true)}
+  function done(){toast("✓",true)}
   function fallback(){
     var ta=document.createElement("textarea");ta.value=tsv;ta.style.position="fixed";ta.style.opacity="0";
     document.body.appendChild(ta);ta.select();
-    try{document.execCommand("copy");done()}catch(e){toast("複製不成功，改按「下載 Excel」")}
+    try{document.execCommand("copy");done()}catch(e){toast("✕")}
     document.body.removeChild(ta);
   }
   if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -1596,14 +1510,14 @@ function matchScanned(raw){
 function onScanned(raw,format){
   stopScan();closePhotoModal();buzz([70,40,70]);beep(1);
   var m=matchScanned(raw);
-  if(m){pick(m);toast("掃到了："+(m.code||m.part));return}
+  if(m){pick(m);toast("✓ "+(m.code||m.part));return}
   goHome();
   var text=String(raw).trim();
   var is1d=format&&!/qr|data_matrix/i.test(String(format));
   var f=$("scanFail");
   f.textContent=is1d?
-    "掃到一維條碼「"+text+"」，這是原廠號，不是我們的料號。請改掃 QA 小標籤上的 QR，或在下面改打料號：":
-    "掃到的是「"+text+"」，對不到料號。可能掃到原廠標籤了，請改掃 QA 小標籤上的 QR；或在下面改一下：";
+    text+" ✕":
+    text+" ✕";
   f.className="show";
   searchEl.value=text;renderResults();searchEl.focus();searchEl.select();
 }
@@ -1706,7 +1620,7 @@ $("photoManualBtn").addEventListener("click",function(){
   closePhotoModal();goHome();
   if(cand){
     var f=$("scanFail");
-    f.textContent="拍到的是「"+cand.text+"」，對不到料號。在下面改一下，或改拍 QA 小標籤上的 QR：";
+    f.textContent=cand.text+" ✕";
     f.className="show";
     searchEl.value=cand.text;renderResults();searchEl.select();
   }
@@ -1812,8 +1726,8 @@ $("photoInput").addEventListener("change",function(){
   photoUrl=URL.createObjectURL(file);
   photoCandidate=null;
   $("photoThumb").src=photoUrl;
-  $("photoTitle").textContent="辨識中…";
-  $("photoMsg").textContent="正在找 QA 小標籤的 QR…";
+  $("photoTitle").textContent="…";
+  $("photoMsg").textContent="";
   $("photoRetakeRow").style.display="none";
   $("photoAltRow").style.display="none";
   $("photoCancelRow").style.display="";
@@ -1822,7 +1736,7 @@ $("photoInput").addEventListener("change",function(){
   function fail(msg){
     if(seq!==photoSeq)return;
     buzz([120,60,120]);
-    $("photoTitle").textContent="這張辨識不到";
+    $("photoTitle").textContent="✕";
     $("photoMsg").textContent=msg;
     $("photoRetakeRow").style.display="";
     $("photoAltRow").style.display="";
@@ -1833,26 +1747,24 @@ $("photoInput").addEventListener("change",function(){
     Promise.all([loadZXing(),loadJsQR()]).then(function(oks){
       if(seq!==photoSeq)return;
       if(!oks[0]&&!oks[1]&&!getBarcodeDetector()){
-        fail("掃碼程式載不進來（網路擋住了），照片辨識不了。先按「打料號」，網路好了再拍。");
+        fail("✕");
         return;
       }
       decodePhoto(src,W,H,seq,function(i,total){
-        if(seq===photoSeq&&i>3)$("photoMsg").textContent="還在找…（"+i+"／"+total+"）靠近一點、QR 大一點會比較快。";
+        if(seq===photoSeq&&i>3)$("photoMsg").textContent=i+"／"+total;
       }).then(function(res){
         if(seq!==photoSeq||res.aborted)return;
         if(res.match){
           closePhotoModal();buzz([70,40,70]);beep(1);
-          pick(res.match);toast("掃到了："+(res.match.code||res.match.part));
+          pick(res.match);toast("✓ "+(res.match.code||res.match.part));
           return;
         }
         photoCandidate=res.candidates.length?res.candidates[0]:null;
         if(photoCandidate){
           var is1d=photoCandidate.format&&!/qr|data_matrix/i.test(String(photoCandidate.format));
-          fail(is1d?
-            "拍到一維條碼「"+photoCandidate.text+"」，這是原廠號，不是我們的料號。對準 QA 小標籤上的 QR 重拍，或按「打料號」。":
-            "拍到的是「"+photoCandidate.text+"」，對不到料號。可能拍到原廠標籤了，對準 QA 小標籤上的 QR 重拍，或按「打料號」。");
+          fail(photoCandidate.text+" ✕");
         }else{
-          fail("找不到可以辨識的 QR。靠近一點，讓 QA 小標籤的 QR 佔畫面大一點、不要反光，再重拍；或按「打料號」。");
+          fail("✕");
         }
       });
     });
@@ -1865,7 +1777,7 @@ $("photoInput").addEventListener("change",function(){
   function loadViaImg(){
     var img=new Image();
     img.onload=function(){run(img,img.naturalWidth,img.naturalHeight)};
-    img.onerror=function(){fail("照片讀不進來，再拍一次或按「打料號」。")};
+    img.onerror=function(){fail("✕")};
     img.src=photoUrl;
   }
 });
@@ -1942,20 +1854,20 @@ function startCamera(){
   }
   return attempt();
 }
-var SCAN_HINT="掃描中…把 QA 小標籤的 QR 放進框裡，靠近一點（反光就稍微斜一點）";
+var SCAN_HINT="";
 function handleLiveFound(found){
   if(!found||!found.text)return false;
   if(matchScanned(found.text)){onScanned(found.text,found.format);return true}
   var is1d=found.format&&!/qr|data_matrix/i.test(String(found.format));
   if(is1d){
-    setScanMsg("那是原廠條碼，不是我們的料號。把 QA 小標籤的 QR 放進框裡。");
+    setScanMsg("✕");
     liveWrongText="";liveWrongSince=0;
     return false;
   }
   var now=Date.now();
   if(liveWrongText!==found.text){liveWrongText=found.text;liveWrongSince=now}
   if(now-liveWrongSince>4000){onScanned(found.text,found.format);return true}
-  setScanMsg("掃到別的碼「"+found.text+"」，不是我們的料號。對準 QA 小標籤的 QR；真的就是這個碼就繼續對著，幾秒後會用它。");
+  setScanMsg(found.text+" ✕");
   return false;
 }
 function startLiveDecode(video){
@@ -1994,7 +1906,7 @@ function startLiveDecode(video){
     if(video.readyState<2||!video.videoWidth){scanTimer=setTimeout(frame,120);return}
     if(!shownRes){
       shownRes=true;
-      $("scanRes").textContent="相機 "+video.videoWidth+"×"+video.videoHeight;
+      $("scanRes").textContent=video.videoWidth+"×"+video.videoHeight;
     }
     var t0=Date.now();
     /* BarcodeDetector 平行跑（有就用，直接餵 video），不擋主迴圈 */
@@ -2022,17 +1934,16 @@ function showCamHelp(title,steps){
   $("scanWrap").style.display="none";
   $("zoomRow").style.display="none";
   var h=$("camHelp");
-  h.innerHTML="<b>這樣開：</b><ol>"+steps.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+
-    "</ol>開好回來再按一次「掃標籤」。急的話先按下面「拍標籤（備案）」，一樣能掃。";
+  h.innerHTML="<ol>"+steps.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ol>";
   h.classList.add("show");
-  var pb=$("photoBtn");pb.classList.add("photoBig");pb.textContent="拍標籤（備案）";
+  var pb=$("photoBtn");pb.classList.add("photoBig");pb.textContent="拍標籤";
 }
 function camDeniedSteps(){
   var steps=[];
-  if(IN_APP)steps.push(IS_IOS?"先改用 Safari 開這個連結（App 裡相機常被擋）":"先改用 Chrome 開這個連結（App 裡相機常被擋）");
-  if(IS_IOS)steps.push("到 iPhone「設定 → Safari → 相機」，選「允許」","回 Safari 重新整理這一頁，再按「掃標籤」");
-  else if(IS_ANDROID)steps.push("點 Chrome 網址列左邊的圖示 →「權限 → 相機」，選「允許」（或右上 ⋮ → 設定 → 網站設定 → 相機 → 允許）","回來再按一次「掃標籤」");
-  else steps.push("點瀏覽器網址列左邊的圖示，把「相機」改成「允許」","回來再按一次「掃標籤」");
+  if(IN_APP)steps.push(IS_IOS?"Safari 開":"Chrome 開");
+  if(IS_IOS)steps.push("設定 → Safari → 相機 → 允許","重新整理");
+  else if(IS_ANDROID)steps.push("權限 → 相機 → 允許","重新整理");
+  else steps.push("相機 → 允許","重新整理");
   return steps;
 }
 $("scanBtn").addEventListener("click",function(){
@@ -2041,18 +1952,18 @@ $("scanBtn").addEventListener("click",function(){
   updateWakeLock();
   $("scanWrap").style.display="";
   $("camHelp").classList.remove("show");
-  var pb=$("photoBtn");pb.classList.remove("photoBig");pb.textContent="拍標籤（備案）";
+  var pb=$("photoBtn");pb.classList.remove("photoBig");pb.textContent="拍標籤";
   loadZXing();loadJsQR();
   $("scanRes").textContent="";
   if(!window.isSecureContext){
-    showCamHelp("這個連結不是 https，手機不給用即時相機。",camDeniedSteps());
+    showCamHelp("✕",camDeniedSteps());
     return;
   }
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    showCamHelp("這台裝置開不了即時相機。",camDeniedSteps());
+    showCamHelp("✕",camDeniedSteps());
     return;
   }
-  setScanMsg("正在開相機…（第一次要按允許）");
+  setScanMsg("…");
   startCamera().then(function(stream){
     if(!$("scanModal").classList.contains("open")){
       stream.getTracks().forEach(function(t){t.stop()});return;
@@ -2077,7 +1988,7 @@ $("scanBtn").addEventListener("click",function(){
       Promise.all([loadZXing(),loadJsQR()]).then(function(oks){
         if(!scanning)return;
         if(!oks[0]&&!oks[1]&&!getBarcodeDetector())
-          setScanMsg("掃碼程式載不進來（網路擋住了）。改按下面「拍標籤（備案）」。");
+          setScanMsg("✕");
       });
     }
     var playP=video.play();
@@ -2086,18 +1997,18 @@ $("scanBtn").addEventListener("click",function(){
   }).catch(function(e){
     var name=e&&e.name;
     if(name==="NotAllowedError"||name==="SecurityError")
-      showCamHelp("相機沒有允許，所以黑畫面。",camDeniedSteps());
+      showCamHelp("✕",camDeniedSteps());
     else if(name==="NotFoundError"||name==="OverconstrainedError")
-      showCamHelp("找不到可以用的相機。",camDeniedSteps());
+      showCamHelp("✕",camDeniedSteps());
     else if(name==="NotReadableError"||name==="AbortError")
-      showCamHelp("相機被其他 App 占用了。",["把正在用相機的 App（相機、LINE 掃碼等）關掉","回來再按一次「掃標籤」"]);
+      showCamHelp("✕",["關掉相機 App","重新整理"]);
     else
-      showCamHelp("相機開不起來。",camDeniedSteps());
+      showCamHelp("✕",camDeniedSteps());
   });
 });
 $("photoBtn").addEventListener("click",function(){stopScan();openPhotoPicker()});
 
-renderAll();renderWho();renderCloudLine();initInstallHint();
+renderAll();renderWho();renderCloudLine();
 $("modePhoneBtn").classList.toggle("on",scanMode==="phone");
 $("modeGunBtn").classList.toggle("on",scanMode==="gun");
 if(scanMode==="gun")goGun();
@@ -2108,12 +2019,12 @@ setInterval(function(){pollCloud()},5000);
 setInterval(function(){flushQueue()},15000);
 window.addEventListener("online",function(){
   renderCloudLine();
-  toast(unsentRows().length?"連回網路了，待送的正在送出…":"連回網路了");
+  toast("✓");
   pollCloud(true);flushQueue();
 });
 window.addEventListener("offline",function(){
   renderCloudLine();
-  toast(unsentRows().length?"離線了，待送 "+fmt(unsentRows().length)+" 筆先存在這台":"離線了，掃的會先存在這台",true);
+  toast("✕",true);
 });
 </script>
 </body>
