@@ -2,5 +2,5 @@
 chcp 65001 >nul
 cd /d %~dp0
 python -m pip install openpyxl --quiet
-python 素情電腦同步程式.py
+python sync.py
 pause
