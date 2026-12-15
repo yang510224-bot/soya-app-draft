@@ -226,14 +226,15 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #gunAutoPrintBtn.off{background:var(--panel);color:var(--mut);border-color:var(--line)}
 /* ---------- 印標籤（GODEX / JayRay，紙張 50x20、驅動方向橫向、頁面不旋轉） ---------- */
 .printHint{margin-top:14px;background:var(--amberbg);color:var(--amber);border-radius:16px;padding:14px 16px;font-weight:800;line-height:1.65;font-size:17px}
+/* 預覽與實印同比例（50x20mm，1mm=2cqw）：料號 10.5pt、編號 20pt、QR 15mm、左欄約 30mm */
 .labelPreview{margin-top:14px;width:min(420px,100%);aspect-ratio:50/20;background:#fff;color:#000;border:2px solid var(--line);border-radius:10px;
- display:flex;align-items:center;gap:12px;padding:18px 28px;overflow:hidden}
-.labelPreview .lpText{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:2px 0}
-.labelPreview .lpPart{font-size:18px;font-weight:900;line-height:1.2;word-break:break-all}
-.labelPreview .lpCode{font-size:34px;font-weight:900;line-height:1.05;word-break:break-all}
-.labelPreview .lpCode.none{font-size:20px;color:var(--warn)}
-.labelPreview .qrSlot{width:80px;height:80px;flex:none;display:flex;align-items:center;justify-content:center}
-.labelPreview .qrSlot img,.labelPreview .qrSlot canvas,.labelPreview .qrSlot table{width:80px!important;height:80px!important}
+ display:flex;align-items:center;gap:1%;padding:3.8% 5%;overflow:hidden;container-type:inline-size}
+.labelPreview .lpText{flex:none;width:59cqw;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:100%}
+.labelPreview .lpPart{font-size:18px;font-size:7.4cqw;font-weight:900;line-height:1.15;word-break:break-all;overflow:hidden}
+.labelPreview .lpCode{font-size:34px;font-size:14.1cqw;font-weight:900;line-height:1.05;white-space:nowrap;letter-spacing:-.02em}
+.labelPreview .lpCode.none{font-size:20px;font-size:7cqw;color:var(--warn);white-space:normal}
+.labelPreview .qrSlot{width:30cqw;height:30cqw;flex:none;display:flex;align-items:center;justify-content:center}
+.labelPreview .qrSlot img,.labelPreview .qrSlot canvas,.labelPreview .qrSlot table{width:100%!important;height:100%!important}
 .cfPrintBtn{flex:2;min-height:78px;border:none;border-radius:18px;background:var(--acc);color:#fff;font-size:30px;font-weight:900}
 .cfPrintBtn:hover{background:var(--acc2)}
 .cfPrintBtn:disabled{opacity:.55}
@@ -1215,7 +1216,8 @@ function qrDataUrl(part){
 /* 獨立標籤文件：純黑字白底、inline style。實體白標 50x20mm（使用者實量），內容 46x17mm 置中
    （左右各留 2mm、上下各留 1.5mm）。定案預設不旋轉：頁面盒 50x20mm
    （@page 同尺寸），配合驅動方向橫向，內容完整落在單張白標內，不跨張。
-   @page 尺寸跟著頁面盒走，一張標籤就是一頁，不被分頁切開。 */
+   @page 尺寸跟著頁面盒走，一張標籤就是一頁，不被分頁切開。
+   版面照原標籤照片比例：左欄約 30mm（29.5mm），料號 10.5pt、編號 20pt、QR 15mm。 */
 function buildLabelDoc(items,rotate){
   var labels=[];
   (items||[]).forEach(function(r){
@@ -1232,13 +1234,13 @@ function buildLabelDoc(items,rotate){
       '<div class="label" style="position:absolute;width:46mm;height:17mm;box-sizing:border-box;'+
       (rotate?'left:0;top:0;transform:translate(-13mm,16.5mm) rotate(90deg);transform-origin:center center;'
               :'left:2mm;top:1.5mm;')+
-      'padding:.8mm 1mm;display:flex;align-items:center;gap:1.2mm;background:#fff;color:#000">'+
-      '<div style="flex:1;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:.3mm 0">'+
-      '<div style="'+mono+'font-size:11pt;font-weight:900;line-height:1.15;word-break:break-all;overflow:hidden;color:#000">'+esc(r.part)+'</div>'+
-      '<div style="'+mono+'font-size:'+(r.code?"16pt":"10pt")+';font-weight:900;line-height:1.05;word-break:break-all;color:#000">'+
+      'padding:.4mm .5mm;display:flex;align-items:center;gap:.5mm;background:#fff;color:#000">'+
+      '<div style="flex:none;width:29.5mm;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between">'+
+      '<div style="'+mono+'font-size:10.5pt;font-weight:900;line-height:1.15;word-break:break-all;overflow:hidden;color:#000">'+esc(r.part)+'</div>'+
+      '<div style="'+mono+'font-size:'+(r.code?"20pt":"10pt")+';font-weight:900;line-height:1.05;white-space:nowrap;letter-spacing:-.02em;color:#000">'+
       esc(r.code||"沒有編號")+'</div></div>'+
-      (qr?'<img src="'+qr+'" alt="" style="width:13mm;height:13mm;flex:none;box-sizing:border-box;padding:.5mm;background:#fff">':
-          '<div style="width:13mm;height:13mm;flex:none"></div>')+
+      (qr?'<img src="'+qr+'" alt="" style="width:15mm;height:15mm;flex:none;box-sizing:border-box;padding:.5mm;background:#fff">':
+          '<div style="width:15mm;height:15mm;flex:none"></div>')+
       '</div></div>';
   }).join("");
   var html='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'+
