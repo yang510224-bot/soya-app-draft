@@ -78,7 +78,15 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .q{font-size:36px;font-weight:900;margin:24px 0 12px}
 .stepper{display:flex;gap:12px;align-items:stretch}
 .stepper button{width:82px;min-height:86px;font-size:46px;font-weight:900;border-radius:20px;background:var(--panel)}
-#rolls{flex:1;min-width:0;text-align:center;font-size:54px;font-weight:900;min-height:86px;padding:6px}
+#rolls{flex:1;min-width:0;text-align:center;font-size:54px;font-weight:900;min-height:86px;padding:6px;border-color:var(--acc)}
+#rolls::placeholder{font-size:32px;color:var(--grey)}
+.q .qhint{font-size:20px;color:var(--mut);margin-left:10px}
+#gunCfRolls{border-color:var(--acc)}
+.cfEditGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;text-align:center}
+.cfEditGrid label{display:block;font-size:18px;font-weight:900;color:var(--mut);margin-bottom:6px}
+.cfEditGrid input{width:100%;min-height:72px;font-size:40px;font-weight:900;text-align:center;padding:6px 4px}
+.cfEditGrid .cfRolls{border-color:var(--acc)}
+.cfErr{color:var(--warn);font-weight:900;font-size:19px;min-height:1.3em;margin-top:6px;text-align:center}
 .unit{align-self:center;font-size:26px;font-weight:900}
 .rowline{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
 .rowline label{font-size:23px;font-weight:800}
@@ -301,7 +309,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 
 <div class="modal" id="gunConfirmModal" role="dialog" aria-modal="true" aria-label="確認這堆">
   <div class="box">
-    <h3 id="gunCfTitle">繼續掃 +1，或打捲數 Enter 加入</h3>
+    <h3 id="gunCfTitle">有幾捲打幾捲，或繼續掃 +1</h3>
     <div class="gunLabel">料號</div>
     <div class="gunPart mono" id="gunCfPart"></div>
     <div class="gunLabel">金立鑫編號</div>
@@ -331,10 +339,10 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <div id="pickedCode"></div>
   <div id="dupNote"></div>
 
-  <div class="q">幾捲？</div>
+  <div class="q">幾捲？<span class="qhint">有幾捲打幾捲</span></div>
   <div class="stepper">
     <button id="minusBtn" type="button" tabindex="-1" aria-label="少一捲">－</button>
-    <input id="rolls" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" min="0" step="1" placeholder="0" aria-label="幾捲">
+    <input id="rolls" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" min="0" step="1" placeholder="數一數" aria-label="幾捲">
     <span class="unit">捲</span>
     <button id="plusBtn" type="button" tabindex="-1" aria-label="多一捲">＋</button>
   </div>
@@ -386,7 +394,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <div class="printHint">一次設好就不用再調：GODEX 列印喜好設定方向改<b>橫向</b>；列印視窗選印表機 <b>GODEX</b>（那台 JayRay 標籤機）、<b>紙張 50x20</b>（沒有就新增：寬 50mm、高 20mm）、<b>方向橫向、邊界無</b>、縮放 <b>100%</b>，之後會記住，按列印直接出標籤。</div>
 
   <div class="sec">待確認</div>
-  <div class="secsub">小幫手掃的會自己跳進來，新的會亮起來。眼睛核對下面標籤預覽，沒錯按「確認並列印」，進正式資料庫並直接印，一捲一張。</div>
+  <div class="secsub">小幫手掃的會自己跳進來，新的會亮起來。捲數不對直接改下面大字（有幾捲打幾捲），總數量和印幾張自己算；沒錯按「確認並列印」，進正式資料庫並直接印，一捲一張。</div>
   <div id="pendingList"></div>
 
   <div class="sec">已確認（正式資料庫）</div>
@@ -616,6 +624,7 @@ function updateCalc(){
   if(n.rem>0)parts.push("零數 "+fmt(n.rem));
   $("calcSub").textContent=parts.join(" ＋ ");
   addBtn.classList.toggle("notready",!(picked&&total>0&&labels>0&&!(n.rolls>0&&n.per<=0)));
+  addBtn.textContent=labels>0?"加入 "+fmt(labels)+" 捲，下一堆":"加入，下一堆";
   return{total:total,labels:labels};
 }
 [rollsEl,perEl,remEl].forEach(function(el){el.addEventListener("input",function(){errEl.textContent="";updateCalc()})});
@@ -775,7 +784,9 @@ function updateGunCf(){
     eq.textContent=n.rolls>0?"一捲幾顆打完，總數量自己算":"總數量打完自己算";
   }
   $("gunCfTitle").textContent=(n.rolls>0&&n.per<=0)?"看標籤，打一捲幾顆":
-    "繼續掃 +1，或打捲數 Enter 加入";
+    "有幾捲打幾捲，或繼續掃 +1";
+  $("gunCfOk").textContent=labels>0?(gunAutoPrint?"加入並印 "+fmt(labels)+" 張（Enter）":"加入 "+fmt(labels)+" 捲，下一堆（Enter）"):
+    (gunAutoPrint?"加入並列印（Enter）":"加入，下一堆（Enter）");
   if(!gunCfHasLetters())
     gunCfSnapshot={rolls:$("gunCfRolls").value,per:$("gunCfPer").value,rem:$("gunCfRem").value};
   return{total:total,labels:labels};
@@ -1074,7 +1085,7 @@ function pollCloud(force){
       var until=Date.now()+15000;
       fresh.forEach(function(id){freshUntil[id]=until});
       if($("screenConfirm").classList.contains("active")){beep(2);buzz()}
-      setTimeout(function(){if($("screenConfirm").classList.contains("active"))renderConfirm(true)},15500);
+      setTimeout(function(){if($("screenConfirm").classList.contains("active"))renderConfirm()},15500);
     }
     syncLocalWithCloud();
     renderCloudLine();
@@ -1153,7 +1164,7 @@ function labelPreviewHtml(r){
     '<div class="lpPart mono">'+esc(r.part)+'</div>'+
     '<div class="lpCode mono'+(r.code?"":" none")+'">'+esc(r.code||"沒有編號")+'</div></div>'+
     '<div class="qrSlot" data-qr="'+esc(r.part)+'"></div></div>'+
-    '<div class="cfsub">標籤預覽 · 印 '+fmt(r.labels)+' 張（一捲一張）· QR 內容是料號</div>';
+    '<div class="cfsub lpCount">標籤預覽 · 印 '+fmt(r.labels)+' 張（一捲一張）· QR 內容是料號</div>';
 }
 function fillPreviewQRs(scope){
   loadQRCode().then(function(ok){
@@ -1342,10 +1353,14 @@ function renderConfirmStatus(){
     "雲端連不上，正在重試…（確認前先檢查網路）")+(unsent?" · 這台待送 "+fmt(unsent)+" 筆":"");
 }
 var lastConfirmSig="";
+var cfEdits={},cfFixIds={}; /* 素情改過的捲數先記著，雲端每5秒重畫不吃掉 */
 function renderConfirm(force){
   renderConfirmStatus();
-  var sig=cloudRecords.map(function(r){return [r.sheet,r.id,r.part,r.code,r.labels,r.total].join("|")}).join(",");
+  var sig=cloudRecords.map(function(r){return [r.sheet,r.id,r.part,r.code,r.reels,r.per,r.partial,r.labels,r.total].join("|")}).join(",");
   if(!force&&sig===lastConfirmSig)return;
+  /* 素情正在改捲數時不重畫（不搶游標），改完離開欄位後下次輪詢自己補上新堆 */
+  var ae=document.activeElement;
+  if(!force&&ae&&ae.tagName==="INPUT"&&$("pendingList").contains(ae))return;
   lastConfirmSig=sig;
   var pend=cloudPending().slice().sort(function(a,b){return String(a.ts)<String(b.ts)?-1:1});
   var box=$("pendingList");
@@ -1353,28 +1368,40 @@ function renderConfirm(force){
     box.innerHTML='<div class="empty">現在沒有待確認的。<br>小幫手掃到新的，會自己跳出來。</div>';
   }else{
     box.innerHTML=pend.map(function(r){
-      var breakdown=(r.reels>0?fmt(r.reels)+" 捲 × "+fmt(r.per):"")+
-        (r.partial>0?(r.reels>0?" ＋ ":"")+"零數 "+fmt(r.partial):"");
-      return '<div class="cfcard'+(freshUntil[r.id]>Date.now()?" fresh":"")+'">'+
+      var ed=cfEdits[r.id]||{rolls:r.reels,per:r.per,rem:r.partial};
+      var labels=ed.rolls+(ed.rem>0?1:0),total=ed.rolls*ed.per+ed.rem;
+      return '<div class="cfcard'+(freshUntil[r.id]>Date.now()?" fresh":"")+'" data-card="'+esc(r.id)+'">'+
         '<div>'+(r.code?'<span class="cfcode mono">'+esc(r.code)+'</span>':'<span class="cfcode none">沒有編號</span>')+
         ' <span class="cfpart mono">'+esc(r.part)+'</span></div>'+
-        '<div class="cfsub">'+esc(r.person||"未標記")+" 掃的 · "+esc(fmtCloudTime(r.ts))+
-        (breakdown?" · "+esc(breakdown):"")+(r.box?" · "+esc(r.box):"")+'</div>'+
-        '<div class="cfnums">'+fmt(r.labels)+' 捲（貼 '+fmt(r.labels)+' 張）· 共 '+fmt(r.total)+' 顆</div>'+
-        labelPreviewHtml(r)+
-        '<div class="cfbtns"><button type="button" class="cfPrintBtn" data-id="'+esc(r.id)+'">確認並列印（'+fmt(r.labels)+' 張）</button>'+
+        '<div class="cfsub">'+esc(r.person||"未標記")+" 掃的 · "+esc(fmtCloudTime(r.ts))+(r.box?" · "+esc(r.box):"")+'</div>'+
+        '<div class="cfEditGrid">'+
+        '<div><label>捲數（捲）</label><input class="cfRolls" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="數一數" aria-label="捲數" value="'+(ed.rolls||"")+'"></div>'+
+        '<div><label>每捲數量（顆）</label><input class="cfPer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="看標籤" aria-label="每捲數量" value="'+(ed.per||"")+'"></div>'+
+        '<div><label>零數（顆）</label><input class="cfRem" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" aria-label="零數" value="'+(ed.rem||"")+'"></div>'+
+        '</div>'+
+        '<div class="cfnums">'+fmt(labels)+' 捲（貼 '+fmt(labels)+' 張）· 共 '+fmt(total)+' 顆</div>'+
+        '<div class="cfErr"></div>'+
+        labelPreviewHtml({part:r.part,code:r.code,labels:labels})+
+        '<div class="cfbtns"><button type="button" class="cfPrintBtn" data-id="'+esc(r.id)+'">確認並列印（'+fmt(labels)+' 張）</button>'+
         '<button type="button" class="rejectBtn" data-id="'+esc(r.id)+'">退回</button></div>'+
         '<div class="cfSubBtns"><button type="button" class="confirmBtn" data-id="'+esc(r.id)+'">確認不印</button></div></div>';
     }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".cfcard"),function(card){
+      Array.prototype.forEach.call(card.querySelectorAll("input"),function(inp){
+        inp.addEventListener("input",function(){updateCfCard(card)});
+        inp.addEventListener("focus",function(){inp.select()});
+      });
+      updateCfCard(card);
+    });
     fillPreviewQRs(box);
     Array.prototype.forEach.call(box.querySelectorAll(".cfPrintBtn"),function(b){
-      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,true,openPrintWindow())});
+      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,true,openPrintWindow(),b.closest(".cfcard"))});
     });
     Array.prototype.forEach.call(box.querySelectorAll(".confirmBtn"),function(b){
-      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,false)});
+      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b,false,null,b.closest(".cfcard"))});
     });
     Array.prototype.forEach.call(box.querySelectorAll(".rejectBtn"),function(b){
-      b.addEventListener("click",function(){cloudAction("reject",b.dataset.id,b)});
+      b.addEventListener("click",function(){cloudAction("reject",b.dataset.id,b,false,null,b.closest(".cfcard"))});
     });
   }
   var conf=mergedConfirmed();
@@ -1407,20 +1434,74 @@ function renderConfirm(force){
     });
   });
 }
-function cloudAction(action,id,btn,printAfter,printWin){
+function cfCardNums(card){
+  function n(sel){var el=card?card.querySelector(sel):null;
+    return Math.max(0,Math.floor(Number(String(el?el.value:"").replace(/[,\s]/g,""))||0))}
+  return{rolls:n(".cfRolls"),per:n(".cfPer"),rem:n(".cfRem")};
+}
+function updateCfCard(card){
+  if(!card)return null;
+  var n=cfCardNums(card),labels=n.rolls+(n.rem>0?1:0),total=n.rolls*n.per+n.rem;
+  cfEdits[card.dataset.card]=n;
+  var numsEl=card.querySelector(".cfnums");
+  if(numsEl)numsEl.textContent=fmt(labels)+" 捲（貼 "+fmt(labels)+" 張）· 共 "+fmt(total)+" 顆";
+  var lp=card.querySelector(".lpCount");
+  if(lp)lp.textContent="標籤預覽 · 印 "+fmt(labels)+" 張（一捲一張）· QR 內容是料號";
+  var pb=card.querySelector(".cfPrintBtn");
+  if(pb&&!pb.disabled)pb.textContent="確認並列印（"+fmt(labels)+" 張）";
+  var err=(n.rolls<=0&&n.rem<=0)?"先打捲數，有幾捲打幾捲":(n.rolls>0&&n.per<=0)?"一捲幾顆？打完再確認":"";
+  var errEl=card.querySelector(".cfErr");if(errEl)errEl.textContent=err;
+  Array.prototype.forEach.call(card.querySelectorAll(".cfPrintBtn,.confirmBtn"),function(b){b.disabled=!!err});
+  return{rolls:n.rolls,per:n.per,rem:n.rem,labels:labels,total:total,err:err};
+}
+function cloudAction(action,id,btn,printAfter,printWin,card){
   var rec=cloudPending().filter(function(r){return r.id===id})[0];
+  var edited=null;
+  if(action==="confirm"&&rec&&card){
+    var c=updateCfCard(card);
+    if(c.err){var f=card.querySelector(c.rolls<=0?".cfRolls":".cfPer");if(f){f.focus();f.select()}
+      if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}return}
+    edited={id:rec.id,ts:rec.ts,person:rec.person,part:rec.part,code:rec.code,
+      reels:c.rolls,per:c.per,partial:c.rem,labels:c.labels,total:c.total,box:rec.box||""};
+  }
+  var changed=!!edited&&(edited.reels!==rec.reels||edited.per!==rec.per||edited.partial!==rec.partial);
+  if(card)Array.prototype.forEach.call(card.querySelectorAll("button,input"),function(el){el.disabled=true});
   btn.disabled=true;
   btn.textContent=action==="confirm"?"確認中…":"退回中…";
-  cloudPost({action:action,ids:[id],by:currentUser||"素情"}).then(function(){
-    toast(action==="confirm"?(printAfter?"✓ 已確認，正在印標籤":"✓ 已確認，進正式資料庫"):"已退回");
+  var by=currentUser||"素情",oldLeft=false;
+  var job;
+  if(changed){
+    /* 雲端沒有改數字的接口：改好的先新增一筆並確認進正式資料庫，再退回舊筆。
+       重按時沿用同一新 id 並先看雲端狀態，不會重複新增。 */
+    if(!cfFixIds[id])cfFixIds[id]=Date.now()+"-fix-"+Math.random().toString(36).slice(2,7);
+    edited.id=cfFixIds[id];
+    var exist=cloudRecords.filter(function(r){return r.id===edited.id})[0];
+    job=Promise.resolve();
+    if(!exist)job=job.then(function(){return cloudPost({action:"add",record:{
+      id:edited.id,ts:edited.ts||new Date().toISOString(),person:edited.person||"",
+      part:edited.part,code:edited.code||"",reels:edited.reels,per:edited.per,
+      partial:edited.partial,labels:edited.labels,total:edited.total,box:edited.box||""}})});
+    if(!(exist&&exist.sheet==="正式資料庫"))
+      job=job.then(function(){return cloudPost({action:"confirm",ids:[edited.id],by:by})});
+    job=job.then(function(){
+      return cloudPost({action:"reject",ids:[id],by:by}).catch(function(){oldLeft=true});
+    });
+  }else{
+    job=cloudPost({action:action,ids:[id],by:by});
+  }
+  job.then(function(){
+    delete cfEdits[id];delete cfFixIds[id];
+    toast(action==="confirm"?(oldLeft?"✓ 已確認，舊的那筆還在待確認，請按退回":
+      (printAfter?"✓ 已確認，正在印標籤":"✓ 已確認，進正式資料庫")):"已退回",!!oldLeft);
     return pollCloud(true);
   }).then(function(){
-    if(action==="confirm"&&printAfter&&rec)printLabels([rec],printWin);
+    var toPrint=changed?edited:rec;
+    if(action==="confirm"&&printAfter&&toPrint)printLabels([toPrint],printWin);
     else if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}
   }).catch(function(){
     if(printWin&&!printWin.closed)try{printWin.close()}catch(e){}
     toast("雲端連不上，沒有送出，再按一次");
-    renderConfirm(true);
+    pollCloud(true).then(function(){renderConfirm(true)});
   });
 }
 $("openConfirmBtn").addEventListener("click",function(){loadQRCode();renderConfirm(true);show("Confirm");pollCloud(true)});
