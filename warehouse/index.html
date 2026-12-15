@@ -2,7 +2,14 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b6e4f">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#095c42">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="盤點">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <title>倉庫盤點快速輸入</title>
 <style>
 :root{color-scheme:light dark;
@@ -13,14 +20,14 @@
 --acc:#1f9d72;--acc2:#25b585;--warn:#ff8a80;--warnbg:#3d1d1a;--amber:#ffcf6b;--amberbg:#3a2f14;--sel:#17352a;--chip:#26333f;--grey:#5c6b78}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:18px}
-button{font:inherit;cursor:pointer;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:18px;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:56px;touch-action:manipulation}
 button:active{transform:translateY(1px)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:14px}
 input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
 .mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.02em}
-.screen{display:none;max-width:680px;margin:0 auto;padding:20px 18px 150px}
+.screen{display:none;max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) 150px calc(18px + env(safe-area-inset-left,0px))}
 .screen.active{display:block}
 
 /* ---------- 第一畫面：掃標籤 ---------- */
@@ -106,7 +113,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .item .sub{color:var(--mut);font-size:15px;font-weight:700;margin-top:2px}
 .item .nums{text-align:right;font-weight:900;font-size:20px;white-space:nowrap}
 .item .nums .sub{font-size:15px}
-.del{min-height:52px;padding:6px 14px;color:var(--warn);font-weight:900;border-color:var(--warn)}
+.del{min-height:56px;padding:6px 14px;color:var(--warn);font-weight:900;border-color:var(--warn)}
 .empty{color:var(--mut);font-size:21px;font-weight:800;text-align:center;padding:36px 10px;line-height:1.7}
 .smallrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
 .smallrow button{min-height:56px;padding:8px 18px;font-size:18px;font-weight:800}
@@ -116,7 +123,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 /* ---------- 彈窗 / 提示 ---------- */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.open{display:flex}
-.modal .box{background:var(--panel);border-radius:20px;padding:24px;max-width:520px;width:100%}
+.modal .box{background:var(--panel);border-radius:20px;padding:24px;max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow-y:auto}
 .modal h3{margin:0 0 12px;font-size:26px}
 .modal .row{display:flex;gap:12px;margin-top:22px}
 .modal .row button{flex:1;min-height:64px;font-weight:900;font-size:21px}
@@ -126,7 +133,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 #toast{position:fixed;left:50%;bottom:calc(178px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);
  background:var(--ink);color:var(--bg);padding:15px 24px;border-radius:16px;font-weight:900;font-size:20px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%)}
-#whoChip{position:fixed;top:14px;right:16px;z-index:40;min-height:44px;padding:6px 16px;border-radius:999px;
+#whoChip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:40;min-height:56px;padding:6px 16px;border-radius:999px;
  font-size:17px;font-weight:900;color:var(--mut);background:var(--panel)}
 #whoChip b{color:var(--acc)}
 #whoModal{z-index:80}
@@ -164,8 +171,18 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .scanframe{position:absolute;left:50%;top:50%;width:min(64%,300px);aspect-ratio:1;transform:translate(-50%,-50%);
  border:3px solid rgba(255,255,255,.95);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none}
 #zoomRow{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:18px;font-weight:900}
-#zoomRow input{flex:1;min-height:44px;accent-color:var(--acc)}
+#zoomRow input{flex:1;height:56px;accent-color:var(--acc)}
 #zoomVal{min-width:52px;text-align:right}
+#installHint{display:block;width:min(94vw,540px);margin-top:18px;background:none;border:none;color:var(--mut);
+ font-size:15px;font-weight:700;line-height:1.7;padding:10px 14px;text-align:center}
+#toast.big{font-size:27px;padding:20px 28px;border-radius:20px;line-height:1.45}
+.cloudline .warnline{background:var(--amberbg);border-radius:999px;padding:5px 12px}
+#camHelp{display:none;margin-top:14px;background:var(--amberbg);color:var(--amber);border-radius:14px;
+ padding:16px 18px;font-weight:700;line-height:1.75;font-size:18px}
+#camHelp.show{display:block}
+#camHelp ol{margin:6px 0 0;padding-left:26px}
+#photoBtn.photoBig{background:var(--acc);color:#fff;border:none;font-size:26px;min-height:76px}
+#torchBtn.on{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -188,9 +205,10 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
     <span class="s">對準料捲上的 QR Code 或條碼</span>
   </button>
   <button id="toggleSearch" type="button">掃不到？打料號</button>
+  <button id="installHint" type="button" style="display:none" aria-label="關閉加入主畫面提示"></button>
   <div id="searchWrap">
     <div id="scanFail"></div>
-    <input id="search" class="mono" type="text" placeholder="打料號幾個字就好" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="打料號搜尋">
+    <input id="search" class="mono" type="text" placeholder="打料號幾個字就好" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="打料號搜尋">
     <div id="results"></div>
   </div>
 </section>
@@ -209,14 +227,14 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <div class="q">幾捲？</div>
   <div class="stepper">
     <button id="minusBtn" type="button" aria-label="少一捲">－</button>
-    <input id="rolls" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="幾捲">
+    <input id="rolls" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" min="0" step="1" placeholder="0" aria-label="幾捲">
     <span class="unit">捲</span>
     <button id="plusBtn" type="button" aria-label="多一捲">＋</button>
   </div>
 
   <div class="rowline">
     <label for="per">一捲幾顆？</label>
-    <input id="per" type="number" inputmode="numeric" min="0" step="1" placeholder="看標籤">
+    <input id="per" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="看標籤">
     <span class="hint" id="perHint"></span>
   </div>
 
@@ -224,7 +242,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
   <div id="remWrap">
     <div class="rowline">
       <label for="rem">零數幾顆？</label>
-      <input id="rem" type="number" inputmode="numeric" min="0" step="1" placeholder="照標籤">
+      <input id="rem" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="0" step="1" placeholder="照標籤">
     </div>
     <div id="remNote">零數另外算一捲，也貼一張標籤。</div>
   </div>
@@ -298,13 +316,14 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 <div class="modal" id="scanModal" role="dialog" aria-modal="true">
   <div class="box">
     <h3>掃標籤</h3>
-    <div class="scanwrap">
+    <div class="scanwrap" id="scanWrap">
       <video id="scanVideo" playsinline muted autoplay></video>
       <div class="scanframe" aria-hidden="true"></div>
     </div>
     <div id="zoomRow" style="display:none"><span>放大</span><input id="zoomRange" type="range" aria-label="放大"><span id="zoomVal"></span></div>
     <div id="scanMsg">對準 QA 小標籤的 QR，靠近一點</div>
-    <div class="row"><button id="photoBtn" type="button">拍照辨識</button><button id="scanClose" type="button">不掃了</button></div>
+    <div id="camHelp"></div>
+    <div class="row"><button id="torchBtn" type="button" style="display:none">手電筒</button><button id="photoBtn" type="button">拍照辨識</button><button id="scanClose" type="button">不掃了</button></div>
     <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none">
   </div>
 </div>
@@ -332,16 +351,64 @@ var searchEl=$("search"),resEl=$("results"),rollsEl=$("rolls"),perEl=$("per"),re
 function fmt(n){return Number(n||0).toLocaleString("en-US")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var toastTimer=null;
-function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2800)}
-function buzz(){try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}}
+function toast(msg,big){var t=$("toast");t.textContent=msg;t.classList.toggle("big",!!big);t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},big?3400:2800)}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p||60)}catch(e){}}
+/* 手機平台：iPhone / 安卓分開照顧（加入主畫面、相機權限教學都不同） */
+var UA=navigator.userAgent||"";
+var IS_IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var IS_ANDROID=/Android/i.test(UA);
+var IS_STANDALONE=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+var IN_APP=/Line\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/i.test(UA);
+var currentScreen="Home";
+
+/* ---------- 加入主畫面提示 ---------- */
+function initInstallHint(){
+  var el=$("installHint");
+  if(IS_STANDALONE||(!IS_IOS&&!IS_ANDROID))return;
+  try{if(localStorage.getItem("wh-count-hint-v1"))return}catch(e){}
+  var txt="";
+  if(IN_APP)txt=IS_IOS?"你現在在 App 裡開，相機常被擋。請用 Safari 開這個連結，再按分享 → 加入主畫面，之後像 App 一樣開。"
+    :"你現在在 App 裡開，相機常被擋。請用 Chrome 開這個連結，再按右上 ⋮ → 加入主畫面，之後像 App 一樣開。";
+  else if(IS_IOS)txt=/CriOS|FxiOS|EdgiOS/.test(UA)
+    ?"請改用 Safari 開這個連結，再按分享 → 加入主畫面，之後像 App 一樣開，相機權限只問一次。"
+    :"Safari 分享 → 加入主畫面，之後像 App 一樣開，相機權限只問一次。";
+  else txt="Chrome 右上 ⋮ → 加入主畫面／安裝應用程式，之後像 App 一樣開，相機權限只問一次。";
+  el.textContent=txt+"（點我關閉）";
+  el.style.display="";
+  el.addEventListener("click",function(){
+    el.style.display="none";
+    try{localStorage.setItem("wh-count-hint-v1","1")}catch(e){}
+  });
+}
+
+/* ---------- 螢幕防睡：掃描 / 素情確認時保持亮屏 ---------- */
+var wakeLock=null;
+function wantWake(){return $("scanModal").classList.contains("open")||currentScreen==="Confirm"}
+function releaseWake(){if(wakeLock){var s=wakeLock;wakeLock=null;try{s.release()}catch(e){}}}
+function updateWakeLock(){
+  if(!("wakeLock" in navigator))return;
+  if(wantWake()&&!wakeLock&&!document.hidden){
+    navigator.wakeLock.request("screen").then(function(s){
+      wakeLock=s;
+      s.addEventListener("release",function(){if(wakeLock===s)wakeLock=null});
+      if(!wantWake())releaseWake();
+    }).catch(function(){/* 不支援或被擋就靜靜跳過 */});
+  }else if(!wantWake())releaseWake();
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)return;
+  updateWakeLock();pollCloud(true);flushQueue();
+});
 
 /* ---------- 畫面切換：一次只看一件事 ---------- */
 function show(name){
+  currentScreen=name;
   ["Home","Entry","List","Confirm"].forEach(function(n){
     $("screen"+n).classList.toggle("active",n===name);
     $(n.toLowerCase()+"Bar").style.display=(n===name)?"":"none";
   });
   window.scrollTo(0,0);
+  updateWakeLock();
 }
 function goHome(){
   picked=null;searchEl.value="";resEl.className="";resEl.innerHTML="";results=[];
@@ -466,7 +533,7 @@ function addRow(){
   list.push(row);undoStack.push({type:"add",id:row.id});
   if(n.per>0)perMem[picked.part]=n.per;
   save();buzz();flushQueue();
-  toast("✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲");
+  buzz([50,40,90]);toast("✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲",true);
   goHome();
 }
 addBtn.addEventListener("click",addRow);
@@ -652,11 +719,12 @@ function unsentRows(){return list.filter(function(r){return !r.sent})}
 function renderCloudLine(){
   var el=$("cloudText");if(!el)return;
   var unsent=unsentRows().length,txt;
-  if(cloudOk)txt="雲端共用：待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆";
+  if(!navigator.onLine)txt="離線中，紀錄先存在這台";
+  else if(cloudOk)txt="雲端共用：待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆";
   else txt="雲端連線中…紀錄先存在這台";
-  if(unsent)txt+=" · 待送 "+fmt(unsent)+" 筆";
+  if(unsent)txt+=" · 待送 "+fmt(unsent)+" 筆（連上自動送）";
   el.textContent=txt;
-  el.classList.toggle("warnline",unsent>0||!cloudOk);
+  el.classList.toggle("warnline",unsent>0||!cloudOk||!navigator.onLine);
   var b=$("confirmBadge"),p=cloudPending().length;
   b.textContent=p?fmt(p):"";b.style.display=p?"":"none";
 }
@@ -757,9 +825,10 @@ function mergedConfirmed(){
 }
 function renderConfirmStatus(){
   var el=$("confirmStatus");if(!el)return;
-  el.textContent=cloudOk?
+  var unsent=unsentRows().length;
+  el.textContent=(cloudOk?
     "雲端已連上 · 待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆 · 每 5 秒自動更新":
-    "雲端連不上，正在重試…（確認前先檢查網路）";
+    "雲端連不上，正在重試…（確認前先檢查網路）")+(unsent?" · 這台待送 "+fmt(unsent)+" 筆":"");
 }
 var lastConfirmSig="";
 function renderConfirm(force){
@@ -885,7 +954,7 @@ function matchScanned(raw){
   return best;
 }
 function onScanned(raw,format){
-  stopScan();buzz();beep(1);
+  stopScan();buzz([70,40,70]);beep(1);
   var m=matchScanned(raw);
   if(m){pick(m);toast("掃到了："+(m.code||m.part));return}
   goHome();
@@ -900,16 +969,18 @@ function onScanned(raw,format){
   f.className="show";
   searchEl.value=text;renderResults();searchEl.focus();searchEl.select();
 }
-var scanStream=null,scanRAF=null,zxingReaderInst=null,scanning=false,scanTrack=null;
+var scanStream=null,scanRAF=null,zxingReaderInst=null,scanning=false,scanTrack=null,torchOn=false;
 function setScanMsg(t){$("scanMsg").textContent=t}
 function stopScan(){
   scanning=false;
   if(scanRAF)cancelAnimationFrame(scanRAF);scanRAF=null;
   if(zxingReaderInst){try{zxingReaderInst.reset()}catch(e){}zxingReaderInst=null}
   if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null}
-  scanTrack=null;
+  scanTrack=null;torchOn=false;
   $("zoomRow").style.display="none";
+  var tb=$("torchBtn");tb.style.display="none";tb.classList.remove("on");tb.textContent="手電筒";
   $("scanModal").classList.remove("open");
+  updateWakeLock();
 }
 $("scanClose").addEventListener("click",stopScan);
 function setupZoom(){
@@ -929,6 +1000,20 @@ function setupZoom(){
   $("zoomVal").textContent=Number(cur).toFixed(1)+"×";
   row.style.display="";
 }
+function setupTorch(){
+  var btn=$("torchBtn"),ok=false;
+  try{ok=!!(scanTrack&&scanTrack.getCapabilities&&scanTrack.getCapabilities().torch)}catch(e){}
+  btn.style.display=ok?"":"none";
+}
+$("torchBtn").addEventListener("click",function(){
+  if(!scanTrack||!scanTrack.applyConstraints)return;
+  var next=!torchOn,btn=this;
+  scanTrack.applyConstraints({advanced:[{torch:next}]}).then(function(){
+    torchOn=next;
+    btn.classList.toggle("on",torchOn);
+    btn.textContent=torchOn?"關手電筒":"手電筒";
+  }).catch(function(){btn.style.display="none"});
+});
 $("zoomRange").addEventListener("input",function(){
   var v=Number(this.value);
   $("zoomVal").textContent=v.toFixed(1)+"×";
@@ -962,6 +1047,7 @@ function startBarcodeDetector(video){
     catch(e){try{det=new BarcodeDetector()}catch(e2){startZXing(video);return}}
     (function loop(){
       if(!scanning)return;
+      if(video.readyState<2){scanRAF=requestAnimationFrame(loop);return}
       det.detect(video).then(function(codes){
         if(!scanning)return;
         if(codes&&codes.length&&codes[0].rawValue){onScanned(codes[0].rawValue,codes[0].format);return}
@@ -1001,12 +1087,38 @@ function startZXing(video){
     }
   });
 }
+function showCamHelp(title,steps){
+  setScanMsg(title);
+  $("scanWrap").style.display="none";
+  $("zoomRow").style.display="none";
+  var h=$("camHelp");
+  h.innerHTML="<b>這樣開：</b><ol>"+steps.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+
+    "</ol>開好回來再按一次「掃標籤」。急的話先按下面大顆「拍照辨識」，一樣能掃。";
+  h.classList.add("show");
+  var pb=$("photoBtn");pb.classList.add("photoBig");pb.textContent="拍照辨識（備案）";
+}
+function camDeniedSteps(){
+  var steps=[];
+  if(IN_APP)steps.push(IS_IOS?"先改用 Safari 開這個連結（App 裡相機常被擋）":"先改用 Chrome 開這個連結（App 裡相機常被擋）");
+  if(IS_IOS)steps.push("到 iPhone「設定 → Safari → 相機」，選「允許」","回 Safari 重新整理這一頁，再按「掃標籤」");
+  else if(IS_ANDROID)steps.push("點 Chrome 網址列左邊的圖示 →「權限 → 相機」，選「允許」（或右上 ⋮ → 設定 → 網站設定 → 相機 → 允許）","回來再按一次「掃標籤」");
+  else steps.push("點瀏覽器網址列左邊的圖示，把「相機」改成「允許」","回來再按一次「掃標籤」");
+  return steps;
+}
 $("scanBtn").addEventListener("click",function(){
   unlockAudio();
   $("scanModal").classList.add("open");
+  updateWakeLock();
+  $("scanWrap").style.display="";
+  $("camHelp").classList.remove("show");
+  var pb=$("photoBtn");pb.classList.remove("photoBig");pb.textContent="拍照辨識";
   loadZXing();
+  if(!window.isSecureContext){
+    showCamHelp("這個連結不是 https，手機不給用相機。",camDeniedSteps());
+    return;
+  }
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    setScanMsg("這台裝置開不了即時相機。按「拍照辨識」拍 QA 小標籤的 QR，或關掉改打料號。");
+    showCamHelp("這台裝置開不了即時相機。",camDeniedSteps());
     return;
   }
   setScanMsg("正在開相機…（第一次要按允許）");
@@ -1018,16 +1130,26 @@ $("scanBtn").addEventListener("click",function(){
     scanTrack=stream.getVideoTracks()[0]||null;
     var video=$("scanVideo");
     video.srcObject=stream;
-    setupZoom();
-    return video.play().then(function(){
+    setupZoom();setupTorch();
+    function beginEngine(){
+      if(!scanning)return;
       setScanMsg(SCAN_HINT);
       if("BarcodeDetector" in window)startBarcodeDetector(video);
       else startZXing(video);
-    });
+    }
+    var playP=video.play();
+    if(playP&&playP.then)playP.then(beginEngine,beginEngine);
+    else beginEngine();
   }).catch(function(e){
-    setScanMsg(e&&e.name==="NotAllowedError"?
-      "相機沒有允許：請在瀏覽器設定允許相機後再試。也可以按「拍照辨識」或改打料號。":
-      "相機開不起來。可以按「拍照辨識」，或關掉改打料號。");
+    var name=e&&e.name;
+    if(name==="NotAllowedError"||name==="SecurityError")
+      showCamHelp("相機沒有允許，所以黑畫面。",camDeniedSteps());
+    else if(name==="NotFoundError"||name==="OverconstrainedError")
+      showCamHelp("找不到可以用的相機。",camDeniedSteps());
+    else if(name==="NotReadableError"||name==="AbortError")
+      showCamHelp("相機被其他 App 占用了。",["把正在用相機的 App（相機、LINE 掃碼等）關掉","回來再按一次「掃標籤」"]);
+    else
+      showCamHelp("相機開不起來。",camDeniedSteps());
   });
 });
 /* 拍照辨識備案 */
@@ -1078,13 +1200,21 @@ $("photoInput").addEventListener("change",function(){
   img.src=url;
 });
 
-renderAll();renderWho();renderCloudLine();
+renderAll();renderWho();renderCloudLine();initInstallHint();
 if(!currentUser)$("whoModal").classList.add("open");
 loadZXing();
 pollCloud(true).then(function(){return flushQueue()});
 setInterval(function(){pollCloud()},5000);
 setInterval(function(){flushQueue()},15000);
-window.addEventListener("online",function(){pollCloud(true);flushQueue()});
+window.addEventListener("online",function(){
+  renderCloudLine();
+  toast(unsentRows().length?"連回網路了，待送的正在送出…":"連回網路了");
+  pollCloud(true);flushQueue();
+});
+window.addEventListener("offline",function(){
+  renderCloudLine();
+  toast(unsentRows().length?"離線了，待送 "+fmt(unsentRows().length)+" 筆先存在這台":"離線了，掃的會先存在這台",true);
+});
 </script>
 </body>
 </html>
