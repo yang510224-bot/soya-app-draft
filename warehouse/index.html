@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>倉庫盤點快速輸入</title>
+<style>
+:root{color-scheme:light dark;
+--bg:#eef1f4;--panel:#fff;--ink:#14202b;--mut:#5b6b7a;--line:#cfd8e0;
+--acc:#0b6e4f;--acc2:#095c42;--warn:#b3261e;--warnbg:#fdeceb;--amber:#8a5a00;--amberbg:#fff4d6;
+--sel:#e3f2ec;--chip:#e8edf1;--grey:#9aa7b1}
+@media (prefers-color-scheme:dark){:root{--bg:#10161c;--panel:#1a232d;--ink:#e8eef4;--mut:#9db0c0;--line:#33424f;
+--acc:#1f9d72;--acc2:#25b585;--warn:#ff8a80;--warnbg:#3d1d1a;--amber:#ffcf6b;--amberbg:#3a2f14;--sel:#17352a;--chip:#26333f;--grey:#5c6b78}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:18px}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:14px}
+input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.02em}
+.screen{display:none;max-width:680px;margin:0 auto;padding:20px 18px 150px}
+.screen.active{display:block}
+
+/* ---------- 第一畫面：掃標籤 ---------- */
+#screenHome.active{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100dvh - 96px);padding-bottom:190px}
+#scanBtn{width:min(94vw,540px);height:clamp(250px,44dvh,390px);background:var(--acc);border:none;border-radius:32px;color:#fff;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-shadow:0 10px 28px rgba(11,110,79,.35);transition:height .2s}
+#scanBtn:hover{background:var(--acc2)}
+#scanBtn svg{width:84px;height:84px}
+#scanBtn .t{font-size:clamp(48px,11vw,64px);font-weight:900;line-height:1.1}
+#scanBtn .s{font-size:19px;opacity:.92}
+#screenHome.searching #scanBtn{height:150px}
+#screenHome.searching #scanBtn svg{width:44px;height:44px}
+#screenHome.searching #scanBtn .t{font-size:38px}
+#screenHome.searching #scanBtn .s{display:none}
+#toggleSearch{margin-top:26px;background:none;border:none;font-size:22px;font-weight:700;color:var(--acc);padding:14px 22px;text-decoration:underline;text-underline-offset:5px}
+#searchWrap{display:none;width:min(94vw,540px);margin-top:6px}
+#screenHome.searching #searchWrap{display:block}
+#search{width:100%;min-height:68px;font-size:26px;font-weight:800;text-transform:uppercase;padding:12px 16px}
+#scanFail{display:none;background:var(--amberbg);color:var(--amber);border-radius:14px;padding:14px 16px;font-weight:700;margin-bottom:12px;word-break:break-all;line-height:1.6}
+#scanFail.show{display:block}
+#results{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:none}
+#results.open{display:block}
+.res{padding:16px 18px;cursor:pointer;border-top:1px solid var(--line)}
+.res:first-child{border-top:none}
+.res.on{background:var(--sel)}
+.res .p{font-weight:900;font-size:23px;word-break:break-all}
+.res .c{display:inline-block;background:var(--sel);color:var(--acc);border-radius:8px;padding:1px 10px;font-weight:900;font-size:20px;margin-left:10px;white-space:nowrap}
+.res .c.none{background:var(--warnbg);color:var(--warn);font-size:16px}
+.res .s{color:var(--mut);font-size:15px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nores{padding:18px;line-height:1.7}
+.nores button{margin-top:12px;width:100%;min-height:60px;font-size:20px;font-weight:900;background:var(--acc);color:#fff;border:none}
+
+/* ---------- 底部條 ---------- */
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:2px solid var(--line);
+ padding:14px 18px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.bottombar .inner{max-width:680px;margin:0 auto}
+#openListBtn{width:100%;min-height:64px;border:none;background:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px;font-size:21px;font-weight:800;text-align:left}
+#openListBtn .go{color:var(--acc);font-weight:900;white-space:nowrap}
+#addBtn,#copyBtn,#confirmCopyBtn{width:100%;min-height:78px;border:none;border-radius:20px;background:var(--acc);color:#fff;font-size:29px;font-weight:900}
+#addBtn:hover,#copyBtn:hover,#confirmCopyBtn:hover{background:var(--acc2)}
+#addBtn.notready{background:var(--grey)}
+
+/* ---------- 填捲數畫面 ---------- */
+.backbtn{background:none;border:none;font-size:21px;font-weight:800;color:var(--acc);padding:10px 4px;margin-bottom:8px}
+#pickedPart{font-size:clamp(32px,8vw,46px);font-weight:900;word-break:break-all;line-height:1.25}
+.tag{display:inline-block;background:var(--amberbg);color:var(--amber);border-radius:8px;padding:0 10px;font-size:16px;font-weight:900;vertical-align:middle}
+.codeline{margin-top:12px;font-size:21px;color:var(--mut);font-weight:700}
+.codeline .code{font-size:clamp(32px,8vw,44px);font-weight:900;color:var(--acc);margin-left:8px}
+.alert{margin-top:14px;padding:14px 16px;border-radius:14px;font-weight:800;line-height:1.6}
+.alert.warn{background:var(--warnbg);color:var(--warn)}
+.alert.amber{background:var(--amberbg);color:var(--amber);font-size:17px}
+#codeInput{width:100%;min-height:62px;font-size:26px;font-weight:900;text-transform:uppercase;padding:10px 14px;margin-top:10px}
+.q{font-size:36px;font-weight:900;margin:24px 0 12px}
+.stepper{display:flex;gap:12px;align-items:stretch}
+.stepper button{width:82px;min-height:86px;font-size:46px;font-weight:900;border-radius:20px;background:var(--panel)}
+#rolls{flex:1;min-width:0;text-align:center;font-size:54px;font-weight:900;min-height:86px;padding:6px}
+.unit{align-self:center;font-size:26px;font-weight:900}
+.rowline{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.rowline label{font-size:23px;font-weight:800}
+.rowline input{width:160px;min-height:66px;text-align:center;font-size:32px;font-weight:900;padding:6px 10px}
+.rowline .hint{color:var(--mut);font-size:16px;font-weight:700}
+#remToggle{width:100%;min-height:62px;margin-top:20px;font-size:21px;font-weight:800;border:2px dashed var(--line);background:none;color:var(--mut)}
+#remWrap{display:none}
+#remWrap.open{display:block}
+#remNote{color:var(--mut);font-size:16px;font-weight:700;margin-top:8px}
+.calc{margin-top:22px;background:var(--chip);border-radius:18px;padding:14px;text-align:center}
+.calc .big{font-size:30px;font-weight:900;line-height:1.35}
+.calc .sub{color:var(--mut);font-size:17px;font-weight:700;margin-top:4px}
+.err{color:var(--warn);font-weight:900;font-size:20px;margin-top:14px;min-height:1.3em;text-align:center}
+
+/* ---------- 盤完了畫面 ---------- */
+#screenList h1,#screenConfirm h1{font-size:40px;margin:6px 0 8px}
+#listSummary{font-size:22px;font-weight:800;line-height:1.6}
+.sec{font-size:24px;font-weight:900;margin:34px 0 4px}
+.secsub{color:var(--mut);font-size:16px;font-weight:700;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:15px 16px;border-top:1px solid var(--line)}
+.item:first-child{border-top:none}
+.item .main{flex:1;min-width:0}
+.item .code{font-size:24px;font-weight:900;color:var(--acc)}
+.item .code.none{color:var(--warn);font-size:19px}
+.item .part{font-weight:800;word-break:break-all}
+.item .sub{color:var(--mut);font-size:15px;font-weight:700;margin-top:2px}
+.item .nums{text-align:right;font-weight:900;font-size:20px;white-space:nowrap}
+.item .nums .sub{font-size:15px}
+.del{min-height:52px;padding:6px 14px;color:var(--warn);font-weight:900;border-color:var(--warn)}
+.empty{color:var(--mut);font-size:21px;font-weight:800;text-align:center;padding:36px 10px;line-height:1.7}
+.smallrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+.smallrow button{min-height:56px;padding:8px 18px;font-size:18px;font-weight:800}
+#clearBtn{color:var(--warn);border-color:var(--warn)}
+.copyHint{text-align:center;color:var(--mut);font-weight:700;font-size:16px;margin-top:10px}
+
+/* ---------- 彈窗 / 提示 ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border-radius:20px;padding:24px;max-width:520px;width:100%}
+.modal h3{margin:0 0 12px;font-size:26px}
+.modal .row{display:flex;gap:12px;margin-top:22px}
+.modal .row button{flex:1;min-height:64px;font-weight:900;font-size:21px}
+.btn-danger{color:var(--warn)!important;border-color:var(--warn)!important}
+#scanVideo{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
+#scanMsg{margin-top:14px;font-weight:800;font-size:19px;min-height:1.5em;word-break:break-all;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(178px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);
+ background:var(--ink);color:var(--bg);padding:15px 24px;border-radius:16px;font-weight:900;font-size:20px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#whoChip{position:fixed;top:14px;right:16px;z-index:40;min-height:44px;padding:6px 16px;border-radius:999px;
+ font-size:17px;font-weight:900;color:var(--mut);background:var(--panel)}
+#whoChip b{color:var(--acc)}
+#whoModal{z-index:80}
+#whoModal .box{text-align:center}
+.whoBtn{display:block;width:100%;min-height:84px;margin-top:14px;font-size:32px;font-weight:900;border-radius:20px}
+.whoBtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.seg{display:flex;gap:8px;margin:0 0 12px}
+.seg button{flex:1;min-height:56px;font-size:20px;font-weight:900;border-radius:14px}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grouphead{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:16px 16px 6px;font-size:23px;font-weight:900}
+.grouphead .sub{color:var(--mut);font-size:15px;font-weight:800;white-space:nowrap}
+.pending{display:inline-block;background:var(--amberbg);color:var(--amber);border-radius:7px;padding:0 8px;font-size:14px;font-weight:900}
+/* ---------- 雲端共用 / 素情確認 ---------- */
+.cloudline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px 0;font-size:15px;font-weight:800;color:var(--mut)}
+.cloudline .warnline{color:var(--amber)}
+#openConfirmBtn{border:none;background:none;font-size:19px;font-weight:900;color:var(--acc);padding:8px 2px;white-space:nowrap}
+#confirmBadge{display:inline-block;background:var(--warn);color:#fff;border-radius:999px;min-width:28px;padding:0 8px;margin:0 4px;font-size:16px;line-height:28px;text-align:center;vertical-align:middle}
+#confirmStatus{font-size:19px;font-weight:800;color:var(--mut);line-height:1.6}
+.cfcard{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.cfcard.fresh{border-color:var(--amber);animation:freshPulse 1s ease-in-out 6 alternate}
+@keyframes freshPulse{from{background:var(--amberbg)}to{background:var(--panel)}}
+.cfcode{font-size:clamp(34px,9vw,46px);font-weight:900;color:var(--acc)}
+.cfcode.none{color:var(--warn);font-size:26px}
+.cfpart{font-size:22px;font-weight:800;word-break:break-all}
+.cfsub{color:var(--mut);font-size:17px;font-weight:700;margin-top:4px;line-height:1.5}
+.cfnums{font-size:26px;font-weight:900;margin-top:8px}
+.cfbtns{display:flex;gap:12px;margin-top:16px}
+.confirmBtn{flex:2;min-height:72px;border:none;border-radius:18px;background:var(--acc);color:#fff;font-size:30px;font-weight:900}
+.confirmBtn:hover{background:var(--acc2)}
+.confirmBtn:disabled,.rejectBtn:disabled{opacity:.55}
+.rejectBtn{flex:1;min-height:72px;border-radius:18px;font-size:21px;font-weight:900;color:var(--warn);border-color:var(--warn)}
+/* ---------- 掃描框 / 放大 ---------- */
+.scanwrap{position:relative;border-radius:16px;overflow:hidden;background:#000}
+.scanwrap #scanVideo{display:block;border-radius:0}
+.scanframe{position:absolute;left:50%;top:50%;width:min(64%,300px);aspect-ratio:1;transform:translate(-50%,-50%);
+ border:3px solid rgba(255,255,255,.95);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none}
+#zoomRow{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:18px;font-weight:900}
+#zoomRow input{flex:1;min-height:44px;accent-color:var(--acc)}
+#zoomVal{min-width:52px;text-align:right}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<button id="whoChip" type="button" aria-label="切換是誰在掃">我是 <b id="whoName">？</b> ▾</button>
+<div class="modal" id="whoModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>你是誰？</h3>
+    <div style="color:var(--mut);font-weight:800">選一次就好，之後每一堆會記是誰掃的。</div>
+    <div id="whoBtns"></div>
+    <div class="row" id="whoCancelRow" style="display:none"><button id="whoCancel" type="button">取消</button></div>
+  </div>
+</div>
+
+<!-- 第一畫面 -->
+<section class="screen active" id="screenHome">
+  <button id="scanBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 8v8M11 8v8M14.5 8v8M17.5 8v8"/></svg>
+    <span class="t">掃標籤</span>
+    <span class="s">對準料捲上的 QR Code 或條碼</span>
+  </button>
+  <button id="toggleSearch" type="button">掃不到？打料號</button>
+  <div id="searchWrap">
+    <div id="scanFail"></div>
+    <input id="search" class="mono" type="text" placeholder="打料號幾個字就好" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="打料號搜尋">
+    <div id="results"></div>
+  </div>
+</section>
+<div class="bottombar" id="homeBar"><div class="inner">
+  <button id="openListBtn" type="button"><span id="bottomText">還沒加入任何一堆</span><span class="go">盤完了 ›</span></button>
+  <div class="cloudline"><span id="cloudText">雲端連線中…</span><button id="openConfirmBtn" type="button">素情確認<span id="confirmBadge" style="display:none"></span> ›</button></div>
+</div></div>
+
+<!-- 填捲數 -->
+<section class="screen" id="screenEntry">
+  <button class="backbtn" id="backBtn" type="button">‹ 換一堆</button>
+  <div id="pickedPart" class="mono"></div>
+  <div id="pickedCode"></div>
+  <div id="dupNote"></div>
+
+  <div class="q">幾捲？</div>
+  <div class="stepper">
+    <button id="minusBtn" type="button" aria-label="少一捲">－</button>
+    <input id="rolls" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="幾捲">
+    <span class="unit">捲</span>
+    <button id="plusBtn" type="button" aria-label="多一捲">＋</button>
+  </div>
+
+  <div class="rowline">
+    <label for="per">一捲幾顆？</label>
+    <input id="per" type="number" inputmode="numeric" min="0" step="1" placeholder="看標籤">
+    <span class="hint" id="perHint"></span>
+  </div>
+
+  <button id="remToggle" type="button">＋ 有零數（不滿一捲的）</button>
+  <div id="remWrap">
+    <div class="rowline">
+      <label for="rem">零數幾顆？</label>
+      <input id="rem" type="number" inputmode="numeric" min="0" step="1" placeholder="照標籤">
+    </div>
+    <div id="remNote">零數另外算一捲，也貼一張標籤。</div>
+  </div>
+
+  <div class="calc"><div class="big" id="calcBig">共 0 顆</div><div class="sub" id="calcSub"></div></div>
+  <div class="err" id="err"></div>
+</section>
+<div class="bottombar" id="entryBar" style="display:none"><div class="inner">
+  <button id="addBtn" class="notready" type="button">加入，下一堆</button>
+</div></div>
+
+<!-- 盤完了 -->
+<section class="screen" id="screenList">
+  <button class="backbtn" id="listBack" type="button">‹ 繼續盤</button>
+  <h1>盤完了</h1>
+  <div id="listSummary"></div>
+
+  <div class="sec">貼到 Excel 的樣子</div>
+  <div class="secsub">這是這台加入的。複製到 Excel 時，用的是雲端「已確認」的彙總。</div>
+  <div class="card" id="mergedList"></div>
+
+  <div class="sec">每一堆</div>
+  <div class="secsub">加錯了在這裡刪掉。狀態跟雲端同步：待確認 → 素情確認後變已確認。</div>
+  <div class="seg">
+    <button id="segPerson" class="on" type="button">依人看</button>
+    <button id="segPart" type="button">依料號看</button>
+  </div>
+  <div class="card" id="detailList"></div>
+
+  <div class="smallrow">
+    <button id="undoBtn" type="button">復原上一步</button>
+    <button id="csvBtn" type="button">下載備份檔</button>
+    <button id="clearBtn" type="button">全部清掉</button>
+  </div>
+</section>
+<div class="bottombar" id="listBar" style="display:none"><div class="inner">
+  <button id="copyBtn" type="button">複製已確認，貼到 Excel「印標籤」</button>
+  <div class="copyHint">到 Excel 點 A2 貼上，再用 GOLABEL 印標籤</div>
+</div></div>
+
+<!-- 素情確認（雲端即時） -->
+<section class="screen" id="screenConfirm">
+  <button class="backbtn" id="confirmBack" type="button">‹ 回去掃</button>
+  <h1>素情確認</h1>
+  <div id="confirmStatus">雲端連線中…</div>
+
+  <div class="sec">待確認</div>
+  <div class="secsub">小幫手掃的會自己跳進來，新的會亮起來。看一眼沒錯就按確認，馬上進正式資料庫。</div>
+  <div id="pendingList"></div>
+
+  <div class="sec">已確認（正式資料庫）</div>
+  <div class="secsub">同一種料自動加在一起。複製到 Excel「印標籤」就是這份。</div>
+  <div class="card" id="confirmedList"></div>
+
+  <div class="sec">已確認每一堆</div>
+  <div class="card" id="confirmedRows"></div>
+</section>
+<div class="bottombar" id="confirmBar" style="display:none"><div class="inner">
+  <button id="confirmCopyBtn" type="button">複製已確認，貼到 Excel「印標籤」</button>
+  <div class="copyHint">到 Excel 點 A2 貼上，再用 GOLABEL 印標籤</div>
+</div></div>
+
+<div class="modal" id="clearModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>全部清掉？</h3>
+    <div id="clearInfo" style="line-height:1.7;font-weight:700"></div>
+    <div class="row"><button id="clearNo" type="button">不要</button><button id="clearYes" class="btn-danger" type="button">清掉</button></div>
+  </div>
+</div>
+
+<div class="modal" id="scanModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>掃標籤</h3>
+    <div class="scanwrap">
+      <video id="scanVideo" playsinline muted autoplay></video>
+      <div class="scanframe" aria-hidden="true"></div>
+    </div>
+    <div id="zoomRow" style="display:none"><span>放大</span><input id="zoomRange" type="range" aria-label="放大"><span id="zoomVal"></span></div>
+    <div id="scanMsg">對準 QA 小標籤的 QR，靠近一點</div>
+    <div class="row"><button id="photoBtn" type="button">拍照辨識</button><button id="scanClose" type="button">不掃了</button></div>
+    <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none">
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+var MASTER=[["00T69SPKCB0001-R","SPKMIC轉接線(SR CABLE + PCBA加工)",""],["00T98PU282263283A-R","VOX SPKMIC Shielded Ring Cable(線材金立鑫加工)",""],["H1NC-LG01-AOJK-S02","FPCB, Audio Jack FPC Board SMT (RoHS)-Rev.V0.1",""],["H1NC-LG01-FHSC-T01","FPCB, Headset Cable FPC Board  Touch up (RoHS)-Rev.V0.1",""],["H1NC-LG01-FHSC-T02","FPCB, Headset Cable FPC Board  Touch up (RoHS)-Rev.V0.1",""],["H1NC-LG01-FKEY-S02","FPCB, Key FPC Board SMT (RoHS)-Rev.V0.1",""],["H1NC-LG01-LEFT-X02","PCBA, ANC Headsed(Unication), Left Board (RoHS)-Rev.V0.2",""],["H1NC-LG01-RIGT-X02","PCBA, ANC Headsed(Unication), Right Board (RoHS)-Rev.V0.2",""],["H1NC-LG-FBMF2122-S02","FPCB, DMIC FPC Board SMT (RoHS)-Rev.V0.1",""],["H1NC-LG-FFMI2122-X02","PCBA,DMIC Board (RoHS)-Rev.V0.1",""],["P0001","Audio jack Rubber (藍色橡膠圈) S664T1PL03563AG-R配件",""],["S1100BAT54S-R","DIODE BAT54S SOT23","S11-030"],["S110CLA4606-R","","S11-001"],["S111N4148W7F-R","DIO, SOD-123, 100V, 0.3A, SWITCHING","S11-002"],["S113V9M308-R","DIODE ZENER 5.6V 1.25W DO214AC","S11-003"],["S114684T1G-R","DIODE, ZENER, 3V3, 500MW, SOD123","S11-004"],["S115V6M308-R","DIODE ZENER 5.6V 1.25W DO214AC","S11-005"],["S11B540C-R","","S11-048"],["S11BAS4002-R","DIODE, Schottky Switching Diode","S11-006"],["S11BAS40L-R","","S11-049"],["S11BAT54KFLM-R","DIODE, BAT54 Schottky Diode","S11-007"],["S11BAT54XV-R","DIODE,Schottky Diode SOD 523","S11-008"],["S11BBY5802V-R","DIODE, Varactor, VR=10V, C1V=18.3pF","S11-009"],["S11BBY6602V-R","DIODE, Varactor, VR=12V, C1V = 69pF","S11-010"],["S11BZG05C13M-R","DIODE ZENER 13V 1.25W DO214AC","S11-011"],["S11BZT52C107F-R","","S11-047"],["S11BZT52C127F-R","DIO, SOD-123, ZENER, 12VZ","S11-012"],["S11BZT52C167F-R","DIO, SOD-123, ZENER 16VZ","S11-013"],["S11DFLS130L7-R","Diode, Schottky Barrier Rectifier, PowerDI-123, VBR=30V, IF=1A","S11-032"],["S11DL4749A-R","","S11-043"],["S11ECLAMP2422N-R","Filter, SLP16, AUDIO, EMI/ESD","S11-033"],["S11ESD112B102EL-R","","S11-046"],["S11IN4148WS7-R","DIODE  Fast Switching Diode  SOD-323 1N4148WS-7","S11-014"],["S11LRB521S-R","","S11-040"],["S11M8S36AQ-R","TVS  36V, 114A, DO-218-2","S11-015"],["S11MA4P7001F-R","","S11-050"],["S11MBRS360T3G-R","DIODE SCHOTTKY 60V 3A SMC","S11-016"],["S11MBRS540T3G-R","","S11-042"],["S11MMBTA06LT1G-R","NPN BEC,80V,330mW,MMBTA06,SOT-23","S11-031"],["S11MMSZ5233B-R","DIODE, ZENER, 6V0, 500MW, SOD123","S11-017"],["S11MP3311PTCT-R","DIO TVS BIDIRECTIONAL","S11-018"],["S11ONES1D-R","DIO, SMA, 1A 200V, 15ns","S11-019"],["S11PESD36VS2UT-R","TVS, ESD, 36V, 160W, SOT23","S11-034"],["S11PMEG6030-R","DIODE, SCHOTTKY, 60V, 3A, SOD128","S11-035"],["S11PMEGCEJ-R","","S11-052"],["S11RCLAMP3304P-R","TVS, 3V3, BIDIRECT,  4 line, ESD, SLP1616P6","S11-020"],["S11SBR0560S1-R","DIODE, Schottky Barrier, 30V, 0.5A SOD123","S11-021"],["S11SD1CAN215-R","","S11-045"],["S11SD3V3S1BL-R","","S11-044"],["S11SDT30B100D1-R","DIO, DPAK, 100V, 30A, SCHOTTKY, DUAL","S11-022"],["S11SES5VD923-R","'TVS, bidirectional line ESD protection for 5V signals","S11-023"],["S11SG500Q-R","TVS, Gas Discharge Tube 500V","S11-024"],["S11SM05T1G-R","","S11-053"],["S11SM8S24A-R","TVS DIODE 24VWM 38.9VC DO218AB","S11-036"],["S11SM8S26AHE3AI-R","","S11-054"],["S11SMBJ16CA-R","DIO, SMB, TVS, 16V, BIDIR","S11-037"],["S11SMCJ54CA-R","DIO, SMC, TVS, 54V, BIDIR","S11-025"],["S11SMDJ36CA-R","DIO, TVS, SMC, 36V, BIDIR","S11-026"],["S11SMF24CA-R","TVS SOD123FL 24V 200W BIDIR","S11-038"],["S11SMF26CA-R","","S11-055"],["S11SMP1322-R","","S11-051"],["S11SMP1330-R","DIODE,  Limiter Pin Diode","S11-027"],["S11SMV1212-R","DIODE, Varactor","S11-028"],["S11SQJ461EP-R","FET, P-CH 30A/60V 16mhoms","S11-029"],["S11T30XV2T5G-R","","S11-041"],["S11TE1756B-R","ZENER DIODE 5.6V UDZSTE-175.6B","S11-039"],["S1200ATP304-R","FET, P, 60V, 100A, 7mOHM","S12-001"],["S1202N7002E-R","FET  MOSFET N-CH 60V/0.3A  SOT-23","S12-002"],["S1202N7002-R","","S12-029"],["S1202N7002W-R","N CHANNEL MOSFET, 60V, 340mA, SC-70","S12-003"],["S120A03403-R","FET PMOS A03403","S12-004"],["S120BFR360F-R","BJT, NPN Silicon High Freq transistor TSFP","S12-005"],["S120BFR380F-R","Linear Low Noise Silicon Bipolar RF Transistor","S12-018"],["S120PMBTA06-R","BJT, NPN, 80V, 0.5A","S12-019"],["S120TPC8124-R","FET, P-CH 12A/40V 6mhoms","S12-006"],["S122222A75V-R","","S12-031"],["S122SC4617-R","","S12-028"],["S122SK3476-R","","S12-033"],["S12380FH6327-R","BJT, NPN Silicon High Freq transistor TSFP","S12-007"],["S12AT3415EGD-R","P-Channel High Density Trench MOSFET","S12-020"],["S12BSS138LT1G-R","FET, MOSFET N-Ch 50V/0.2A, SOT-23","S12-008"],["S12BUK7Y14-R","FET, N, 80V, 65A, 14mOHM","S12-009"],["S12BUK9K8R7-R","","S12-039"],["S12FDG6301-R","FET, NCH, DUAL, 25V, 300mW,  5 Ohm, SC70-6","S12-023"],["S12FDG6303-R","FET  Dual NCH  SC70-6 FDG6303N-NL","S12-024"],["S12FDG6323-R","FET  Integrated Load Switch FDG6323L","S12-010"],["S12FDG6324-R","FET, Integrated Load Switch 20V","S12-011"],["S12IRLML0100-R","FET, N, 100V, 1.6A, LOGIC, 220mOHM","S12-012"],["S12IRLML2060-R","FET, N, 60V, 1.2A, LOGIC","S12-013"],["S12MMB3904-R","TRANSISTOR SOT-23 MMBT3904LT1","S12-026"],["S12MTB11N03Q8-R","N-Channel Logic Level Enhancement Mode Power MOSFET","S12-014"],["S12NTJD1155LT1G-R","","S12-037"],["S12NTS4409-R","FET, Single NCH, SC70","S12-015"],["S12PJE8402-R","N-CHANNEL MOSFET 0.7A 20V SOT523","S12-025"],["S12PMB3906-R","XSTR PMBT 3906 PNP","S12-016"],["S12PMBS3904-R","","S12-032"],["S12RFM03U3CT-R","","S12-034"],["S12RRQ03TR-R","","S12-035"],["S12SI1024-R","","S12-036"],["S12SI1869DH-R","FET, Integrated Load Switch, 1.2A, SC70-6","S12-017"],["S12SI1869D-R","FET, Integrated Load Switch","S12-021"],["S12SPP7401-R","","S12-038"],["S12SQD40131-R","","S12-030"],["S12SSS2321-R","P-Channel Mosfet SSS2321(SOT-23)","S12-022"],["S12TQP7M9105-R","RF放大器 50-1500MHz 1W 5V P1dB 30dBm @ 940MHz","S12-027"],["S13000511P-R","TVS, 5V, BIDIRECT, 170W, SLP1006P2","S13-001"],["S1300501P-R","TVS, 1 line ESD protection array","S13-002"],["S1300504N-R","TVS, 4 line RailClamp ESD protection array","S13-003"],["S1300534N-R","TVS, 4 LINES, ESD, 5V, 80W, SLP3020N10","S13-119"],["S1300R002000-R","V15-1.0.0-N115-1001 (GPS+GLO+GAL+BDS and @115200bps baud rate)","S13-120"],["S1301201P-R","TVS, 1 line ESD protection for 12V signals","S13-004"],["S13121C021CIMK-R","IC, 12Bit ADC, I2C interface, 2.7V~5.5V, SOT-23-6 Thin","S13-005"],["S13128WIGT3-R","IC, EEPROM, 128KB, SERIAL, I2C,SOIC?8","S13-105"],["S131574RSVR-R","IC SWITCH SPDT QUAD 16UQFN","S13-121"],["S13176AMX120TCG-R","IC, REG, LDO, ADJ, 0.5A","S13-122"],["S131G32DCK3-R","IC, Logic Gates Single 2-input, 2V-5.5V OR gate 5-SC70 -40 to 85","S13-006"],["S1324AA02TIOT-R","","S13-202"],["S132920L200-R","","S13-161"],["S1329F8G08ABBCAH4-R","NAND FLASH, 8Gb, 8-bit, 1.8V, 63-ball VFBGA","S13-123"],["S133501AIDBV-R","IC, COMP, SINGLE, PUSH-PULL, 4.5ns","S13-007"],["S1345AQD8R-R","IC, PWM CURRENT MODE CONTROLLER, OUTPUT 5V 1A, SOIC-8","S13-008"],["S134KBI2C1M8UD-R","IC EEPROM 4KBIT I2C 1MHZ 8UDFN","S13-009"],["S1355340RTER-R","","S13-179"],["S13562201DDCR-R","IC, REG BUCK, 4.5V-17V, ADJ, 2A","S13-010"],["S135A3157DCKR-R","IC, Singlel SPDT Analog Switch 10ohm, SC70-6","S13-124"],["S1365242DRLR-R","IC, Synchronous Buck Converter, 3V-16V, 5A, SOT-563(6)","S13-011"],["S1365631DPDR-R","OLED Power Supply，Two outputs +4.6V and -4.0V，Input 2.9V-4.5V，DCDC","S13-012"],["S1374AUP1G74DCUR-R","IC, FF, D-TYPE, SET-RESET","S13-106"],["S1374AVC4T245-R","SN74AVC4T245RSVR","S13-116"],["S1374LVC1T45GW-R","IC, BUS 1BIT TRANSCEIVER","S13-013"],["S1393LC46BT-R","EEPROM 16bit 1K","S13-125"],["S13981320DB-R","Microphone Amplifier ,20dB, Dual-Input, Microphone Bias","S13-109"],["S13A1IDGKR-R","IC, CURRENT SENSE, HIGH","S13-014"],["S13A3116D2DADR-R","","S13-165"],["S13ACS711ELCTR12-R","IC, SENSOR, CURRENT","S13-015"],["S13AD5623RBRMZ3R7-R","IC, DUO 12Bit DAC","S13-016"],["S13AD5624-R","IC, Quad 12Bit DAC","S13-017"],["S13AD8312-R","IC, RF, Low Power 45 dB Detector","S13-018"],["S13AD9864-R","IC, IF Digitizer","S13-019"],["S13AD9957BSVZREEL-R","IC, DDS with 18 bit IQ Modulator and 14 bit DAC","S13-020"],["S13ADC124S101CIMM-R","IC, ADC, 12BITS, 4 CHANL, 1MSPS","S13-021"],["S13ADG704BR-R","","S13-180"],["S13ADM4073-R","","S13-181"],["S13ADM7171ACPZ33R7-R","IC, REG, 3.3V Low Noise, 1A","S13-022"],["S13ADM7171ACPZR7-R","IC, REG, ADJ LDO, 1A","S13-023"],["S13ADM7172-R","","S13-198"],["S13ADP122AU-R","IC, 3V0 LDO Regulator","S13-024"],["S13ADP123AUJZ-R","IC, REG, Adjustable LDO, 300mA, SOT23-5","S13-025"],["S13ADP150AUJZ-R","IC, Regulator, 3V3 Output, Low Noise LDO","S13-107"],["S13AP431SANTR-R","IC, VOLT REF, 36V, 50uA, 0.5%","S13-026"],["S13AP9005-R","IC, Ambient Light Photo Sensor","S13-027"],["S13ASD1015IR-R","IC  A /D CONVERTER  12 BIT  4 CHANNELS  3.3 KSPS","S13-108"],["S13ATSAMA5D31ACFU-R","IC, ARM Cortex-A5, 324-TFBGA","S13-126"],["S13AZ512301-R","TVS 1 Line ESD protection 3.3V/200W SOD523","S13-028"],["S13BF703BBCZ-R","IC, DSP, BLACKFIN BF703, 256K SRAM, 400MHz, 184Ball, CSP BGA","S13-127"],["S13BGSA11GN10-R","IC, DUO SPST, RF SWITCH, RON = 0.79","S13-029"],["S13BGSA14GN10-R","High-linearity SP4T for antenna aperture switching applications","S13-153"],["S13BQ24610-R","IC, Switching Li Battery Charger, 10A/28V","S13-030"],["S13BSC016N06NSA-R","MOSFET N-CH 60V 30A/100A TDSON","S13-128"],["S13BSG23SN6-R","IC, Switch, RF, SPDT","S13-031"],["S13CAT24C64WI-R","IC, I2C Eeprom (8kbyte x 8bit)","S13-032"],["S13CAT4104VP2-R","700 mA Quad Channel Constant Current LED Driver TDFN8","S13-033"],["S13CP4541503E-R","IC, Digital Potentiometer,Single Nonvolatile, I2C Interface","S13-110"],["S13CSR8811A12-R","IC, BLUETOOTH, V4.1","S13-034"],["S13D10AA10Z4-R","ATT, 10dB, 10W, SMD","S13-035"],["S13DA7414OJ2-R","","S13-171"],["S13DC2782VHP-R","MODULE, BI-DIRECTIONAL COUPLER 30-840MHz-100W","S13-036"],["S13DIVID8GHZ-R","IC, Prescaler, Divide by 8, 0.2-8GHz","S13-037"],["S13ENC28J60IML-R","","S13-205"],["S13EP5368QI-R","IC PWM BUCK ADJ 0.6A","S13-111"],["S13ESD0P2RF-R","TVS  BI-DIRECT ULTRA LOW CAPACITANCE  TSLP-2-17","S13-038"],["S13ESD103B1-R","TVS, Bi-direct Ultra Low Capacitance","S13-039"],["S13FAN3852UC-R","IC, Microphone ADC, Pre-amplifier, PDM output, WLCSP6","S13-112"],["S13FDC604P-R","","S13-176"],["S13FM2018WE-R","IC, Microphone Echo and Noise Canceller, CPS22, BGA","S13-040"],["S13FSA515UCX-R","","S13-177"],["S13FSA553UCX-R","","S13-168"],["S13FSUSB30-R","IC, Dual SPDT Analog Switch","S13-041"],["S13FXMA2012L-R","IC, 2Bit  Bidirectional, Autosense, Dual Supply I2C Bus Transceiver HZ, 1.6x1.6mm, 8 leads, 0.5mm pi","S13-042"],["S13FXMA2102L8X-R","Dual Supply, 2-Bit Voltage Translator/Buffer/Repeater/Isolator for I2C Applications","S13-129"],["S13GRF5010-R","IC, RF Power LNA","S13-043"],["S13H45N04LM6-R","FET, N-MOSFET, Fast Switching, 40V, ID 637A, 0.45mohm PG-TSON-8","S13-044"],["S13HMC1099PM5E-R","","S13-182"],["S13ICE40LP4K-R","IC,FPGA,LC 3520,IO 178, BGA225","S13-130"],["S13ICE40LP8KCM225-R","IC, FPGA, LATTICE, 8KLE","S13-045"],["S13INA200AIDGKR-R","","S13-183"],["S13IP4252CZ16-R","IC, EMI/ESD Filter 8 line, 16HUSON","S13-046"],["S13IQD020N10-R","IQD020N10NM5ATMA1","S13-115"],["S13KSZ8567STXI-R","乙太網路 IC 7-Port 10/100 Ethernet Switch with Fault Recovery, 1588 v2, AVB, EEE, WOL, QoS, LinkMD+, Ind","S13-131"],["S13KSZ8851SNLI-R","IC, CONTROLLER, SPI TO ETH","S13-132"],["S13LAN8830T-R","","S13-206"],["S13LD39100P-R","IC, REG, LDO, ADJ, 1A, 6DFN","S13-133"],["S13LD39100PU-R","IC, REG, LDO, ADJ, 1A, 6DFN","S13-047"],["S13LESD5Z3-R","","S13-118"],["S13LESD5Z5-R","TVS 1 Line ESD protection 5V/200W SOD523","S13-154"],["S13LHA13HLN-R","","S13-184"],["S13LM20CIM-R","LM20CIM7X/NOPB","S13-117"],["S13LM2664-R","","S13-175"],["S13LM2903MX-R","","S13-199"],["S13LM358DR-R","","S13-163"],["S13LM5176PWPR-R","IC, PWM BUCK-BOOST SYNCH CONTROLLER","S13-049"],["S13LMR14050S-R","LMR14050 SIMPLE SWITCHER? 40 V 5 A, 2.2 MHz Step-Down Converter with 40 μA IQ","S13-134"],["S13LMR604105SR-R","","S13-207"],["S13LMV321M7-R","IC, Single opamp, low voltage, rail to rail LMV321M7","S13-050"],["S13LMV358SG-R","IC, OPAMP, DUAL, 1MHZ, 8VSSOP","S13-051"],["S13LMV551-R","IC, Single Opamp, 3 MHz, Micropower RRO","S13-052"],["S13LMV552-R","","S13-185"],["S13LMV554MT-R","","S13-164"],["S13LMX2571-R","IC, RF, Fractional-N Synthesizer with Modulation and LO","S13-053"],["S13LMX2572LPRHAR-R","IC, RF, Fractional-N Synthesizer with Modulation and LO","S13-055"],["S13LP1KCM49TR-R","IC,FPGA 1K,LC 1280, BGA49","S13-135"],["S13LP3990MFX-R","IC, 1V8 LDO Regulator 150 mA,SOT23","S13-136"],["S13LPS22HBTR-R","MEMS nano pressure sensor: 260-1260 hPa absolute digital output barometer","S13-056"],["S13LSM303AGRTR-R","IC, Ultra-Compact high-performance eCompass, 3D accelerometer and 3D magnetometer","S13-057"],["S13LT1763-R","IC, REG, ADJ LDO, 500mA","S13-058"],["S13LT19SS5-R","","S13-197"],["S13LT3042ID-R","IC, REG, Ultra Low Noise ADJ LDO, 200mA","S13-059"],["S13LT5560-R","IC, RF Double Balanced Mixer","S13-060"],["S13LT8330H-R","","S13-196"],["S13LTC3786EMSE-R","","S13-213"],["S13LTC4020EUHF-R","IC BATT CHARGER 55V BB 38QFN","S13-061"],["S13LTC4416IMS-R","IC,Dual PowerPath Controllers,36V","S13-137"],["S13LTC5507ES6TRMPBF-R","IC, RF Power Detector 0.1-1000MHz","S13-062"],["S13LTC5510I-R","IC, RF High Linearity Double Balanced Mixer","S13-063"],["S13LTM8083-R","","S13-194"],["S13MAX14589E-R","IC, DPDT Analog Switch, Negative Signaling Capability,Vcc 1.6-5.5V, Ron 0.2Ω, WLP9","S13-138"],["S13MAX3223E-R","IC, TXRX, RS232, 250KBPS, ESD, 20TSSOP","S13-139"],["S13MAX6102EUR-R","IC, VOLT REF, 0.4%","S13-140"],["S13MAX9710ETP-R","音频放大器 3W Mono/Stereo BTL Audio Power Amp","S13-064"],["S13MCP1700T-R","IC, VOLT REG, LINEAR, LDO, 3.0V, 0.25A","S13-065"],["S13MCP1793T5002H-R","","S13-208"],["S13MCP47FEB01A0T-R","8-bit, DAC with EEPROM and I2C interface, TSSOP","S13-141"],["S13MCP4802ESN-R","IC, DAC 8BIT","S13-066"],["S13MIC2009A-R","IC, Adjustable Current Limited Power Distribution Switch","S13-142"],["S13MIC52335-R","IC, REG, LDO, Low Iq, 2.3-36V Input, 5.0V, 100mA, SOT23-5","S13-067"],["S13MIC94325YMT-R","IC, VOLT REG, LINEAR, LDO, ADJ, 0.5A","S13-068"],["S13MM74HC595MTCX-R","IC, SHIFT REG 8BIT, OUTPUT LATCHES","S13-069"],["S13MT42L32M32D-R","IC,LPDDR2 SDRAM,1Gbit, X32,134-FBGA","S13-143"],["S13MX25L4006EZUI-R","IC, MEM, FLASH-NOR, 4Mbit, SERIAL SPI","S13-070"],["S13MX25R4035FZU-R","IC, MEM, FLASH(快閃記憶體)-NOR, 4Mbit, SERIAL SPI, 1.8V-3.3V","S13-071"],["S13NC7SP32P5X-R","","S13-158"],["S13NC7SZ04P5-R","","S13-162"],["S13NC7SZU04L6-R","IC, Unbuffered Inverter, High speed","S13-072"],["S13NC7WZU04P6XA-R","","S13-186"],["S13NCP1729SN35-R","IC, REG, CHARG PUMP, INV, 50mA 6TSOP","S13-073"],["S13NCP55118-R","IC, 1V8 LDO Regulator 150 mA_x000D_NCP551SN18T1 TSOP5","S13-075"],["S13NCP551SN33T1G-R","","S13-187"],["S13NCP700BMT-R","IC, REG, 3V Ultra Low Noise LDO, 200mA","S13-076"],["S13OPA2IDR-R","","S13-201"],["S13PA2753NL-R","CHOKE, CM 12.5A, 95uH","S13-077"],["S13PCM1808PWR-R","IC, Audio ADC, Single-Ended, Stereo, 24-Bit, 96-kHz, TSSOP14","S13-113"],["S13PE42422ML-R","IC, RF Switch, SPDT, 100-6000 MHz","S13-078"],["S13PE42442A-R","IC, RF SW, SP4T, 30 MHz to 6 GHz","S13-079"],["S13PE42553B-R","IC, RF SW, SPDT, 9 kHz to 8 GHz","S13-080"],["S13PE42820BX-R","IC, RF SW, SP2T, 30-2700 MHz, +45dBm","S13-081"],["S13PE42850BX-R","","S13-188"],["S13PE4312CZ-R","IC, RF Digital Step Attenuator 6-bit","S13-082"],["S13PE613050A-Z-R","IC, RF SW, SP4T, 5-3000 MHz","S13-083"],["S13PHA202-R","IC, RF MMIC 1W wideband amplifier","S13-084"],["S13PIC18F45K50IPT-R","IC, MCU, 8BIT, 32KB FLASH, 5.5V, TQFP-44","S13-085"],["S13PL2303GC-R","","S13-054"],["S13PMA3431W-R","","S13-203"],["S13PSA45043-R","IC, RF LNA, 50-4000 MHz","S13-086"],["S13R5F21346-R","IC MCU 32 Kbytes+4 Kbytes+2.5 Kbytes PLQP0048KB-A","S13-155"],["S13R7FA2A1AB3CFM-R","ARM微控制器 - MCU MCU RA2 ARM CM23 48MHz 256K/32K QFP64","S13-087"],["S13R7FA2L1AB3CFP-R","Renesas RA2L1 MCU LQFP-100","S13-088"],["S13R7FA4M1LJ-R","","S13-166"],["S13REF2925AIDBZT-R","","S13-167"],["S13REG710NA-R","","S13-178"],["S13RFSA3713TR7-R","IC, RF Digital Step Attenuator 7-bit","S13-089"],["S13RFSW6042-R","","S13-209"],["S13RFSW8000TR7-R","IC, 10W SPDT Switch","S13-090"],["S13RFX2401C-R","CMOS 2.4GHZ ZIGBEE/ISM TRANSMIT/RECEIVE RFeIC","S13-144"],["S13RT8279GSP-R","IC PWM BUCK 36V 5A 500KHz","S13-145"],["S13SA3713TR7-R","衰減器 .05-6GHz 7 BIT GCR31.75dB Step.25dB","S13-091"],["S13SE873Q5F-R","","S13-204"],["S13SI7155DP-R","MOSFET P-CHAN 40V POWERPAK SO-8","S13-092"],["S13SKY1338035-R","","S13-189"],["S13SMAJ12CA-R","TVS, 12V/400W, BIDIR, 5%, SMA","S13-093"],["S13SMPC33AM3-R","","S13-160"],["S13SN74AHC1G86-R","","S13-159"],["S13SN74AHCT1G86-R","","S13-210"],["S13SPX3819M5-R","500mA Low-Noise LDO Voltage Regulator,ADJ,SOT23-5","S13-146"],["S13SSR40V3MA-R","SSR RELAY SPST，Load Voltage 40V，Load Current 2.5A，Operation LED Current 3.0mA，SOP-4","S13-094"],["S13STLM20W87F-R","IC, SENSOR TEMP","S13-095"],["S13TDA7376PD-R","Audio Amplifier, 2*35W Stereo BTL Audio Power Amp, PowerSO36","S13-147"],["S13TGA2237SM-R","","S13-195"],["S13TL331KDBV-R","IC, DIFF COMPARATOR, SNGL, SOT23-5","S13-096"],["S13TLV320AIC3204-R","CODEC Very LW PWR Stereo Audio CODEC/TuneTM","S13-097"],["S13TLV7031DBVR-R","","S13-169"],["S13TLV9041I-R","","S13-174"],["S13TLV9152I-R","","S13-190"],["S13TMP101NA250-R","IC, Digital Temp Sensor, I2C, SOT23-6","S13-098"],["S13TPS2116DRLR-R","","S13-172"],["S13TPS22921-R","","S13-191"],["S13TPS22960-R","","S13-048"],["S13TPS54240-R","DC/DC Buck Converter 2.5A Input 3.5~42V MSOP10","S13-148"],["S13TPS60400-R","","S13-192"],["S13TPS61020-R","","S13-170"],["S13TPS62560-R","2.25MHz,600mA Step-Down Converter in TSOT and 2X2X0.8mm","S13-149"],["S13TPS628437DRLR-R","","S13-212"],["S13TPS7A2009PDBVR-R","","S13-173"],["S13TQP3M9037-R","IC  ULTRA LOW NOISE  HIGH IP3 LNA  700-4000 MHZ","S13-156"],["S13TQP7106-R","","S13-200"],["S13TS3011IYLT-R","IC, COMP, SINGLE, PUSH-PULL, 20ns","S13-099"],["S13TS3A44159R-R","IC 0.45Ω QUAD SPDT ANALOG SWITCH QUAD-CHANNEL 2:1 MULTIPLEXER/DEMULTIPLEXER WIGH TWO CONTROLS","S13-100"],["S13TS5A3166DCKR-R","","S13-211"],["S13TS86436P-R","IC, RF SW, SP4T, 30-1000 MHz, +53dBm","S13-101"],["S13TSY13LNB-R","IC, RF LNA with Bypass","S13-102"],["S13TXB0108DQSR-R","IC, 8 CHNL VOLT-LVL TRANSL, BI-DIR, 15KV ESD, 20PSON","S13-150"],["S13UMX1NTN-R","BJT, NPN, Dual, 50V 150mA, 150mW, SC-88_x000D_UMX1NTN","S13-103"],["S13W25Q256JVEIQ-R","IC, FLASH, 256MBIT, 8WSON","S13-151"],["S13W949D6DBHX-R","IC, MEM,16Bit, 512Mb LPDDR SDRAM, 166MHz, 60Ball, BGA","S13-152"],["S13WZ16FHX-R","","S13-193"],["S13XC61FC22-R","RESET IC XC61FC2212MRN","S13-104"],["S13XC6209B402-R","LDO Regulator 4V SOT25","S13-157"],["S13ZL38066LDF1-R","IC, Audio Processor, Automatic Speech Recognition, QFN64","S13-114"],["S1416213SY-R","","S14-015"],["S1418225B6R6C-R","18-225-B6R6C-D01-3T Bi-Color","S14-001"],["S1418225SUR-R","LED, Red/Green,  SMD","S14-002"],["S141921SURC-R","","S14-013"],["S141921SYGC-R","LED 0603 SMD Green color","S14-003"],["S142012LZGCK-R","DIO, LED, GREEN, 440mcd@2mA","S14-004"],["S144N26SR2M-R","IC, OPTOCOUPLER, OPEN COLLECTOR, 6-SMD","S14-012"],["S144N26STA-R","","S14-014"],["S145988191107-R","LED, 0805, BLUE","S14-005"],["S14APL3015SE-R","DIO, 1206, LED ORANGE","S14-006"],["S14APTD1608LSECK-R","","S14-016"],["S14APTD1608LZGCK-R","DIO, LED, GREEN, 120mcd@2mA","S14-007"],["S14B6R6CC013T-R","18-225/B6R6C-C01/3T","S14-011"],["S14BLHZ337A-R","LED , 0402 , White","S14-008"],["S14LED1608ZGS-R","LED, Red/Green, Green 400mcd, Red 250mcd, 1608","S14-009"],["S14VS27A8S-R","LED, SMD, Red, 0603, 2mA","S14-010"],["S23022RJE1-R","RES ARRAY, 22R, 5%, 0804, 4 Circuit","S23-001"],["S250000JH2-R","S.R, 0R  1/10W 0603","S25-216"],["S25000RFE1VI-R","RES, 0402, 0R, 1%, 63mW","S25-001"],["S25000RFE1Y-R","RES, 0402, 0R, 1%, 63mW","S25-002"],["S25000RJD3-R","S.R, 0R 5% 1/8W 0805","S25-233"],["S25000RJE1-R","RES 0402 0R 5% 1/16W","S25-003"],["S25000RJH2-R","RES  0603  0R  5%  100MW","S25-004"],["S25000RJQ4-R","RES, 1206, Jumper, 5%, 250mW","S25-005"],["S25000RJT9-R","S.R. 0R 5% 1/20W 0201","S25-228"],["S25001KBQ4Y-R","RES, 1206 1K 0.1% 1/4W","S25-006"],["S25001KFD3VI-R","RES 0805 1K 1% 125mW","S25-007"],["S25001KFD3YA-R","RES 0805 1K 1% 125mW","S25-008"],["S25001KFD3Y-R","RES, 0805, 1K00, 1%, 125mW","S25-009"],["S25001KFE1PA-R","RES, 1K00 1% 1/16W 0402","S25-010"],["S25001KFE1-R","S.R. 1K0 1% 1/16W 0402","S25-011"],["S25001KFH2-R","S.R. 1K 1% 1/10W 0603","S25-012"],["S25001KFQ4YA-R","RES 1206 1K 1% 250mW","S25-013"],["S25001KFT9-R","","S25-369"],["S25001KJE1-R","RES 0402 1K 5% 1/16W","S25-014"],["S25001MFE1-R","RES  0402  1M  1%  63MW","S25-015"],["S25001MFH2-R","S.R. 1M 1% 1/10W 0603","S25-016"],["S25001MJE1-R","S.R. 1M  5%  1/16W 0402","S25-017"],["S25001MJT9-R","1M  5%  0201","S25-275"],["S25001RFD3-R","RES 1R 1% 1/16W  0805","S25-018"],["S25001RFE1YA-R","RES, 0402, 1R00, 1%, 63mW","S25-184"],["S25001RFQ4-R","S.R. 1R 1% 1/4 1206(YAGEO)","S25-019"],["S25001RJE1-R","RES, 0402, 1R0, 5%, 63mW","S25-020"],["S25002KFE1-R","RES 2K 1% 1/16W  0402","S25-021"],["S25002KFH2-R","S.R. 2K 1% 1/10W 0603","S25-022"],["S25002KFQ4Y-R","","S25-304"],["S25002KJE1-R","S.R, 2K 5% 1/16W 0402","S25-185"],["S25002MFE1-R","","S25-365"],["S25002RF10Y-R","S.R, 1218, 2R, 1%, 1W","S25-023"],["S25002RFQ4-R","S.R. 2R 1% 1/4W 1206","S25-024"],["S25003KJE1-R","S.R. 3K 5% 1/16W 0402","S25-186"],["S250050KFE1-R","","S25-334"],["S2500R01F2SROMO-R","S.R, 2512, 0R01, 1%, 2W","S25-025"],["S2500R1FQ4-R","","S25-287"],["S25010KFD3Y-R","","S25-331"],["S25010KFE1-R","RES 0402 10K 1% 1/16W","S25-026"],["S25010KFH2-R","S.R. 10K 1% 1/10W 0603","S25-027"],["S25010KFH3-R","S.R. 10K 1% 1/10W 0805","S25-028"],["S25010KFQ4-R","S.R. 10K, 1%, 1/4W, 1206","S25-029"],["S25010KFS4-R","","S25-341"],["S25010KFT9-R","S.R. 10K 1% 1/20W 0201","S25-229"],["S25010KJD3-R","","S25-285"],["S25010KJE1-R","S.R, 10K 5% 1/16W 0402","S25-030"],["S25010KJE1T-R","","S25-305"],["S25010KJT9-R","S.R. 10K 5% 1/20W 0201","S25-187"],["S25010MFE1-R","RES 10M 1% 1/16W  0402","S25-031"],["S25010MJE1-R","S.R. 10M  5%  1/16W 0402","S25-032"],["S25010RFD3YA-R","RES, 0805 10R 1/8W 1%","S25-033"],["S25010RFD3Y-R","RES, 0805, 10R, 1%, 125mW","S25-234"],["S25010RFE1-R","RES  0402  10R  1%  63MW","S25-034"],["S25010RFH2Y-R","RES, 0603, 10R0, 1%, 100mW","S25-035"],["S25010RJE1-R","S.R, 10R 5% 1/16W 0402","S25-036"],["S25010RJH2-R","","S25-297"],["S25010RJQ4YAMO-R","","S25-293"],["S25011KFE1YAE-R","RES. 11K 1% 0402 1/16W","S25-235"],["S25012KFE1-R","S.R. 12K 1% 1/16W 0402","S25-188"],["S25012KJE1-R","S.R. 12K 5% 1/16W 0402","S25-217"],["S25012RFE1Y-R","","S25-306"],["S25012RJE1-R","","S25-307"],["S25013KFE1VI-R","S.R. 13K0 1% 1/16W 0402","S25-236"],["S25014KFE1YAMO-R","RES, 0402, 14K0, 1%, 63mW","S25-037"],["S25015KFD3Y-R","RES 15K 1% 1/8W 0805","S25-038"],["S25015KFE1-R","RES, 0402, 15K0, 1%, 63mW","S25-039"],["S25015KJE1-R","S.R. 15K 5% 1/16W 0402","S25-040"],["S25016K2FE1YAMO-R","S.R, 0402, 16K2, 1%, 63mW","S25-237"],["S25017K8FE1YAMO-R","","S25-286"],["S25018KJE1-R","S.R, 18K 5% 1/16W 0402","S25-041"],["S25018RJD3Y-R","RES, 0805, 18R, 5%, 125mW","S25-042"],["S25018RJE1-R","RES, 0402, 18R, 5%, 63mW","S25-043"],["S25018RJQ4Y-R","","S25-346"],["S250191KFE1-R","","S25-340"],["S2501K1FE1K-R","","S25-326"],["S2501K1FE1-R","RES  0402  1K1  1%  63MW","S25-044"],["S2501K3FE1-R","RES 1K3 1% 1/16W  0402","S25-045"],["S2501K5FE1-R","RES, 0402, 1K50, 1%, 63mW","S25-046"],["S2501K5JE1-R","S.R, 1K5 5% 1/16W 0402","S25-189"],["S2501K62FT0Y-R","","S25-280"],["S2501K8FE1Y-R","","S25-323"],["S2501K8JE1-R","","S25-308"],["S2501M1FE1-R","S.R. 1M1 1% 1/16W 0402","S25-218"],["S25020K3FD3Y-R","","S25-354"],["S25020KFD3Y-R","","S25-342"],["S25020KFE1YA-R","RES, 0402, 20K0, 1%, 63mW","S25-047"],["S25020KJE1-R","S.R. 20K 5% 1/16W 0402","S25-048"],["S25022KFE1-R","","S25-329"],["S25022KJD3Y-R","","S25-335"],["S25022KJE1-R","S.R, 22K 5% 1/16W 0402","S25-049"],["S25022KJH2-R","S.R. 22K 1/10W 0603","S25-050"],["S25022RFE1-R","","S25-367"],["S25022RJE1-R","S.R. 22R 5% 1/16W 0402","S25-051"],["S25024RFE1-R","","S25-357"],["S25024RJE1-R","RES, 0402, 24R, 5%, 63mW","S25-052"],["S25025RBH2P-R","","S25-355"],["S25027KFE1Y-R","S.R. 27K 1% 1/16W 0402","S25-053"],["S25027KJE1-R","S.R. 27K 5% 1/16W 0402","S25-054"],["S250280RFE1-R","","S25-327"],["S25029K4FE1YANO-R","RES, 0402, 29K4, 1%, 63mW","S25-055"],["S2502K2FE1-R","S.R. 2K2 1% 1/16W 0402","S25-056"],["S2502K2FT9-R","","S25-347"],["S2502K2JE1PA-R","S.R, 0402, 2K2, 5%, 63mW","S25-057"],["S2502K2JE1-R","S.R. 2K2 5% 1/16W 0402","S25-058"],["S2502R2FE1-R","RES 0402 2R2 1% 1/16W","S25-059"],["S2502R2JE1-R","RES, 0402, 2R2, 5%, 63mW","S25-060"],["S2502R2JS4UNI-R","","S25-300"],["S25030KFE1-R","S.R. 30K 0402 1% 1/16W","S25-238"],["S25030KJE1-R","","S25-222"],["S25030RJE1-R","RES, 0402, 30R, 5%, 63mW","S25-061"],["S25030RJH2A-R","","S25-364"],["S25033KJE1-R","S.R. 33K 5% 1/16W 0402","S25-239"],["S25033RJD3-R","","S25-349"],["S25034KFE1-R","S.R. 34K 1% 1/16W 0402","S25-240"],["S25036KFE1-R","S.R. 36K 1% 1/16W 0402","S25-190"],["S25036KJE1-R","","S25-291"],["S25039KFE1-R","S.R. 39K 1% 1/16W 0402","S25-191"],["S25039KJD3Y-R","","S25-309"],["S25039KJH2-R","0603  39K  5%","S25-232"],["S2503K3FE1-R","S.R. 3K3 1% 1/16W 0402","S25-241"],["S2503K3JE1-R","S.R. 3K3 5% 1/16W 0402","S25-062"],["S2503K65FH2Y-R","RES, 0603, 3K65, 1%, 100mW","S25-063"],["S2503K9FQ4-R","1206   1%   3K9","S25-352"],["S2503K9JE1-R","RES, 0402, 3K9, 5%, 63mW","S25-064"],["S2503R3FE1-R","RES 0402 3R3 1% 1/16W","S25-065"],["S2503R3JH2-R","S.R, 3R3 1/10W 0603","S25-242"],["S2503R6FD3Y-R","S.R. 3R6 5% 1/8W 0805","S25-183"],["S2503R6FE1Y-R","RES, 3R6, 1%, 1/16W, 0402","S25-243"],["S2503R6JD3Y-R","S.R. 3R6 5% 1/8W 0805","S25-066"],["S250442KFE1YAMO-R","S.R, 0402, 442K, 1%, 63mW","S25-067"],["S25044K2FE1YAMO-R","","S25-288"],["S25047KFE1-R","S.R, 47K 1% 1/16W 0402","S25-068"],["S25047KJE1-R","S.R. 47K 5% 1/16W 0402","S25-069"],["S25047RJE1-R","S.R. 47R 5% 1/16W 0402","S25-192"],["S2504K3FQ4Y-R","","S25-358"],["S2504K7FE1-R","S.R, 4K7 1% 1/16W 0402","S25-070"],["S2504K7JD3Y-R","","S25-289"],["S2504K7JE1-R","RES SMD 4.7K OHM 5% 1/16W 0402","S25-071"],["S2504R7JE1-R","S.R, 4R7 5% 1/16W 0402","S25-072"],["S2504R7JQ4-R","","S25-348"],["S25050RGS0-R","","S25-338"],["S25051KFE1-R","S.R, 51K 1% 1/16W 0402","S25-244"],["S25051KFH2-R","","S25-295"],["S25051KFT9-R","","S25-351"],["S25051R1FE1YA-R","","S25-356"],["S25051RJE1-R","S.R. 51R 5% 1/16W 0402","S25-193"],["S250560RFQ3Y-R","","S25-343"],["S25056KFE1-R","","S25-283"],["S25056KJE1-R","S.R. 56K 5% 1/16W 0402","S25-194"],["S25056RFQ3Y-R","","S25-353"],["S25056RFT0Y-R","","S25-278"],["S25056RJE1-R","RES, 0402, 56R, 5%, 63mW","S25-073"],["S2505K1JE1-R","S.R, 5K1 5% 1/16W 0402","S25-195"],["S2505R1FT0Y-R","","S25-279"],["S2505R1JE1Y-R","RES, 0402, 5R1, 5%, 63mW","S25-074"],["S2505R6JD3-R","S.R, 5R6 5% 1/8W 0805","S25-075"],["S2505R6JE1-R","S.R. 5R6  5%  1/16W 0402","S25-076"],["S25061K9FE1YAMO-R","S.R, 0402, 61K9, 1%, 63mW","S25-245"],["S250640KFD3Y-R","","S25-333"],["S25068KFE1-R","S.R. 68K 1% 1/16W 0402","S25-246"],["S25068KJE1-R","","S25-310"],["S25068RFE1-R","S.R. 68R 5% 1/16 0402","S25-196"],["S25068RJE1-R","RES, 0402, 68R, 5%, 63mW","S25-077"],["S25068RJT9-R","","S25-282"],["S2506K8FE1-R","S.R. 6K8 1% 1/16W 0402","S25-197"],["S2506K8JE1-R","RES  0402  6K8  5%  63mW","S25-230"],["S25075KFE1-R","S.R. 75K 1% 1/16W 0402","S25-078"],["S25075RFH2-R","S.R. 75R/1% 50V 0603","S25-247"],["S25075RJE1-R","S.R. 75R 5% 1/16W 0402","S25-079"],["S2507K5FE1-R","S.R. 7K50 1% 1/16W 0402","S25-219"],["S250806KFE1-R","","S25-328"],["S25082RJE1-R","","S25-226"],["S2508R2FE1-R","RES. 0402 8R2 1% 1/16W","S25-080"],["S2508R66FE1Y-R","RES. 0402 8R66 1% 1/16W","S25-198"],["S25091KFE1YA-R","S.R. 91K0 1% 1/16W 0402","S25-248"],["S250R0015FS0YA-R","S.R, 0.0015 OHM 1% 3W 2512","S25-249"],["S250R0075FS9V-R","RES 0.0075 OHM 1% 3W 2512","S25-081"],["S250R00FT0Y-R","RES, 0201, Jumper, 20mW","S25-082"],["S250R01F19Y-R","","S25-366"],["S250R01F39Y-R","RES, 2512 0.01R 1% 3W","S25-083"],["S250R025F39B-R","RES, 2512, .025R, 1%, 3W","S25-231"],["S250R025F39V-R","RES, 2512, .025R, 1%, 3W","S25-084"],["S250R0DS0Y-R","RES, ARRAY, 0R JUMPER, 0804, 4, Cct","S25-085"],["S250R0JS0Y-R","RES ARRAY 4 RES ZERO OHM 0602 5% 31mW","S25-086"],["S250R110RFD3Y-R","","S25-324"],["S25100KFD3YA-R","RES, 0805, 100K, 1%, 1/8W","S25-087"],["S25100KFE1-R","S.R. 100K 1% 1/16W 0402","S25-088"],["S25100KFH2-R","S.R. 100K 1% 0603 1/10W","S25-089"],["S25100KFQ4-R","100K 1206-F","S25-223"],["S25100KJD3-R","","S25-336"],["S25100KJE1-R","RES, 0402, 100K, 5%, 63mW","S25-090"],["S25100KJH2-R","S.R. 100K 1/10W 0603","S25-250"],["S25100KJT9-R","100K  5%  0201","S25-276"],["S25100NKQ1Y-R","","S25-337"],["S25100RFD3Y-R","S.R. 100R, 1%,1/8W, 0805","S25-091"],["S25100RFE1-R","RES  0402  100R  1%  63MW","S25-092"],["S25100RFH2-R","S.R. 100R 1% 1/10W 0603","S25-093"],["S25100RJE1-R","S.R. 100R 5% 1/16W 0402","S25-094"],["S25100RJT9-R","S.R. 100R 5% 1/20W 0201","S25-199"],["S2510K5FE1-R","S.R. 10K5 1% 1/16W 0402","S25-251"],["S25110KFE1Y-R","RES, 0402, 110K, 1%, 63mW","S25-095"],["S25110KFH2Y-R","","S25-311"],["S25110RFE1-R","RES  0402  110R  1%  63MW","S25-200"],["S25110RJE1-R","RES, 0402, 110R, 5%, 63mW","S25-096"],["S25118KFE1Y-R","S.R, 0402, 118K, 1%, 63mW","S25-252"],["S25120KFE1-R","S.R. 120K ±1% 1/16W 0402","S25-097"],["S25120RFE1-R","RES 120 OHM 1% 1/16W 0402","S25-253"],["S25120RJE1-R","RES, 0402, 120R, 5%, 63mW","S25-098"],["S2512K4FD3Y-R","RES, 0805, 12.4K, 1%, 125mW","S25-099"],["S2512K7FE1-R","RES, 0402, 12K7, 1%, 63mW","S25-100"],["S25130KFE1-R","S.R. 130K 1/16W 1% 0402","S25-254"],["S25130RFE1-R","S.R. 130R 1% 1/16W 0402","S25-201"],["S25130RFH2-R","","S25-312"],["S25130RJE1-R","","S25-281"],["S25147KFE1-R","RES, 0402, 147K, 1%, 63mW","S25-101"],["S2514K7FH2Y-R","RES, 0603, 14K7, 1%, 100mW","S25-102"],["S25150KFE1-R","S.R. 150K 1% 1/16W 0402","S25-103"],["S25150RFE1Y-R","RES, 0402, 150R, 1%, 63mW","S25-104"],["S25150RJD3-R","","S25-290"],["S2515K0FT0Y-R","RES, 0201, 15K0, 1%, 20mW","S25-105"],["S2515K4FD3-R","","S25-339"],["S2515K4FE1-R","","S25-362"],["S2516K2FE1-R","RES  0402  16K2  1%  63MW","S25-255"],["S2516K9FH2-R","S.R. 16.9K 1/10W 1% 0603","S25-106"],["S2516R9FE1-R","RES, 0402, 16R9, 1%, 63mW","S25-107"],["S25174KFE1YAMO-R","S.R, 0402, 174K, 1%, 63mW","S25-256"],["S25180KFE1-R","S.R. 180K 1% 1/16W 0402","S25-202"],["S25180RJE1-R","RES, 0402, 180R, 5%, 63mW","S25-108"],["S2518K2FE1-R","S.R. 18K2 1% 1/16W 0402","S25-109"],["S2518K7FE1-R","0402  1%  18K7","S25-272"],["S2518K7FE1Y-R","S.R, 18.7K OHM 1% 1/16W 0402","S25-257"],["S2518R2FE1Y-R","RES, 0402, 18R2, 1%, 63mW","S25-203"],["S251K13FE1-R","S.R. 1K13 1% 1/16W 0402","S25-110"],["S251K21FE1Y-R","RES, 0402, 1K21, 1%, 63mW","S25-111"],["S251K62FE1-R","RES, 0402, 1K62, 1%, 63mW","S25-112"],["S251K87FD3Y-R","RES, 0805, 1.87K, 1%, 0.125W","S25-113"],["S25200KFD3Y-R","RES, 0805, 200K, 1%, 0.125W","S25-114"],["S25200KFE1-R","S.R. 200K 1% 1/16W 0402","S25-115"],["S25200KFQ4-R","RES  1206  200K  1%  250MW","S25-116"],["S25200KFT9-R","","S25-350"],["S25200RFE1-R","S.R. 200R 1% 1/16W 0402","S25-117"],["S25200RFH2Y-R","RES, 0603, 200R, 1%, 100mW","S25-118"],["S25200RJS0Y-R","RES, ARRAY, 200R, 5%, 0804, 4, Cct","S25-119"],["S2520K0FD3Y-R","RES, 0805, 20K0, 1%, 0.125W","S25-120"],["S2520K0FH2Y-R","","S25-298"],["S25210RFE1Y-R","RES, 0402, 210R, 1%, 63mW","S25-121"],["S25220RFE1-R","2402  1%  220R","S25-271"],["S25220RFE1Y-R","","S25-359"],["S25220RJE1-R","RES, 0402, 220R, 5%, 63mW","S25-122"],["S25221RFE1YA-R","RES, 0402, 221R, 1%, 63mW","S25-123"],["S2522K1FE1-R","","S25-284"],["S2522R1FE1-R","RES, 0402, 22R1, 1%, 63mW","S25-124"],["S25232KFE1-R","S.R. 232K 1% 1/16W 0402","S25-204"],["S2523K2FE1-R","RES 0402 23K2 1% 63MW","S25-258"],["S25240KFE1YA-R","","S25-302"],["S25240RFE1YA-R","RES, 0402 240R 1% 63mW","S25-205"],["S25240RJE1-R","","S25-363"],["S2524K0FH2Y-R","","S25-296"],["S2524K9FE1-R","S.R. 24K9 1% 1/16W 0402","S25-125"],["S25267KFE1-R","RES, 0402, 267K, 1%, 63mW","S25-126"],["S2526K7FE1YA-R","RES, 0402, 26K7, 1%, 63mW","S25-259"],["S25270KFE1-R","","S25-325"],["S25270RFE1-R","S.R. 270R 1/16W 1% 0402","S25-206"],["S25270RJE1-R","RES, 0402, 270R, 5%, 63mW","S25-127"],["S25274KFE1Y-R","RES, 0402, 274K, 1%, 63mW","S25-128"],["S2528K0FE1Y-R","RES, 0402, 28K0, 1%, 63mW","S25-129"],["S252K00FD3Y-R","S.R. 2K, 1%, 1/8W, 0805","S25-130"],["S252K21FE1-R","RES, 0402, 2K21, 1%, 63mW","S25-131"],["S252K49FE1-R","S.R. 2K49 1% 1/16W 0402","S25-132"],["S252K55FH2Y-R","","S25-313"],["S252K67FD3Y-R","2K67  1%  1/8W  0805","S25-225"],["S252M21FE1Y-R","","S25-292"],["S25300KFE1-R","","S25-301"],["S25300RJD3-R","S.R. 300R 1/8W 0805","S25-133"],["S25301RFH2Y-R","RES, 0603, 301R, 1%, 100mW","S25-134"],["S25316KFE1-R","S.R, 0402, 316K, 1%, 63mW","S25-135"],["S25324KFE1Y-R","RES, 0402, 324K, 1%, 63mW","S25-260"],["S25330RJE1-R","RES  0402  330R  5%  63MW","S25-136"],["S2533K2FE1-R","RES  0402  33K2  1%  63MW","S25-137"],["S2533R2FE1YA-R","RES, 0402, 33R2, 1%, 63mW","S25-138"],["S25360KFE1-R","S.R. 360K 1% 1/16W 0402","S25-261"],["S25360RJE1-R","S.R. 360R 5% 1/16W 0402","S25-207"],["S25365KFE1-R","0402  1%  365K","S25-273"],["S25365KFE1Y-R","S.R, 365K OHM 1% 1/16W 0402","S25-262"],["S25390KFH2Y-R","","S25-299"],["S25390RJE1-R","","S25-227"],["S2539K0FH2Y-R","RES 39K OHM 1% 1/10W 0603","S25-139"],["S253K01FD3Y-R","RES, 0805, 3.01K, 1%, 125mW","S25-140"],["S253K01FE1-R","S.R. 3K01 1% 1/16W 0402","S25-263"],["S253K329FT0Y-R","3K32  1%  0201","S25-277"],["S253K32FE1-R","","S25-314"],["S2540K2FE1-R","","S25-330"],["S25430KJE1Y-R","S.R, 430K OHM 5% 1/16W 0402","S25-264"],["S2546K4FE1-R","RES, 0402, 46K4, 1%, 63mW","S25-141"],["S2546K4FQ4Y-R","S.R. 46.4K, 1%, 1/4W, 1206","S25-142"],["S25470KJE1-R","RES  0402  470K  5%  63MW","S25-220"],["S25470RFE1Y-R","S.R. 470R 1% 1/16W 0402","S25-208"],["S25470RJ0Y-R","RES ARRAY, 470R, 5%, 0804, 4 Circuit","S25-143"],["S25470RJE1PA-R","RES, 0402, 470R, 5%, 63mW","S25-144"],["S25470RJE1-R","S.R. 470R 5% 1/16W 0402","S25-145"],["S25470RJH2-R","","S25-315"],["S25470RJT9-R","","S25-345"],["S25475KFE1Y-R","RES, 0402, 475K, 1%, 63mW","S25-146"],["S25475RFE1-R","S.R. 475R 1% 1/16W 0402","S25-209"],["S25475RFE1Y-R","RES, 0402, 475R, 1%, 63mW","S25-147"],["S25499KFE1-R","","S25-294"],["S25499RFE1-R","RES, 0402, 499R, 1%, 63mW","S25-148"],["S25499RFH2Y-R","","S25-316"],["S2549K9FD3Y-R","RES, 0805, 49K9, 1%, 125mW","S25-149"],["S2549K9FE1-R","S.R. 49.9K 1% 1/16W 0402","S25-150"],["S2549K9FQ4YA-R","RES, 1206, 49.9K, 1%, 250mW","S25-151"],["S2549R9FD3Y-R","","S25-332"],["S2549R9FE1-R","RES, 0402, 49R9, 1%, 63mW","S25-152"],["S2549R9FH2-R","","S25-317"],["S254K75FE1-R","RES  0402  4K75  1%  63MW","S25-210"],["S254K75FQ4Y-R","1206 FR-074K75L","S25-224"],["S254K99FD3Y-R","RES, 0805, 4.99K, 1%, 125mW","S25-153"],["S254K99FE1-R","RES  0402  4K99  1%  63MW","S25-154"],["S254K99FQ4YA-R","RES 1206 4.99K 1% 250mW","S25-155"],["S254R99FQ4Y-R","S.R. 4.99R, 1%, 1/4W, 1206","S25-156"],["S25510KFE1-R","S.R. 510K 1% 1/16W 0402","S25-265"],["S25510RJE1-R","","S25-368"],["S2551K1FH2Y-R","RES, 0603, 51K1, 1%, 100mW","S25-157"],["S2552K3FE1-R","RES, 0402, 52K3, 1%, 63mW","S25-158"],["S2553R6FH2-R","RES  0603  53R6  1%  100MW","S25-159"],["S25560KFE1-R","S.R. 560k 1/16W 1% 0402","S25-160"],["S25560KJE1-R","S.R. 560K 5%  1/16W 0402","S25-211"],["S25560RFE1Y-R","RES, 0402 560R 1% 63mW","S25-212"],["S25560RJE1-R","RES, 0402, 560R, 5%, 63mW","S25-161"],["S25562KFE1-R","RES, 0402, 562K, 1%, 63mW","S25-162"],["S2556K2FE1Y-R","RES, 0402, 56K2, 1%, 63mW","S25-163"],["S2556R2FE1Y-R","RES, 0402, 56R2, 1%, 63mW","S25-213"],["S2559K0FE1Y-R","S.R, 59k 1/16W 1% 0402","S25-266"],["S255K11FE1Y-R","","S25-318"],["S255K62FE1-R","S.R. 0402 5K62 1% 1/16W","S25-164"],["S2560K4FE1PAMO-R","S.R, 0402, 60K4, 1%, 63mW","S25-165"],["S25619KFE1-R","RES, 0402, 619K, 1%, 63mW","S25-166"],["S2561R9F19Y-R","RES, 2512, 61R9, 1%, 1W","S25-167"],["S25680KFE1-R","","S25-322"],["S25680RJE1-R","RES, 0402, 680R, 5%, 63mW","S25-168"],["S2568R0JH2Y-R","","S25-319"],["S256K04FE1-R","RES, 0402, 6K04, 1%, 63mW","S25-267"],["S256K34FE1YA-R","RES, 0402, 6K34, 1%, 63mW","S25-214"],["S256K81FE1Y-R","RES, 0402, 6K81, 1%, 63mW","S25-169"],["S25715KFE1-R","RES, 0402, 715K, 1%, 63mW","S25-215"],["S2571K5FE1Y-R","","S25-360"],["S2571R5FE1-R","","S25-221"],["S25750RFE1-R","RES, 0402, 750R, 1%, 63mW","S25-268"],["S25750RFH2-R","RES  0603  750R  1%  100MW","S25-170"],["S2575K0FE1Y-R","RES, 0402, 75K, 1%, 63mW","S25-171"],["S2575K0JEY-R","RES, 0402, 75K, 5%, 63mW","S25-172"],["S25787KFE1K-R","RES, 0402, 787K, 1%, 63mW","S25-269"],["S25787KFE1-R","RES, 0402, 787K, 1%, 63mW","S25-270"],["S2578K7FE1-R","","S25-320"],["S257K87FD3Y-R","RES, 0805, 7.87K, 1%, 0.125W","S25-173"],["S25820KFE1Y-R","RES, 0402, 820K, 1%, 63mW","S25-174"],["S25820RFE1-R","","S25-274"],["S25820RJE1-R","RES, 0402, 820R, 5%, 63mW","S25-175"],["S2582K5FE1-R","","S25-361"],["S25866KFE1-R","","S25-303"],["S2588K7FE1Y-R","RES, 0402, 88K7, 1%, 63mW","S25-176"],["S258K06FD3YA-R","RES, 0805, 8K06, 1%, 0.125W","S25-177"],["S258K06FE1Y-R","RES, 0402, 8K06, 1%, 63mW","S25-178"],["S259K09FE1-R","S.R. 9K09 1% 1/16W 0402","S25-179"],["S25R0015F19PAMO-R","S.R, 2512, 0R0015, 5%, 1W","S25-181"],["S25R004F19YAE-R","RES, 2512, 0R004, 1%, 1W","S25-182"],["S25R033FB4-R","","S25-321"],["S290603FA3-R","","S29-001"],["S290L33024MR-R","","S29-007"],["S29AEM2A63VF4-R","Fuse,63VDC,1206,2A,Fast Acting","S29-002"],["S29AEM2A63VHI4-R","","S29-005"],["S29AEMHI8000V24-R","","S29-006"],["S29AHS300-R","PTC RESET FUSE 16V 3A 2SMD","S29-003"],["S29LPISM010-R","Resettable Fuse 15V/0.1A 0805(PPTC)","S29-004"],["S310010UKL3YAMO-R","CAP, CER, 0805, 10u, X5R, 10%, 25V","S31-001"],["S31001NFQ3M-R","CAP, 0805, 1nF, NPO, 50V","S31-002"],["S31001NJQ1M-R","CAP, 0402, 1n, COG, 5%, 50V","S31-003"],["S31001NJQ1P-R","CAP  1N  50V  NPO  5%  0402","S31-004"],["S31001NJQ2P-R","CAP  1N  50V  NPO  5%  0603","S31-005"],["S31001NJQ2YA-R","CAP, CER, 0603, 1n, X7R, 5%, 50V","S31-006"],["S31001NKQ1M-R","Cap. 1N 10% 50V X7R 0402 Murata","S31-007"],["S31001NKQ1P-R","S.C. 1N 10% 50V X7R 0402","S31-008"],["S31001NKQ2-R","S.C. 1N/10% X7R 50V 0603","S31-240"],["S31001NKQ3-R","","S31-379"],["S31001NKZ4P-R","CAP, CER, 1206, 1nF, X7R, 10%, 2KV","S31-241"],["S31001PBQ1MQ-R","S.C. 1P/.1P NPO 0402 HQ MURATA","S31-192"],["S31001PBQ1M-R","S.C. 1P/.1P NPO 0402 MURATA","S31-193"],["S31001PBQ1MU-R","CAP, 0402, 1p, C0G, 0.1p, 50V","S31-009"],["S31001PBW2MQ-R","","S31-350"],["S31001PCQ1M-R","S.C. 1P/.25P NPO 0402 50V MURATA","S31-194"],["S31001PJELC-R","CAP  1P  500V  NPO  5%  2828","S31-010"],["S31001UH2YAMO-R","CAP, CER, 0603, 1u, X7R, 10%, 16V","S31-011"],["S31001UKD1M-R","S.C. 1U/10% 6.3V X5R  0402 MURATA","S31-235"],["S31001UKF1M-R","CAP, 1U/10% 10V X5R 0402","S31-012"],["S31001UKF1Y-R","CAP, 0402, 1u, X5R, 10%, 10V","S31-013"],["S31001UKF2M-R","","S31-295"],["S31001UKH1M-R","CAP CER 1UF ±10% 16V X5R 0402","S31-014"],["S31001UKH2P-R","S.C. 1U/10% X5R 16V 0603","S31-015"],["S31001UKH3M-R","CAP, 0805, 1u, X7R, ±10%, 16V","S31-261"],["S31001UKL1M-R","1U  0402  25V-X5R","S31-230"],["S31001UKL2M-R","CAP 1U 25V X7R 10% 0603","S31-242"],["S31001UKL2P-R","S.C. 1U/10% X5R 25V 0603 PHYCOMP","S31-016"],["S31001UKL2Y-R","S.C. 0603 X5R 1U 25V 10%","S31-017"],["S31001UKQ2Y-R","","S31-277"],["S31001UKQ3M-R","","S31-365"],["S31001UKQ3Y-R","CAP, 0805, 1u, X7R, 10%, 50V","S31-018"],["S31001UKQ4Y-R","","S31-288"],["S31001UKT4M-R","CAP, 1206, 1uF, X7R, 10%, 100V","S31-019"],["S31001UMD1M-R","","S31-366"],["S31001UMH5J-R","Cap. X2Y,16V,1210,1uF","S31-243"],["S31001UZD1P-R","S.C. 1U/6.3V -20~+80% 0402","S31-020"],["S31001UZF1P-R","S.C 1U Y5V 10V Z% 0402","S31-021"],["S31001UZF2-R","","S31-285"],["S31001UZH2-R","","S31-340"],["S31002PBQ1M-R","CAP, 0402, 2p0, C0G, 0.1p, 50V","S31-022"],["S31002PBW2MQ-R","CAP, 0603, 2p0, C0G, ±0.1p, 250V","S31-023"],["S31002PCQ1M-R","","S31-351"],["S31002PSQ1M-R","CAP, 0402, 2p0, HQ, C0G, 0.05p, 50V","S31-024"],["S31003PBQ1M-R","CAP, 0402, 3p, C0G, 0.1p, 50V","S31-025"],["S3100P2SQ1-R","S.C. 0.2P +/-0.05P 50V 0402","S31-026"],["S3100P3BW2M-R","","S31-352"],["S3100P4BQ1M-R","","S31-353"],["S3100P5BQ1M-R","CAP, 0402, 0p5, C0G, 0.1p, 50V","S31-027"],["S3100P5BQ1MU-R","CAP, 0402, 0p5, C0G, 0.1p, 50V","S31-195"],["S3100P5BW2M-R","","S31-354"],["S3100P8BQ1M-R","","S31-355"],["S3100U1KT3MU-R","","S31-281"],["S3100U1KT3P-R","CAP  0U1  100V  X7R  10%  0805","S31-028"],["S3100U1KT3TK-R","CAP, 0805,0U1, X7R, 10%, 100V","S31-029"],["S3100U1KT4MU-R","CAP, 1206, 0U1 , X7R, 10%, 100V","S31-030"],["S31010NJQ3M-R","CAP, 0805, 10n, C0G, 5%, 50V","S31-031"],["S31010NKH1P-R","S.C. 10N 10% 16V X7R 0402 PHYCOMP","S31-196"],["S31010NKL1M-R","CAP  10N 10% X7R 25V 0402","S31-262"],["S31010NKQ1M-R","CAP, 0402, 10n, X7R, 10%, 50V","S31-032"],["S31010NKQ1P-R","S.C. 10N/10% X7R 50V 0402","S31-033"],["S31010NKQ2-R","S.C. 10N/10% 50V X7R 0603","S31-034"],["S31010NKQ4X-R","S.C.  10N/10%, 50V, X7R,1206","S31-035"],["S31010NKT2M-R","","S31-296"],["S31010NKT2T-R","","S31-380"],["S31010NKT2Y-R","","S31-356"],["S31010NKT4Y-R","CAP, 1206, 10nF, X7R, 10% 100V","S31-036"],["S31010PCQ1M-R","S.C. 10P/2.5% NPO 0402 MURATA","S31-244"],["S31010PFQ1MU-R","S.C. CER, 0402, 10p, C0G, 1%, 50V","S31-197"],["S31010PGQ1M-R","CAP, 0402, 10p, C0G, 2%, 50V","S31-037"],["S31010PGW2MU-R","CAP ,0603 ,10P ,C0G ,2% ,250V","S31-038"],["S31010PJELC-R","CAP  10P  500V  HIGH Q  5%  2828","S31-039"],["S31010PJO0AT-R","800B100JT500XT","S31-229"],["S31010PJO0-R","CAP,700B 10P 5% 500V HIGH Q","S31-040"],["S31010PJQ1M-R","S.C. 10P/5% NPO 0402 MURATA","S31-041"],["S31010PJQ1P-R","S.C. 10P/5% NPO 0402 50V","S31-042"],["S31010UKD2-R","S.C. 10U/6.3V 10% X5R 0603","S31-043"],["S31010UKF3MA-R","CAP 10U 10V X7R 10% 0805","S31-044"],["S31010UKF3M-R","","S31-228"],["S31010UKH3P-R","CAP, 0805, 10u, X5R, 10%, 16V","S31-045"],["S31010UKL4M-R","CAP, 10u, X5R, 10%, 25V, 1206","S31-198"],["S31010UKL4MUE-R","","S31-297"],["S31010UKL4P-R","CAP, 1206, 10u, X5R, 10%, 25V","S31-046"],["S31010UKQ5M-R","","S31-298"],["S31010UKQ5MU-R","","S31-282"],["S31010UKQ5TYC-R","CAP, CER, 1210, 10u, X7R, 10%, 50V","S31-047"],["S31010UKQ5TY-R","S.C. CER, 1210, 10u, X7R, 10%, 50V","S31-245"],["S31010UKQ5Y-R","1210 X5R 10U 50V 10% 0.5K/R","S31-272"],["S31010UMD2-R","S.C. 10U/6.3V 20% X5R 0603","S31-048"],["S31010UMD3P-R","CAP, 0805, 10u, X5R, 20%, 6V3","S31-246"],["S31010UMH2M-R","CAP 10U 16V X5R 20% 0603","S31-049"],["S31010UMN2M-R","CAP CER,10uF,±20%,35V,0603","S31-226"],["S31010UT5M-R","","S31-349"],["S31011PFQ1M-R","CAP, 0402, 11p, C0G, 1%, 50V","S31-050"],["S31012NKQ3YAE-R","S.C. CER, 0603, 12n, X7R, 10%, 50V","S31-051"],["S31012PBO0AC-R","","S31-346"],["S31012PFQ1M-R","CAP, 0402, 12p, C0G, 1%, 50V","S31-052"],["S31012PGW2M-R","","S31-299"],["S31012PJELC-R","CAP  12P  500V  HIGH Q  5%  2828","S31-053"],["S31012PJQ1M-R","S.C. 12P/5% NPO 0402 MURATA","S31-054"],["S31012PJQ1P-R","S.C. 12P/5% NPO 0402 PHYCOMP","S31-247"],["S31015NJQ1Y-R","S.C. CER 0.015UF 50V X7R 0402","S31-248"],["S31015NKL1M-R","S.C. 15N/10% X7R 25V 0402 MURATA","S31-055"],["S31015NKL1MU-R","CAP, 0402, 15n, X7R, 10%, 25V","S31-056"],["S31015PBQ1M-R","","S31-343"],["S31015PBQ1P-R","S.C. 15P/2% 50V NPO 0402 PHYCOMP","S31-199"],["S31015PGW2MQ-R","","S31-300"],["S31015PJELC-R","CAP  15P  500V  HIGH Q  5%  2828","S31-057"],["S31015PJQ1P-R","S.C. 15P/5% 50V NPO 0402 PHYCOMP","S31-263"],["S31016PGQ1MQ-R","CAP, 0402, 16p, C0G, 2%, 50V","S31-058"],["S31016PGW2M-R","","S31-357"],["S31018PGQ1M-R","CAP, 0402, 18p, C0G, 2%, 50V","S31-249"],["S31018PGW2MQ-R","","S31-301"],["S31018PJO0AMMO-R","CAP, 18P, 500V, High Q, 5%, 2828","S31-059"],["S31018PJQ1M-R","S.C. CER, 0402, 18p, C0G, 5%, 50V","S31-227"],["S3101N0KL0Y-R","CAP, 0201, 1n, X7R, 10%, 25V","S31-060"],["S3101P2BO0AT-R","CAP, 700B, 1p2, 0.1p, 500V, High Q","S31-061"],["S3101P2BQ1MQ-R","S.C. 1.2P/.1P 50V NPO 0402 HQ MURATA","S31-200"],["S3101P2BQ1M-R","CAP, 0402, 1p2, C0G, 0.1p, 50V","S31-062"],["S3101P2BW2MQ-R","CAP, 0603, 1p2, C0G, ±0.1p, 250V","S31-063"],["S3101P2CQ1M-R","","S31-292"],["S3101P3SQ1MU-R","CAP, 0402, 1p3, C0G, 0.05pF, 50V","S31-064"],["S3101P3WQ1M-R","","S31-302"],["S3101P5BQ1P-R","CAP, 0402, 1p5, NP0, 0.1pF, 50V","S31-065"],["S3101P5CELC-R","CAP  1P5  500V  HIGH Q  0.25PF  2828","S31-066"],["S3101P8BO0AT-R","CAP, 700B, 1p8, ±0.1p, 500V, High Q","S31-067"],["S3101P8BQ1P-R","CAP, 0402, 1p8, NP0, 0.1p, 50V","S31-068"],["S3101P8BW2MQ-R","","S31-303"],["S31020NKQ0A-R","CAP, 700B, 20nF, 10%, 50V, low ESR/ESL","S31-069"],["S31020NKQ0AT-R","CAP, 200B, 20n, 10%, 50V Low ESR/ESL","S31-201"],["S31020PGO0A-R","CAP  20P  500V  HIGH Q  2%  2828","S31-070"],["S31020PGQ1M-R","CAP, 0402, 20p, C0G, 2%, 50V","S31-071"],["S31020PJELC-R","CAP  20P  500V  HIGH Q  5%  2828","S31-203"],["S31020PJO0AT-R","","S31-224"],["S31020PJQ1P-R","S.C. 20P/5% NPO 0402","S31-072"],["S31022NKH1MA-R","Cap. X2Y,100V,1812,0.47uF","S31-258"],["S31022NKL1M-R","S.C. 22N/10% X7R 25V 0402 MURATA","S31-073"],["S31022NKL1P-R","CAP 22N 25V X7R 10% 0402","S31-233"],["S31022NKQ1M-R","S.C. 22N/10% X7R 50V 0402 MURATA","S31-074"],["S31022NKW3M-R","CAP, CER, 0805, 22n, X7R, 10%, 250V","S31-075"],["S31022PBQ1P-R","S.C. 22P/2% NPO 50V 0402","S31-204"],["S31022PFQ1M-R","","S31-291"],["S31022PFQ1MU-R","CAP, 0402, 22p, C0G, 1%, 50V","S31-076"],["S31022PFQ1P-R","SC. 22P  50V  NPO  1%  0402","S31-077"],["S31022PGW2M-R","","S31-367"],["S31022PGW2MU-R","","S31-304"],["S31022PJQ1M-R","S.C. 22P/5% NPO 0402 MURATA","S31-078"],["S31022PJQ1P-R","","S31-342"],["S31022PJQ2M-R","S.C. 22P/5% NPO 0603 MURATA","S31-264"],["S31022UKD3P-R","S.C. 22U X5R 6.3V 10% 0805 PHYCOMP","S31-250"],["S31022UKH4M-R","","S31-371"],["S31022UKL4MU-R","S.C. 22U/10% X5R 25V 1206","S31-251"],["S31022UKL5M-R","CAP, 1210, 22u, X7R, 10%, 25V","S31-252"],["S31022UMD3M-R","S.C. 22U X5R 6.3V 20% 0805","S31-234"],["S31022UMD3MU-R","CAP 22U 16V X5R 20% 0805","S31-231"],["S31022UMD3P-R","","S31-239"],["S31022UMF2Y-R","CAP, 0603, 22uF, X5R, 20%, 10V","S31-079"],["S31022UMH3M-R","CAP 22U 16V X5R 20% 0805","S31-080"],["S31022UML4M-R","","S31-305"],["S31022UMN4T-R","","S31-378"],["S31022UMT-R","CAP, ELE, 22uF, 100V, 20%","S31-081"],["S31022UZH4P-R","CAP, 1206, 22u, Y5V, +80/-20%, 16V","S31-082"],["S31027P7JO0AC-R","","S31-293"],["S31027PBQ1P-R","CAP, 0402, 27p, NP0, 2%, 50V","S31-083"],["S31027PFQ1Y-R","27P  0402  50V  1%","S31-271"],["S31027PGQ1M-R","S.C. 27P/2% 50V NPO 0402","S31-205"],["S31027PGW2M-R","","S31-306"],["S31027PJELC-R","CAP  27P  500V  HIGH Q  5%  2828","S31-084"],["S31027PJO0AT-R","CAP, 700B, 27p, 5%, 500V, High Q","S31-206"],["S31027PJQ1M-R","","S31-307"],["S3102N2KQ1M-R","S.C. 2N2/10% X7R 50V 0402","S31-085"],["S3102N2KW2M-R","","S31-358"],["S3102P0CO0AC-R","CAP, 800B, 2p0, 5%, 500V, High Q","S31-086"],["S3102P2BQ1M-R","S.C. 2P2/.1P NPO 0402 MURATA","S31-207"],["S3102P2BW2M-R","CAP 2P2 250V COG 0.1pF 0603","S31-087"],["S3102P2CO0AT-R","CAP, 700B, 2p2, 0.25p, 500V, High Q","S31-088"],["S3102P2SQ1M-R","CAP, 0402, 2p2, C0G, 0.05p, 50V","S31-089"],["S3102P4CO0A-R","CAP, 700B, 2p4, 0.25p, 500V, High Q","S31-090"],["S3102P4CW2M-R","","S31-308"],["S3102P7BO0AT-R","CAP, 700B, 2p7, ±0.1p, 500V, High Q","S31-091"],["S3102P7BQ1MQ-R","S.C. 2P7/.1P NPO 0402 HQ MURATA","S31-208"],["S3102P7BW2MQ-R","","S31-359"],["S3102P7CQ1M-R","","S31-232"],["S3102P7JO0AC-R","CAP 2.7P ±5% 500V C0G/NP0 1111(2828)","S31-092"],["S3102P7SQ1M-R","CAP, 0402, 2p7, HQ, C0G, 0.05p, 50V","S31-093"],["S3102U2KD2P-R","S.C. 2.2U X5R 10% 6.3V 0603","S31-209"],["S3102U2KF1M-R","S.C. 2U2 10% 10V X5R  0402","S31-094"],["S3102U2KF2M-R","CAP, 0603, 2u2, X5R, 10%, 10V","S31-095"],["S3102U2KH2Y-R","CAP, 0603, 2.2uF, X5R, 10%, 16V","S31-096"],["S3102U2KQ4MUE-R","CAP, 1206, 2U2, X7R, 10%, 50V","S31-253"],["S3102U2KQ4MUMO-R","S.C. CER, 1206, 2.2u, X7R, 10%, 50V","S31-097"],["S31030PGO0A-R","","S31-275"],["S31030PGQ1M-R","CAP, 0402, 30p, C0G, 2%, 50V","S31-210"],["S31030PJELC-R","CAP  30P  500V  HIGH Q  5%  2828","S31-098"],["S31033NKL1M-R","S.C. 33N X7R 25V 10% 0402 MURATA","S31-099"],["S31033PBW2MQ-R","","S31-309"],["S31033PGQ1M-R","CAP, 0402, 33p, C0G, 2%, 50V","S31-100"],["S31033PGW2MR-R","","S31-377"],["S31033PJQ1M-R","S.C. 33P/5% NPO 0402 MURATA","S31-101"],["S31033PJQ1P-R","S.C. 33P/5% NPO 0402","S31-102"],["S31036PGW2M-R","","S31-310"],["S31039NKQ0A-R","SMD 200B (0.039uF), 39nF, ±10%, 50V,2828","S31-202"],["S31039PBQ1P-R","CAP, 0402, 39p, C0G, 2%, 50V","S31-103"],["S31039PGW2MU-R","","S31-311"],["S31039PJO0A-R","","S31-374"],["S31039PJO0AT-R","CAP 700B 39P 5% 500V HIGH Q","S31-104"],["S3103N3KQ1M-R","CAP, 3N3 10% X7R 50V 0402","S31-105"],["S3103N3KQ1-R","S.C. 3N3/10% X7R 0402","S31-106"],["S3103N3KQ2-R","S.C. 3N3/10% X7R 0603","S31-107"],["S3103P0BW2M-R","","S31-312"],["S3103P0CO0AC-R","Cap 3pF 500V C0G 0.25pF SMD Low ESR T/R","S31-108"],["S3103P3BO0A-R","CAP  3P3  500V  HIGH Q  0.1PF  2828","S31-109"],["S3103P3BQ1M-R","CAP, 0402, 3p3, C0G, 0.1p, 50V","S31-110"],["S3103P3BW2MA-R","","S31-313"],["S3103P3CW2M-R","","S31-314"],["S3103P3DELC-R","CAP  3P3  500V  HIGH Q  0.5PF  2828","S31-236"],["S3103P6BW2M-R","","S31-360"],["S3103P9BQ1M-R","CAP, 0402, 3P9, C0G, 2%, 50V","S31-211"],["S3103P9BW2MQ-R","","S31-315"],["S3103P9CQ1M-R","","S31-273"],["S3103P9CQ2M-R","S3103P9CQ2M-R","S31-265"],["S3103P9DO0AC-R","CAP, 800B, 3p9, 0.5p, 500V, High Q","S31-111"],["S3103P9DO0A-R","CAP, 700B, 3p9, 0.5p, 500V, High Q","S31-112"],["S3103P9WQ1M-R","CAP, 0402, 3p9, C0G, 0.05p, 50V","S31-113"],["S31043PGQ1M-R","CAP, 0402, 43p, C0G, 2%, 50V","S31-114"],["S31043PGW2MU-R","CAP, 0603, 43p, C0G, 2%, 250V","S31-115"],["S31047NKF1M-R","CAP, 0402, 47n, X7R, 10%, 10V","S31-116"],["S31047NKH1-R","S.C. 47N/16V 10% X7R 0402","S31-212"],["S31047NKL1-R","S.C. 47N/25V 10% X7R 0402","S31-117"],["S31047NKQ2-R","","S31-316"],["S31047PGQ1M-R","CAP, 0402, 47p, C0G, 2%, 50V","S31-118"],["S31047PGW2MQ-R","","S31-317"],["S31047PJQ1M-R","S31047PJQ1M-R","S31-266"],["S31047PJQ1P-R","S.C. 47P/5% NPO 0402","S31-254"],["S31047UKH5M-R","S.C. 47U X5R 10% 16V 1210 Murata","S31-255"],["S31047UMD2M-R","CAP, CER 0603, 47u, X5R, 20%, 6.3V","S31-119"],["S31047UMF3M-R","CAP, 0805, 47uF, X5R, 20%, 10V","S31-120"],["S31047UMF3Y-R","CAP, 0805, 47uF, X5R, 20%, 10V","S31-121"],["S31047UMH4MU-R","CAP, 1206, 47uF, X5R, 20%, 16V","S31-122"],["S31047UML4MU-R","CAP 47U 25V X5R 20% 1206","S31-123"],["S3104N7KL1M-R","S.C. 4N7/10% X7R 0402 25V MURATA","S31-213"],["S3104N7KQ1M-R","CAP, 0402, 4n7, X7R, 10%, 50V","S31-124"],["S3104P3BW2M-R","","S31-361"],["S3104P3CQ1M-R","Cap. 4P3 +/-0.25P NPO 50V 0402 Murata","S31-214"],["S3104P3SQ1M-R","CAP, 0402, 4p3, HQ, C0G, 0.05p, 50V","S31-125"],["S3104P7BQ1M-R","","S31-225"],["S3104P7BW2MA-R","","S31-318"],["S3104P7DELC-R","CAP  4P7  500V  HIGH Q  0.5PF  2828","S31-126"],["S3104U7KD2M-R","CAP, 4U7 X5R 10% 6.3V 0603","S31-127"],["S3104U7KD2P-R","CAP, 4U7 X5R 10% 6.3V 0603","S31-128"],["S3104U7KF2M-R","S.C. 0603 4U7 X5R 10% 6.3V Murata","S31-129"],["S3104U7KH3-R","","S31-280"],["S3104U7KQ4YA-R","CAP, 1206, 4u7, X7R, 10%, 50V","S31-130"],["S3104U7KQ5-R","","S31-344"],["S3104U7KT9M-R","CAP, 2220, 4.7u, X7R, 10%, 100V","S31-131"],["S3104U7KT9TD-R","","S31-373"],["S3104U7MF1Y-R","CAP 4U7 10V X5R 20% 0402","S31-132"],["S3104U7ZH3-R","S.C. 4.7U/16V Z% 0805","S31-256"],["S31051PGQ2M-R","","S31-319"],["S31051PJELC-R","CAP  51P  500V  HIGH Q  5%  2828","S31-237"],["S31051PJO0A-R","CAP  51P  500V  HIGH Q  5%  2828 (800B)","S31-133"],["S31056PGW2M-R","","S31-320"],["S31056PJELC-R","CAP  56P  500V  HIGH Q  5%  2828","S31-134"],["S3105P1BW2MQ-R","","S31-362"],["S3105P1CW2M-R","","S31-321"],["S3105P1SQ1M-R","CAP, 0402, 5p1, C0G, 0.05p, 50V","S31-135"],["S3105P6BQ1MQ-R","CAP, 0402, 5p6, C0G, 0.1pF, 50V","S31-136"],["S3105P6BQ1M-R","CAP,0402 5.6PF ±0.1pF DC50V MURATA","S31-137"],["S3105P6BW2MA-R","CAP 5P6 250V COG 0.1pF 0603","S31-267"],["S3105P6CO0A-R","CAP, 800B, 5p6, 0.25p, 500V, High Q","S31-215"],["S3105P6CO0AT-R","CAP, 700B, 5p6, 0.25p, 500V, High Q","S31-138"],["S3105P6CQ2M-R","S.C. 5P6/.25P NPO 0603 MURATA","S31-268"],["S3105P6CW2M-R","","S31-322"],["S3105P6DO0A-R","700B5R6DT500XT","S31-238"],["S31062PGQ1M-R","CAP, 0402, 62p, C0G, 2%, 50V","S31-216"],["S31062PGQ2M-R","","S31-323"],["S31068PBQ1P-R","CAP, 0402, 68p, NP0, 2%, 50V","S31-139"],["S31068PGW2M-R","","S31-324"],["S31068PJELC-R","CAP  68P  500V  HIGH Q  5%  2828","S31-140"],["S31068PJO0A-R","正確料號S31068PJO0AT-R","S31-375"],["S31068PJO0AT-R","CAP 68P 500V HIGH Q 5% 2828 800B",""],["S31068PJQ1P-R","S.C. 68P/5% NPO 0402","S31-141"],["S3106N8KL1M-R","S.C. 6N8/+-10% X7R 25V 0402 MURATA","S31-257"],["S3106P2BQ1MU-R","CAP, 0402, 6p2, C0G, 0.1p, 50V","S31-142"],["S3106P2CW2M-R","","S31-325"],["S3106P2WQ1M-R","CAP  6P2  50V  NPO  0.05PF  0402","S31-217"],["S3106P8BO0A-R","700B6R8BT500XT","S31-274"],["S3106P8BQ1M-R","CAP, 0402, 6p8, C0G, 0.1p, 50V","S31-143"],["S3106P8BW2MU-R","","S31-363"],["S3106P8CELC-R","CAP  6P8  500V  HIGH Q  0.25PF  2828","S31-144"],["S3106P8CW2MQ-R","","S31-326"],["S31075PGW2M-R","","S31-327"],["S3107P5CW2M-R","","S31-328"],["S31082PGQ1M-R","CAP, 0402, 82p, C0G, 2%, 50V","S31-145"],["S31082PGQ2MU-R","","S31-368"],["S31082PGW2M-R","","S31-329"],["S31082PGW2MU-R","","S31-330"],["S31082PJQ2M-R","","S31-372"],["S3108P2BW2MQ-R","","S31-331"],["S3108P2CO0A-R","CAP, 800B, 8p2, 0.25p, 500V, High Q","S31-146"],["S3108P2CQ1MQ-R","CAP, 0402, 8p2, C0G, 0.25p, 50V","S31-147"],["S3109P0SQ1M-P","","S31-345"],["S3109P0SQ1M-R","CAP, 0402, 9p0, C0G, ±0.05p, 50V",""],["S3109P1BQ1M-R","CAP, 0402, 9p1, C0G, 0.1p, 50V","S31-148"],["S3109P1CW2M-R","","S31-332"],["S310P50JO0A-R","CAP, 700B, 0.5pF, NPO, 500V, 5%","S31-149"],["S310P75BW2M-R","","S31-333"],["S310U47MT6J-R","","S31-381"],["S310U68KQ4Y-R","","S31-286"],["S311001NJQ1M-R","","S31-341"],["S31100NJQ4-R","S.C. 100N 5% 50V X7R 1206","S31-150"],["S31100NKF1MA-R","S.C. 100N/10% X7R 0402 10V MURATA","S31-151"],["S31100NKF1M-R","S.C. 100N/10% X5R 0402 10V MURATA","S31-152"],["S31100NKF9P-R","S.C. 0201 100N 10V X5R ±10%","S31-153"],["S31100NKH1M-R","CAP, 0402, 100n, X7R, 10%, 16V","S31-154"],["S31100NKH1P-R","CAP, 100N 10% X7R 16V 0402","S31-155"],["S31100NKL1M-R","S.C. 100N 0402 X7R 25V 0.1UF +-10% MURATA","S31-218"],["S31100NKL2M-R","","S31-279"],["S31100NKL2P-R","CAP, 0603, 100n, X7R, 10%, 25V","S31-156"],["S31100NKQ1YAA-R","","S31-276"],["S31100NKQ1YA-R","S.C. 100N/10% X5R 50V 0402","S31-157"],["S31100NKQ2P-R","CAP  100N  50V  X7R  10%  0603","S31-158"],["S31100NKQ2-R","","S31-283"],["S31100NKQ2YA-R","CAP, CER, 0603, 100n, X7R, 10%, 50V","S31-269"],["S31100NKQ3M-R","S.C. 100N/10% X7R 50V 0805","S31-159"],["S31100NKQ3P-R","CAP 100N 50V X7R 10% 0805","S31-160"],["S31100NZL1P-R","CAP, 0402, 100n, Y5V, +80/-20%, 25V","S31-161"],["S31100NZQ4-R","","S31-284"],["S31100PGQ1M-R","CAP, 0402, 100p, C0G, 2%, 50V","S31-162"],["S31100PGW2M-R","CAP  100P  250V  NPO  2%  0603","S31-270"],["S31100PJELC-R","CAP  100P  500V  HIGH Q  5%  2828","S31-163"],["S31100PJQ1M-R","CAP, 100P NPO 5% 50V 0402","S31-164"],["S31100PJQ1P-R","S.C. 100P 5% NPO 50V 0402","S31-165"],["S31100PJQ2M-R","","S31-334"],["S31100PJQ9M-R","Cap. 0201 100P NPO 50V ±5% Murata","S31-219"],["S31100PKQ1P-R","","S31-348"],["S31100UMD4M-R","Cap. 100U 20% 6.3V X5R 1206 Murata","S31-220"],["S31100UMD4T-R","","S31-382"],["S31100UMF4M-R","CAP, CER, 1206, 100u, X5R, 20%, 10V","S31-221"],["S31100UMF5Y-R","S.C. 100uF/20% X5R 10V 1210 2.5mm","S31-166"],["S31100UMH5Y-R","CAP 100U 16V X5R 20% 1210","S31-167"],["S3111P0GW2M-R","","S31-335"],["S31120PJO0ATC-R","","S31-347"],["S31120PJO0AT-R","CAP, 700B, 120p, 5%, 300V, High Q","S31-168"],["S3113P0GW2M-R","","S31-364"],["S31150PGQ1M-R","CAP, 0402, 150p, C0G, 2%, 50V","S31-169"],["S3115P0FQ1M-R","CAP, 0402, 15p, C0G, 1%, 50V","S31-170"],["S31180PGQ1M-R","","S31-336"],["S31220NJQ2Y-R","","S31-287"],["S31220NKF1M-R","CAP, 0402, 220n, X5R, 10%, 10V","S31-171"],["S31220NKH1MU-R","CAP 0402 220nF 16V X5R 10%","S31-259"],["S31220NKL2YA-R","","S31-294"],["S31220NKQ1Y-R","S.C. 220N/10% X5R 50V 0402","S31-172"],["S31220NMH0M-R","","S31-278"],["S31220NZF1-R","S.C 220N -20% TO +80% Y5V 10V 0402","S31-173"],["S31220NZH1-R","S.C 220N -20% TO +80% Y5V 16V 0402","S31-174"],["S31220NZH1Y-R","S.C 220N -20% TO +80% Y5V 16V 0402","S31-175"],["S31220PJQ1M-R","S.C. 220P/5% NPO 0402 MURATA","S31-222"],["S31220PJQ1P-R","","S31-376"],["S31220UMQ0P-R","E.C. 220U 20% 50V, φD8","S31-176"],["S31270PGQ1M-R","CAP  270P  50V  NPO  2%  0402","S31-177"],["S312N2JT3M-R","CAP, CER, 0805, 2n2, C0G, 5%, 100V","S31-178"],["S31330NMT5J-R","CAP CER 0.33UF 100V X7R 1210，X2Y","S31-260"],["S31330PGQ1M-R","","S31-337"],["S31330PJQ1M-R","S.C. 330P/5% NPO 0402 MURATA","S31-179"],["S31330PJQ2-R","","S31-290"],["S31330PKQ1P-R","S.C. 330P X7R 10% 50V 0402","S31-180"],["S31330UMQ0P-R","CAP ALUM 330UF 20% 50V SMD","S31-181"],["S31330UMR0AU-R","","S31-369"],["S31330UMR0U-R","CAP, ELE, 330uF, 63V, 20%, 0.13Ohm","S31-182"],["S31390PGQ1M-R","CAP  390P  50V  NPO  2%  0402","S31-183"],["S31390PJQ1M-R","CAP, 0402, 390p, COG, 5%, 50V","S31-184"],["S31470NKD2M-R","S.C. 470N X5R 10% 6.3V 0603","S31-223"],["S31470NKF1M-R","S.C. 470N 10% 10V X5R 0402","S31-185"],["S31470NKH2Y-R","CAP, 0603, 470n, X7R, 10%, 16V","S31-186"],["S31470PJQ1M-R","","S31-338"],["S31470PKT4Y-R","S.C. CER 1206, 470p, NP0, 10%, 100V","S31-187"],["S31560PJQ1M-R","","S31-339"],["S31680NKF1M-R","S.C. 680N/+-10% X5R 10V 0402","S31-188"],["S31680UMN0P-R","680UF 20% 35V SMD","S31-189"],["S31820UMN0U-R","CAP, ELE, 820uF, 35V, 20%, 0.12Ohm","S31-190"],["S31FT1V391UV-R","E.C. 390U 20% 35V, SMD","S31-191"],["S33033UKHBV-R","SMD TAN 33U/16V 10% B CASE VISHAY","S33-001"],["S33047UKDB-R","","S33-003"],["S33100UMFBN-R","TAN CAP 100U/10V 20% B CASE","S33-002"],["S34100UMHP-R","CAP, ALUM, 100u, 35V, 20%, SMD","S34-001"],["S34100UMOP-R","CAP, ELE, 100uF, 80V, 20%","S34-002"],["S34100UMQPAMO-R","E.C. 100U 20% 50V","S34-003"],["S34220UMQP-R","CAP, ALUM, 220u, 50V, 20%, SMD","S34-004"],["S34560UNMPA-R","CAP, ELE, 560uF, 35V, 20%","S34-005"],["S38560UMNOP-R","","S38-001"],["S39SM3R3703T01U-R","","S39-002"],["S39XH414HG-R","CAP, Gold 0.08f 3.3V SMD","S39-001"],["S41005NGLC02EC-R","BEAD BLM15BD601SN1(0402)","S41-026"],["S41006NGGLCSQ-R","","S41-163"],["S41010152MRC-R","IND, Power, Shielded, 1.5uH, 20%, 1.4A, DCR120mOhms, SMD","S41-001"],["S41010NGLW-R","","S41-162"],["S41010U4A772V-R","","S41-181"],["S41012NJLC94-R","IND  1008  820N  5%  Q = 45","S41-002"],["S41015UJLCRA-R","IND, 0805, 15u, 5%, 180mA","S41-003"],["S41016NG86SQ-R","IND, 0806 Square Air Core, 16n, 2%, Q = 90","S41-004"],["S41018NJPSA-R","0805CS-180EJTS 18N","S41-113"],["S4101U2JLC7-R","IND, 1008, 1.2uH, 5%, Q=35, 310mA","S41-005"],["S4101U5152XGRC-R","","S41-164"],["S41022NGLC07EC-R","","S41-123"],["S41022U39A51MPA-R","IND, FIXED IND 22UH 3.9A 92.51MOHM,7.40mmX7.0mmX4.8mm","S41-095"],["S41022UM6132-R","","S41-174"],["S41023NGLCB-R","","S41-124"],["S41033NGLC1812-R","","S41-125"],["S41039NGLC-R","IND, Midi Spring, 39nH, 2%, Q=100","S41-006"],["S4103U3GLC7EC-R","","S41-126"],["S4103U9GLC-R","","S41-127"],["S4103U9GLCRA-R","IND, 0805, 3u9, 2%, Q = 20","S41-007"],["S41048NGLCQA-R","","S41-121"],["S41048NJLCQA-R","IND, 0805, 48n, 5%, Q = 65","S41-008"],["S4104U725A5MOHM-R","IND POWER 4.7uH 25A 5mOHM","S41-096"],["S4104U7GLC7EC-R","","S41-128"],["S4104U7JLCRA-R","","S41-158"],["S41056NGLC6EC-R","IND, 1812SMS, 56nH, 2%, 3A","S41-009"],["S41056NGLCQ-R","","S41-129"],["S4105N6GLCQA-R","IND, 0805HQ, 5N6@250MHz, 2%,Q=98@1500MHz","S41-010"],["S4105U61203M-R","IND, Power, 5.6uH, 20%, 9.5A, DCR 19mOhm","S41-011"],["S41068NGEC9-R","IND  1515  68N  2%  Q = 140  5.5A","S41-012"],["S41068NGLC6EC-R","","S41-130"],["S41068NGLCA-R","","S41-131"],["S4106SQ5N5GLC-R","","S41-165"],["S4107SQ6N9GLC-R","","S41-166"],["S4108068N9G-R","","S41-132"],["S41082NGLC6EC-R","","S41-133"],["S4108NGLCQA-R","IND, 0805, 48n, 2%, Q = 65","S41-084"],["S4108SQ17NGLC-R","","S41-094"],["S4109062JLC-R","","S41-167"],["S4109064GLC-R","","S41-168"],["S4109065GLC-R","IND, Micro Spring, 5n4, 2%, Q = 100","S41-013"],["S4109088N1G-R","","S41-169"],["S41100NGLC6EC-R","","S41-134"],["S411050330-R","IND, POWER, 33uH, 2.5A, 60mOHM","S41-014"],["S41110NGEC0-R","IND  2222  110N  2%  Q = 140  5.7A","S41-015"],["S411206ER121VE-R","IND, 1206, FERRITE BEAD, 120R 6A","S41-016"],["S41120NGLC6EC-R","","S41-135"],["S41120OL1E-R","BEAD 0402 120 OHM ∮25%  0.45 80mA","S41-097"],["S4112N5GLC04EC-R","","S41-136"],["S41131NGEC0-R","IND  2222  130N  2%  Q = 140  5.4A","S41-017"],["S41150N1812GLC-R","","S41-137"],["S41150UMMLC-R","","S41-177"],["S4115AG102-R","","S41-180"],["S4115AG601-R","EMI BEAD BLM15AG601SN1(0402)","S41-018"],["S4115AN15NG-R","IND, 0402, 15nH, 2%, Q=30","S41-019"],["S4115AN33NG-R","IND, 0402, 33n, 2%, Q = 25","S41-020"],["S4115AN5N6CQ-R","IND, 0402, 5n6, 0.2nH, Q = 30","S41-021"],["S4115AN6N8G-R","IND, 0402, 6n8, 2%, Q = 25","S41-022"],["S4115AN9N1G-R","IND, 0402, 9.1nH, 2%, Q=25","S41-023"],["S4115AWR22G80D-R","IND, 0402, 220n, 2%, Q = 33","S41-024"],["S4115AX601-R","FILTER, 0402, Ferrite Bead, 600R@100MHz, 0.34R@DC","S41-025"],["S4115BD601-R","","S41-115"],["S4115EG121-R","IND 0402 FERRITE BEAD 120Z 1.5A","S41-027"],["S4115HN3N6S-R","","S41-170"],["S4115HN5N1S-R","IND, Multilayer, 0402, 5N1H,±0.3nH","S41-098"],["S4115HS27NMUMO-R","IND 27N 5% 0402 350mA Q=8 0.46OHM 1.7GHZ","S41-099"],["S4115HS4N7S-R","IND, Multilayer , 0402 ,4n7H , ± 0.3nH, 100mA , Q=8","S41-100"],["S4115HSR15J-R","IND, 0402, 150nH,±5%, Q=8","S41-085"],["S41160NGEC0-R","IND  2222  160N  2%  Q = 140  5.7A","S41-028"],["S4117N5GLC06EC-R","","S41-138"],["S4117N5JLC95-R","IND  HIGH CURRENT  12NH  5%  Q = 140  7A","S41-029"],["S41180NGEC0-R","IND  2222  180N  2%  Q = 140  5A","S41-030"],["S41180NGLC3EC-R","","S41-114"],["S41180NGLC7EC-R","","S41-139"],["S4118AN15NG-R","IND, 0603, 15n, 2%, Q = 40","S41-031"],["S4118AN18NG-R","","S41-161"],["S4118AN20NG-R","IND, 0603, 20n, 2%, Q = 40","S41-032"],["S4118AN22NG-R","","S41-159"],["S4118AN27NG-R","IND, 0603, 27nH, 2%, Q=40, 440mA","S41-033"],["S4118AN30NG-R","IND, 0603, 30n, 2%, Q = 40","S41-034"],["S4118AN36NG-R","IND, 0603, 36n, 2%, Q = 40","S41-035"],["S4118AN39NG-R","IND, 0603, 39n, 2%, 380mA","S41-086"],["S4118AN3N9C-R","IND, 0603, 3n9, 0.2n, Q=35, 850mA","S41-036"],["S4118AN43NG-R","IND, 0603, 43n, 2%, 380mA","S41-037"],["S4118AN51NG-R","IND, 0603, 51nH, 2%, Q=38, 300mA","S41-038"],["S4118AN5N6Q-R","","S41-140"],["S4118AN68NG-R","IND, 0603, 68nH, 2%, Q=38, 340mA","S41-039"],["S4118AN75NG-R","","S41-141"],["S4118AN82NG-R","IND, 0603, 82n, 2%, Q = 34","S41-040"],["S4118ANR10G-R","IND, 0603, 100n, 2%, Q>34","S41-087"],["S4118ANR12G-R","IND, 0603, 120n, 2%, Q = 32","S41-041"],["S4118ANR15G-R","IND, 0603, 150nH, 2%, Q=32, 160mA","S41-042"],["S4118ANR18G-R","","S41-142"],["S4118ANR22G-R","IND, 0603, 220n, 2%, Q=30","S41-088"],["S4118ANR27G-R","IND, 0603, 270n, 2%, Q = 30","S41-043"],["S4118ANR39G-R","Ind. 0603 390N 2% Q=30","S41-112"],["S4118ANR47G-R","IND, 0603, 470n, 2%, Q=30","S41-044"],["S4118ANR47J-R","IND, 0603, 470n, 5%, Q = 30","S41-045"],["S4118EG601SN1D-R","BEAD, 0603, 600 OHMS @ 100MHz, 500mA, DCR 0.35R","S41-046"],["S4118HD102-R","","S41-119"],["S4118HG102SN1D-R","Ferrite Chip Beads 0603 1000 OHM","S41-047"],["S4118HN22NJ-R","IND, 0603, 22n, 5%, 300mA","S41-089"],["S4118PG121-R","EMI BEAD BLM18PG121SN1(0603)","S41-101"],["S4118PG181-R","BEAD BLM18PG181SN1(0603)","S41-102"],["S4118RK102-R","FILTER, 0603, 1000R@100MHz, DCR: 0.8R, Irms: 200mA","S41-048"],["S4118SG121TN-R","FILTER BEAD, 120R, 25%, @100MHZ,  0.025R DCR, 3A, 0603","S41-049"],["S4119N4GLC4-R","","S41-153"],["S4121PG220-R","Bead, 0805, 22 OHMS@100MHz, 6A","S41-050"],["S4121PG221-R","FILTER, 0805, 220 OHMS @ 100MHz, 2A","S41-051"],["S41220NGBCB-R","IND, 0603, 220n,2%, 200mA","S41-090"],["S41220NGLBA-R","IND, 0805, 220N, +/- 2%","S41-052"],["S412520D4R7-R","IND,PWR,4u7,30%,DCR 0.11R,1.1A","S41-053"],["S41270NGEC0-R","IND  2222  270N  2%  Q = 140  4.3A","S41-054"],["S41270NGLCA-R","IND, 0805, 270n, 2%, Q = 48","S41-055"],["S412HPN4R7M-R","","S41-175"],["S412MPNR47NG-R","","S41-143"],["S412N55GLC09EC-R","","S41-144"],["S412N55GLC09-R","","S41-171"],["S413015100M-R","","S41-120"],["S41330NGBCB-R","","S41-145"],["S41330NGLC3EC-R","","S41-146"],["S41470N37A29MVA-R","FIXED IND 470NH 3.7A 29 MOHM SMD","S41-103"],["S41472ANLT-R","IND, POWER, 4.7uH, 47A, 2mOhm","S41-056"],["S4149682ANLT-R","IND, POWER, 6.8uH, 40A, 3.1mOhm","S41-057"],["S415AN10NG00D-R","IND, 0402, 10nH, 2%, Q=25","S41-058"],["S41680NGLCA-R","IND, 0805, 680nH, 2%, Q=23","S41-059"],["S417448027-R","","S41-160"],["S417SQ10NGLC-R","","S41-147"],["S41820NGPSA-R","0805CS-821EGTS 820N 2%","S41-092"],["S41820NJLCA-R","IND, 0805, 820n, 5%, 180mA","S41-060"],["S41820NJLCRB-R","IND, 0603, 820nH, 5%, Q=15","S41-061"],["S41A3096AL-R","IND, 3096, 22nH, 5%, 7A, Q=160","S41-062"],["S41A3097AL-R","IND, 3097, 30nH, 5%, 7A, Q=160","S41-063"],["S41ABER1R0M01-R","IND, Power, Shielded, 1uH DCR .037R, 2.6A","S41-104"],["S41ACM70607012PL-R","","S41-117"],["S41AF901XJRC-R","","S41-148"],["S41ASH4R7MP2-R","IND,PWR,4u7,20%,DCR 0.24R,1.3A,1008","S41-091"],["S41AWR15G80D-R","IND, 0402, 150n, 2%, Q = 33","S41-064"],["S41B08TGLC-R","","S41-149"],["S41B09TGLC-R","IND, Air Core Spring Inductor, 35.5nH, 2%, 4A","S41-066"],["S41B10TGLC-R","","S41-150"],["S41BLM2102-R","","S41-155"],["S41BLM2BH1-R","","S41-156"],["S41BLMG221-R","","S41-154"],["S41CBW321609-R","","S41-118"],["S41CM3440Z171-R","IND, Chock, Common Mode,20A,170 OHM@100MHz","S41-067"],["S41CMX1616Z171B-R","IND, Chock, Common Mode, DCR0.65mOhm, 20A,176 uH @ 100KHz, 1616","S41-068"],["S41CZER100M01-R","IND, Power, Shielded, 10uH DCR .158R, 2.5A","S41-105"],["S41CZER150M01-R","IND, Power, Shielded, 15uH DCR .252R, 1.9A","S41-106"],["S41DFE201610E1R0M-R","","S41-179"],["S41DR1030100-R","","S41-151"],["S41DR1050101-R","IND, 100uH, 1.5A, 164mOhm","S41-069"],["S41DR1050150-R","IND,Power,Shielded,15u,DCR .033R,3.80A","S41-107"],["S41GA3093ALC-R","","S41-178"],["S41HQ33NXGLC-R","IND, 1008, 33n, 2%, Q = 75","S41-070"],["S41HX1260NL-R","XFMR, LAN, 10/100, 1PORT, SMD,-40~85 degree","S41-108"],["S41LC352KEC-R","IND, 4310, 3.5uH, 10%, 3.1A, SRF=188MHz","S41-071"],["S41LDNP100MC-R","","S41-116"],["S41LPS40182U2M-R","IND, Power, Shielded, 2U2, , SMD","S41-109"],["S41LPS40183U3M-R","IND, Power, Shielded, 3u3, 20%, 1.4A","S41-072"],["S41LPS40184U7M-R","IND, Power, Shielded, 4u7, 20%, 1.3A","S41-073"],["S41MAKK2016T2R2M-R","","S41-176"],["S41MHC121R4-R","FILTER, 1206, 100 OHMS @ 100MHz, 6000mA, DCR 0.015R","S41-074"],["S41MHC301R3-R","Bead 600 ohm 100MHz 2A 0805","S41-110"],["S41MHC601L2-R","Bead 600 Ohm+/-25% @100MHz 0603","S41-075"],["S41MHQ1005P1N2CT000-R","","S41-172"],["S41MLF680NJ2-R","IND, 0603, 680N, 5%, Multilayer, Magnetic Shielded","S41-093"],["S41MLZ1608N-R","IND CHIP 10UH 20% 0603 300mA","S41-111"],["S41MSD900SN10L-R","BEAD, 0806, 90Ω , ±30%, 2A, DCR 95mΩ","S41-076"],["S41N5N6C0ZD-R","","S41-157"],["S41NPN4R7MJRL-R","IND, 4.7uH, 1.1A, 144mOhm","S41-077"],["S41SBY102R1-R","BEAD 1K Ω @ 100MHz 0402","S41-078"],["S41SMB25R2-R","EMI FILTER BEADS 490 OHMS  9.5 A","S41-079"],["S41SP15NG6EC-R","IND, 2712, 15nH, 2%, 8.2A, Q=85","S41-080"],["S41SQ14NGLC-R","","S41-152"],["S41SQ27NGLC-R","","S41-173"],["S41SQ47NGEC-R","IND, 1515, 47n, 2%, Q = 140, 4.9A","S41-081"],["S41XFL40203U3M-R","","S41-122"],["S41Z161B10-R","IND, Chock, Common Mode, DCR0.8mOhm, 75A, 160 Ohms @ 100 MHz","S41-082"],["S41Z680B10-R","IND, Chock, Common Mode, DCR0.56mOhm, 50A, 68 μH @ 100 kHz","S41-083"],["S4200TC4191-R","","S42-009"],["S42600R1200HZ-R","AUDIO TRANSFORMER,600R,Turns Ratio 1:1,200Hz to 4KHz,115mR","S42-001"],["S42ETC11T2TR-R","XFMR, RF, 1:1, 0.1to 200 MHz","S42-002"],["S42MABA007159-R","XFMR, RF, 1:1","S42-003"],["S42MABACT0059-R","XFMR, 1:1, 4.5 to 3000 MHz","S42-004"],["S42MABACT4160-R","XFMR, 1:4, 5 to 1200 MHz","S42-005"],["S42POE70P12L-R","TR, SMD FLBK 1:0.667 155uH 7W","S42-006"],["S42TC1113M1-R","","S42-010"],["S42WBC11TLC-R","XFMR, 1:1, 0.25 to 750 MHz","S42-007"],["S42WBC411405-R","XFMR, 1:4, 0.5 to 1000 MHz, Mini","S42-008"],["S43SPH0655-R","","S43-001"],["S51025MACMO-R","XTAL, 25MHz, ?0PPM, CL=10p, 2x1.6mm","S51-009"],["S51032K768A-R","OSC_XTAL 32.768KHZ 20PPM,CL=12.5P","S51-001"],["S5108M064A-R","","S51-012"],["S510E7091LF-R","OSC, VCTCXO, 24MHz, 0.10PPM","S51-002"],["S5112000MHZT-R","OSC, TCXO, 12MHZ, +/-0.2PPM","S51-003"],["S517M3728F09-R","X'TAL 7.3728MHZ SMD (S6035A)","S51-011"],["S51813SC0F349-R","","S51-014"],["S51DA3015GQ2-R","FILTER, SMD, 130.05MHz 7.5kHz 4 pole Xtal","S51-004"],["S51E8681LF-R","OSC, VCTCXO, 24MHz, 0.05PPM","S51-005"],["S51ECS3225-R","","S51-017"],["S51FA238V01-R","","S51-016"],["S51FA238V-R","OSC, CRYSTAL, 12.0000MHz","S51-006"],["S51FL1200224-R","XTAL 12MHZ 12PF 3225 ROHS","S51-007"],["S51MSSM32507-R","","S51-015"],["S51SG8018CE-R","OSC, 12.288MHz, 3.3V, 50ppm, 3.2x2.5mm, SMD, -40C to +85C","S51-008"],["S51XRCGB25MF3M-R","OSC, XTAL, 25MHz, 30PPM, LC=6pF, 2x1.6mm","S51-010"],["S51XTL571200G47-R","","S51-013"],["S5211SN900MUMO-R","FILTER, 0504, Common Mode Choke, 90R @ 100MHz, 1R5 DCR","S52-001"],["S52212G45SMUMO-R","FILTER CER BAND PASS 2.45GHZ SMD","S52-010"],["S52212G45TMUMO-R","2.45GHz Low-pass Filters","S52-011"],["S522450BP39D100CE-R","FILTER, BANDPASS, 2.4GHZ,SMD","S52-002"],["S5226421VC-R","","S52-016"],["S5245M12B75-R","FILTER, SMD, 45MHz 4 pole Xtal, 12kHz","S52-003"],["S52ADMV8052ACCZ-R","FILTER, SMD, 30 to 520 Tuneable Filter, Rev X","S52-004"],["S52B39162B4327P810-R","信号调节 FILTER SAW SMD RF 1582MHZ","S52-012"],["S52B39861B4240-R","SAW RF Filter 860.50 / 769.00 MHz","S52-014"],["S52B471ATA00-R","FERRITE BEAD 470R@100MHz,0603, 1A, DC 0.15R","S52-013"],["S52BNX024H01L-R","FILTER LC 4.7UF SMD","S52-005"],["S52BV03C-R","","S52-017"],["S52C040AHF-R","","S52-019"],["S52DA3015GQ2-R","FILTER, SMD, 130.05MHz, 4 pole Xtal","S52-006"],["S52DLP11SN201-R","","S52-015"],["S52MACP011045-R","Directional Coupler, 10W, 5-1200MHz","S52-007"],["S52MPZ1608S601-R","FILTER, FERRITE BEAD, 0603 600OHM","S52-008"],["S52NFA18SL506-R","EMI Filter LC-Circuit 50MHz, 10V, 25mA, 0603","S52-009"],["S52XC0600B03P-R","","S52-018"],["S61420003016D-R","PCB, U5H MultiBand XCVR Board, REV D, 145 x 85 x 1.3mm, 10 Layer","PCB-1"],["S61420003016E1B-R","","PCB-24"],["S61ADPGRAMMER01-R","","PCB-23"],["S61ANC1LB5A01-R","","PCB-29"],["S61ANCLB5A01-R","","PCB-30"],["S61ANCLB5E02-R","","PCB-42"],["S61ANCLB6A02-R","","PCB-53"],["S61ANCRB5A01-R","","PCB-31"],["S61ANCRB5E02-R","","PCB-41"],["S61ANCRB6A01-R","","PCB-56"],["S61ANRB6A01-R","","PCB-55"],["S61BM3PAOUV0P02-R","BR03&M3 PA Output Board V0p02","PCB-2"],["S61BM3RFPAV0P02-R","BR03&M3 RF&PA Board V0p02","PCB-3"],["S61BOOSTEREV05-R","Booster PCB V0p05","PCB-17"],["S61BR03FPBV0P01-R","BR03 Front Panel Board, 5A Stage, V0.1","PCB-04"],["S61BR03FPBV0P02-R","BR03 Front Panel Board, 5A Stage, V0.2","PCB-5"],["S61BR03FPBV0P03-R","","PCB-15"],["S61BR03FPBV0P04-R","","PCB-37"],["S61BR03L6MB01-R","","PCB-38"],["S61BR03LO5EMB-R","BR03-5E-LOGIC & Power Main board-V0.1，12層，高溫板","PCB-16"],["S61BR03M3PA03-R","BR03&M3 PA Board V0p03","PCB-14"],["S61BR03M3PA04-R","","PCB-39"],["S61BR03M3RF04-R","","PCB-40"],["S61BR03M3RF05-R","","PCB-48"],["S61BR03M3RF5E-R","BR03&M3 RF Board V0p03","PCB-13"],["S61BR03SB6AMB02-R","","PCB-49"],["S61EXTPAFV0P01-R","PCB,EXT_PA_FRONT_BOARD_V0P01,2L,148.9mm x 38.0mm x 1.6mm","PCB-6"],["S61EXTPAMV0P01-R","PCB,EXTERNAL_PA_MB_V0P01, 8L, 188mm X 167.6mm X 2mm","PCB-7"],["S61EXTPAV0P01-R","External PA Board V0.01","PCB-8"],["S61G1NACC02-R","","PCB-46"],["S61G1NMONSWV0P02-R","","PCB-18"],["S61G1NPOV0P01-R","","PCB-19"],["S61G1NSWV02-R","","PCB-20"],["S61G1NUSBV0P02-R","","PCB-21"],["S61G1NUSBV0P03-R","","PCB-47"],["S61G1NVIBV0P01-R","","PCB-22"],["S61JCHAPOWVP01-R","","PCB-25"],["S61JMCUVP01-R","","PCB-26"],["S61JSETSWVP01-R","","PCB-27"],["S61M237BOXV0P02-R","","PCB-32"],["S61M2LOETPAV01-R","","PCB-28"],["S61M3SBL5MB03-R","","PCB-50"],["S61MX1PA01-R","","PCB-45"],["S61SAMA5D31V0P03-R","PCB, SAMA5D31 BBA, Y Type Audio Board，V0.3","PCB-9"],["S61U2WLBPAV0P02-R","","PCB-54"],["S61U2WLBPAV0P03-R","","PCB-33"],["S61U4ACCSPKMIC001R-R","","PCB-57"],["S61U4ACCSPKMIC002-R","","PCB-63"],["S61U4PASENSSPK-R","","PCB-44"],["S61U4SPKMIC004-R","","PCB-34"],["S61U5HPAV0P01-R(PAOU+PAXX)","板子數量以小片計(一大片PAOU7PAXX*各2小片)","PCB-62"],["S61U5NOUTV0P02-R","","PCB-35"],["S61U5NPAV0P03-R","U5N PA Board V0p03 (二合一含 output)","PCB-36"],["S61U5NPAV0P03-ROUTPUT","","PCB-36-2"],["S61U5NPAV0P03-RPA","","PCB-36-1"],["S61USSPKV0P04-R","PCB,U4 SPKMIC Shoe Board-V0p04, 2L, 17.0mm X 14.4mm X 1.2mm","PCB-10"],["S61VOX6ABOXV0P01-R","PCBA, VOX Headsed Model I, BOX Board, 4 Layers, 6A, V0.1","PCB-11"],["S61VOX6AUIV0P01-R","PCBA, VOX Headset Model I, UI BOARD, 4 Layers, 6A, V0.1","PCB-12"],["S6600A1JB-R","CONN, Recept, Ultra-Mini Coax SMD","S66-001"],["S661119375ND-R","","S66-034"],["S6613C2P125V21-R","CONN, Wire to Board, Single Row Straight Header,2PIN, 1.25MM","S66-002"],["S6615S05SH05-R","","S66-041"],["S6615S05SH10-R","CONN FFC BOTTOM 15POS 0.50MM R/A","S66-003"],["S6620811ND-R","SMD 1.0mm 母座 2*10 H:2.25mm 有柱 (ND)管裝","S66-004"],["S66252011119925-R","Header,10x2, 1.0mm Pitch,Dual Row,180D,With guideposts","S66-005"],["S6640HC50DS04V-R","CONN, RCPT, 2x25Pin, 3.5MM DBL ROW 0.4mm Pitch","S66-006"],["S664T1PL03563AG-R","CONN, Miniature JACK, 4 Terminals, 1 Plug Detect, IP67(含膠圈)","S66-007"],["S66734120110A-R","","S66-044"],["S66734120110-R","","S66-035"],["S66734151692-R","CONN, MCX, Receptacle, SMD","S66-008"],["S667P125H21-R","CONN, Wire to Board, Single Row Straight Header,7PIN, 1.25MM","S66-009"],["S66878326922-R","","S66-037"],["S66ANCAUJA02-R","","PCB-52"],["S66ANCDMIC6A02-R","","PCB-59"],["S66ANCDMICPCB01-R","","PCB-43"],["S66ANCDMICPCB6A02-R","","PCB-58"],["S66ANCHEAD02-R","","PCB-61"],["S66ANCHWA02-R","","PCB-60"],["S66ANCKEY01-R","","PCB-51"],["S66AXK5S40047-R","B2B CON. 2*20 H=3.05mm Socket","S66-022"],["S66AXK750247G-R","B2B CON, 挡蔼2.0mm, Pitch=0.4mm, 2*25Pinダ畒","S66-024"],["S66AXK7L4010-R","CONN, SKT, 2x20pin, 0.4mm Pitch","S66-010"],["S66C10P125V51-R","CON, 1x10P, SMT, Pitch:1.25mm","S66-011"],["S66C15P125V51-R","CON, 1x15P, SMT, Pitch:1.25mm","S66-012"],["S66DF13A04P-R","","S66-029"],["S66DF13A12P-R","","S66-030"],["S66DF13A2P125H-R","Con. Pitch=1.25mm Wire to Board 1*2 pin SMD","S66-025"],["S66DF13A2P-R","CONN, Wire to Board, Single Row Straight Header,2PIN, 1.25MM","S66-023"],["S66DF40C12DP-R","","S66-033"],["S66DF40C30DS-R","B2B 2X15  0.4 pitch N/H1.5 mm  socket","S66-013"],["S66DF40C40DS0451-R","","S66-036"],["S66DF40C50DS0V451-R","","S66-042"],["S66FH126S05SH55-R","CONN, FFC, 6PIN, 0.5MM, Horizontal, Bottom Contact","S66-014"],["S66FH2810S05-R","","S66-028"],["S66FX11B60P6-R","CONN, HDR, 2x30, 0.5mm pitch, 3mm stack height","S66-015"],["S66HC2520DS04V51-R","B2B 2X10  0.4 pitch N/H2.5 mm  socket","S66-016"],["S66JS1254R12-R","","S66-027"],["S66K5S80047Y-R","CONN, SOCKET, 2x80pin, 0.5mm, Height 4.0mm, SMT","S66-017"],["S66MM84RA1-R","","S66-039"],["S66MVE3301587-R","MCX Female S/T SMT For PCB Connector","S66-018"],["S66PTORING48S410-R","","S66-043"],["S66S00047YG-R","CONN SOCKET 100POS SMD GOLD，0.5A，1mm","S66-019"],["S66S80637YG-R","CONN, HDR, 2x40pin, 0.5mm Pitch","S66-020"],["S66SBCWP160SC20S410-R","","S66-040"],["S66SGPD14101-R","","S66-031"],["S66SGPS13032-R","","S66-032"],["S66SMA80M4-R","","S66-038"],["S66U4BATCON001B-R","U4 Battery 6PIN Connector","S66-021"],["S66USB16PIN05PC-R","單排16PIN","S66-026"],["S6800STS05A-R","Tactile Switch SMD Push-On Type S.P.S.T 160gm","S68-001"],["S6800STS05-R","Tactile Switch SMD Push-On Type S.P.S.T","S68-002"],["S68NCP1034DR2G-R","IC, PWM BUCK SYNCH CONTROLLER, 100V","S68-003"],["S68QPLHA15-R","SWITCH TACTILE SPST-NO 0.02A 15V","S68-005"],["S68STS012A-R","TACT SW. STS-012-A","S68-004"],["S68STS090B-R","","S68-006"],["S72EXT0001-R","SPACER ∅4.3x3.8mm","S72-001"],["S72EXTE003-R","SHIELD FRAME 76.3X100.4X9_(76.5X100.6X10mm)","S72-002"],["S72EXTE004-R","SHIELD FRAME 64.5X79.5X10_(64.7X79.7X9mm)","S72-003"],["S72EXTE005-R","SHIELD FRAME 103.2X43.6X17_(103.4X43.8X17mm)","S72-004"],["S72EXTE006-R","SHIELD FRAME 44.4X66X14_(44.6X66.2X14mm)","S72-005"],["S72EXTE007-R","SHIELD FRAME 52.9X27.1X13_(53.1X27.3X13mm)","S72-006"],["S72EXTE008-R","SHIELD FRAME 57.3X45.7X13_(57.5X45.9X13mm)","S72-007"],["S72G100010-R","TONE DECODER BPF SHIELDING FRAME(12.3*11.1*2.3mm)","S72-067"],["S72G4SU15AG-R","","S72-030"],["S72G4UT02G-R","Mech, Side Press Spring","S72-008"],["S72M30001-R","SHIELD FRAME 46.3X36.3X11_(46.5X36.5X11mm)","S72-009"],["S72M30002-R","SHIELD FRAME 36.6X16.5X11_(36.8X16.7X11mm)","S72-042"],["S72M30003-R","SHIELD FRAME 16.2X13.8X11_(16.4X14X11mm)","S72-043"],["S72M30004A-R","","S72-082"],["S72M30004-R","SHIELD FRAME 34.8X30.3X11_(35X30.5X11mm)","S72-044"],["S72M30005-R","SHIELD FRAME 20.5X22.3X11_(20.7X22.5X11mm)","S72-045"],["S72M30006-R","SHIELD FRAME 22.7X15X3_(22.9X15.2X3mm)","S72-046"],["S72M30007-R","SHIELD FRAME 10.4X6.8X3_(10.6X7X3mm)","S72-047"],["S72M30008-R","SHIELD FRAME 34.5X37.3X3_(31.7X37.5X3mm)","S72-048"],["S72M30009-R","SHIELD FRAME 51.6X37.3X3_(51.8X37.5X3mm)","S72-049"],["S72M30011-R","SHIELD FRAME 22.3X20.5X5.3_(22.5X20.7X5.3mm)","S72-050"],["S72M30012-R","SHIELD FRAME 22.3X20.5X3_(22.5X20.7X3mm)","S72-051"],["S72M30013A-R","SHIELD FRAME 60.5X30.6X7.5_(60.7X30.8X7.5mm)","S72-052"],["S72M30014-R","SHIELD FRAME 21.4X30.5X10.5_(21.6X30.7X10.5mm)","S72-053"],["S72M30015-R","SHIELD FRAME 44.7X29.5X6.5_(44.9X29.7X6.5mm)","S72-010"],["S72M30016-R","SHIELD FRAME 40.5X25.8X3_(40.7X26X3mm)","S72-054"],["S72M30018-R","SHIELD FRAME 22X7.5X3_(22.2X7.7X3mm)","S72-055"],["S72M30019-R","SHIELD FRAME 17.8X34.9X3_(18X35.1X3.mm)","S72-056"],["S72M30020-R","SHIELD FRAME 49.4X47X13.5_(49.6X47.2X13.5mm)","S72-057"],["S72M30021A-R","SHIELD FRAME 19.5X15X3_(19.7X15.2X3mm)","S72-058"],["S72M30021-R","SHIELD FRAME 19.5X15X3_(19.7X15.2X3mm)","S72-059"],["S72M30022-R","SHIELD FRAME 23.6X16.8X3_(23.8X17X3mm)","S72-060"],["S72M30023-R","SHIELD FRAME 21.8X17.2X3_(22X17.4X3mm)","S72-061"],["S72M30024-R","SHIELD FRAME 29.7X26.2X3_(29.9X26.4X3mm)","S72-062"],["S72M30025-R","SHIELD FRAME 79.5X61.5X7_(79.7X61.7X7mm)","S72-031"],["S72M30026-R","SHIELD FRAME 77X68.8X5_(77.2X69X5mm)","S72-032"],["S72M30027-R","SHIELD FRAME 35X24.4X4.2_(35.2X24.6X11mm)","S72-033"],["S72M30028-R","SHIELD FRAME 70X118X11_(70.2X118.2X11mm)","S72-034"],["S72M30029-R","SHIELD FRAME 32.4X11X4.5_(32.6X11.2X4.5mm)","S72-035"],["S72M30030-R","SHIELD FRAME 15X36X4.5_(26.2X13.2X4.5mm)","S72-036"],["S72M30031-R","SHIELD FRAME 26X13X4.5_(26.2X13.2X4.5mm)","S72-037"],["S72M30032-R","SHIELD FRAME 21.4X30.5X3_(21.6X30.7X3mm)","S72-063"],["S72M30034-R","SPACER D7.3x16.3mm  白銅柱","S72-068"],["S72M30035-R","M3_SPACER Ø7.3x12mm (散裝)  C3604 霧錫白銅柱","S72-040"],["S72M30057-R","SHIELD FRAME 21.7X18.9X4.5_(21.9X19.1X4.5mm)","S72-064"],["S72M30058-R","SHIELD FRAME 32X12.2X3 _(32.2X12.4X3mm)","S72-065"],["S72M30059-R","SHIELD FRAME 70X108X11_(70.2X108.2X11mm)","S72-041"],["S72M30060-R","","S72-083"],["S72M30063-R","","S72-084"],["S72M30064-R","","S72-085"],["S72U3140004-R","Heatsink 8.0x8.0mm","S72-011"],["S72U3140005-R","","S72-086"],["S72U40001-R","SPACER 2.5x4","S72-012"],["S72U4CHS001-R","","S72-071"],["S72U4CHS002-R","","S72-072"],["S72U4SFF356M-R","","S72-074"],["S72U4SH0001-R","","S72-075"],["S72U4SH0002-R","","S72-076"],["S72U4SH0003-R","","S72-077"],["S72U4SH0013-R","SHIELD FRAME 20.2x21.85mm H4.5mm","S72-066"],["S72U5LH0001-R","MECH, Shield Frame, 26.9x 28.6 x 3.8 mm","S72-013"],["S72U5LH0002-R","MECH, Shield Frame, 24.4 x 24.7 x 3.0 mm","S72-014"],["S72U5LH0003-R","MECH, Shield Frame, 19.3 x 24.6 x 3.0 mm","S72-015"],["S72U5LH0005-R","MECH, Shield Frame, 15.4 x 28.3 x 2.2 mm","S72-016"],["S72U5LH0007-R","MECH, Shield Frame, 15.0 x 22.1 x 2.2 mm","S72-017"],["S72U5LH0008-R","MECH, Shield Frame, 14.9 x 19.6 x 2.2 mm","S72-018"],["S72U5LH0009-R","MECH, Shield Frame, 12.2 x 15.6 x 2.2 mm","S72-019"],["S72U5LH0011-R","MECH, Shield Frame 14.9 x 24.5 x 3.0 mm","S72-020"],["S72U5LH0012-R","MECH, Shield Frame, 19.3 x 24.6 x 4.0 mm","S72-022"],["S72U5LH0013-R","MECH, Shield Frame,  22.2 x 41.2 x 4.0 mm","S72-024"],["S72U5LH0014-R","MECH, Shield Frame, 18.0 x 24.2 x 3.0 mm Chamfered","S72-027"],["S72U5N125215-R","","S72-078"],["S72U5N154283-R","SHIELD FRAME 15.4x28.3_(15.6x28.5x1.9mm)","S72-038"],["S72U5N2275379-R","","S72-079"],["S72U5N269286-R","SHIELD FRAME 26.9x28.6_(27.1x28.8x3.2mm)","S72-028"],["S72U5N335194-R","U5N RF_SHIELD FRAME 33.5x19.4","S72-039"],["S72U5N369227-R","","S72-080"],["S72U5N4965412-R","","S72-081"],["S72U5SU20S-R","Mech, 1.6 mm SMT Cable Clip","S72-029"],["S72U5SV10G-R","","S72-070"],["S72ZG3064029B-R","","S72-069"],["S75G1JHS2004-R","","S75-001"],["T12F647P11-R","RF MOSFET LDMOS 32V","T12-001"],["T14VT376631-R","","T14-001"],["T19U4POGOPIN001-R","U4 pogo pin","T19-001"],["T22RD810S0JCL-R","","T22-002"],["T22RD915B503-R","POT, 50K  Linear Vertical RD915N","T22-001"],["T22RSVR01100K-R","","T22-004"],["T22RSVR015K-R","","T22-003"],["T31022UMT-R","CAP, ELE, 22uF, 100V, 20%","T31-001"],["T341000UMHNI-R","CAP, 1000u 16V, ELECT FC RADIAL, 10x20","T34-001"],["T412861000202-R","XFMR  RF CHOKE (RES 10 OHM 3W 5%)",""],["T412861002402-R","FERRITE, Bead 2 Holes- Multi Aperture 7x6.2mm",""],["T41641600016-R","XFMR, RF Choke",""],["T41N80RH150350059-R","laird-Ferrite cable cores-28b0591-200",""],["T420SR047476-R","XFMR INPUT BALUN",""],["T420SR085845-R","XFMR OUTPUT BALUN",""],["T42EI14150-R","",""],["T42SR04725688-R","XFMR INPUT RF WIDEBAND TRANSFORMER",""],["T42SR08515625-R","XFMR  OUTPUT RF WIDEBAND TRANSFORMER",""],["T43060C381NWH-R","",""],["T44040J40W-R","MIC (麥克風)",""],["T44ND036GM17710-R","SPEAKER ψ36mm 引線式 8Ω 1W(MAX 2.5W)",""],["T44ND04560M-R","SPEAKER, Spring Contact, Water Resistant, 8 ohm, 45mm diameter",""],["T44NDW2332-R","SPEAKER ψ40mm H7.4mm 32Ω 30mW ROHS",""],["T44O40J40W-R","Microphone Cable  MIC dΦ4 -40dB IP67 L=28mm +Rubber  Connector 1.25mm 1x2P",""],["T52A05930A2-R","",""],["T62ML368448T178-R","ML368448T178A01 AMOLED 30.6*37.99*0.8 RGB, 1.78\"",""],["T64L10CL05M-R","",""],["T6600PJ102B-R","",""],["T6614065411-R","",""],["T66700001R-R","CON, Battery Connector,25A,1500VDC,With POGO PIN",""],["T66B2S762DS-R","H=7.62mm Straight Recpt 2 pos",""],["T66B3BXHACONN-R","",""],["T66CLM1AH1B306PC-R","",""],["T66DF1330OSCF-R","",""],["T66DF1330SCF-R","Hirose DF13-2630SCF(壓線端子)",""],["T66DF137S125C-R","Hirose DF13-7S-1.25C(端子台)",""],["T66DF222P792DS53-R","CON, Header, Right Angle, 1x2, 7.92MM, 600V, 30A(改成DIP)",""],["T66DF40C10DP-R","",""],["T66GMJ254103-R","Jumper, Pitch:2.54mm",""],["T66GPS11025-R","2.54mm picth 1X2 pin HEADER",""],["T66GPS11035-R","2.54mm picth 1X3 pin HEADER",""],["T66GPS1104563-R","DIP Type, Pin-Header 2.54mm 180D Single Row 1X4",""],["T66GX1610B-R","",""],["T66JS100110-R","CON. Pitch:2.5mm 1x10P(180度)",""],["T66JS1254R02-R","",""],["T66JS1254R05-R","",""],["T66JS1254R10-R","",""],["T66M85049-R","Circular MIL Spec Strain Reliefs & Adapters BACKSHELL SR ST OD CAD SIZE 12",""],["T66M85649-R","",""],["T66M9029-R","",""],["T66MS27473T-R","",""],["T66P762DSA30-R","H=7.62mm Straight Recpt 2 pos(P-DSA30 type)",""],["T66PJ3568D-R","",""],["T66PREC004SAAN-R","",""],["T66PREC008SAAN-R","",""],["T66S2PVHCONN-R","",""],["T66SCD438C-R","",""],["T66TU1001HNO-R","TU1001HNO",""],["T66VH3ACONN-R","",""],["T68A116C0JPKA-R","",""],["T68A116C0TPK-R","",""],["T68DPDT2230-R","Pushbutton Switches DPDT ON-ON Self-Lock",""],["T68HDK632AR-R","Side-Operational Edge Mount Push Switch, L 3.85mm(沒有防水)",""],["T68HDK634AR-R","",""],["T68R0912NDD1-R","POT, 100K  Linear 9MM Vertical Plastic Bushing",""],["T68SW05A24V2R-R","",""],["T69ANC65001A-R","線材+端子  紅黑",""],["T69ANC65001-R","Cable, 65mm, two wires, AWG26, red and black, twisted, with Hirose socket DF13-2S-1.25C",""],["T69ANCDF1302A-R","Cable, 10 wires, shielding, 610mm, with Hirose DF13-12S-1.25C sockets, V0.3",""],["T69BR030002-R","M3 front panel speaker cable, with speaker(φ36mm, 8Ω1w) and connector(DF13-2S-1.25C), wire length 120mm",""],["T69FFDMICA-R","線材+端子  藍白黑紅",""],["T69VOX0003-R","Cable O-ring 12x1.5",""],["T71ANC0001-R","壓線板",""],["T71ANC0002A-R","降噪耳機右外殼     (R)",""],["T71ANC0003A-R","降噪耳機左外殼        (L)",""],["T71ANC0007-R","C型支架",""],["T71ANC0008-R","支架支撐臂",""],["T71ANC0009-R","支撐臂旋蓋",""],["T71ANCINCOV1A-R","降噪耳機內蓋",""],["T71SPK0001-R","轉接線外殼",""],["T71SPK0002-R","",""],["T71STP0000AA-R","",""],["T71STP001AA-R","黏扣起毛布",""],["T71STP00023A-R","背膠魔鬼氈 (降噪耳機專用)",""],["T71U40003A-R","LCD HOLDER",""],["T71U4CH0004-R","",""],["T71VOX0004-R","PTT Button",""],["T71VOX0005-R","Volume Knob",""],["T71VOX0007-R","VOX Rear Housing",""],["T71VOX0008C-R","Basic Front Housing(前蓋 固定快拆座)",""],["T71VOX0008-R","VOX Front Housing(無USB孔)",""],["T71VOXEARFIX01-R","防拔固定片",""],["T72AD20010-R","KEY RING PIN",""],["T72AD2PR03B-R","",""],["T72AD2PR04A-R","",""],["T72ANC0001-R","C型扣環 14x18.16xt0.9",""],["T72ANC0002-R","FF麥克風支架固定片",""],["T72ANC0004-R","電池正極彈片",""],["T72ANC0010A-R","6pin母頭隔離罩",""],["T72ANCBAT002A-R","電池倉旋蓋",""],["T72ANCBAT002-R","電池倉半成品組件",""],["T72ANCBAT003A-R","",""],["T72ANCBAT003-R","",""],["T72ANCHEAD001A-R","頭戴支架金屬組件(無孔)",""],["T72EXTE003-R","SHIELD COVER 76.3X100.4X9_(77X101.1X2.3mm)",""],["T72EXTE004-R","SHIELD COVER 64.5X79.5X10_(65.2X80.2X2.3mm)",""],["T72EXTE005-R","SHIELD COVER 103.2X43.6X17_(103.9X44.3X2.3mm)",""],["T72EXTE006-R","SHIELD COVER 44.4X66X14_(45.1X66.7X2.3mm)",""],["T72EXTE007-R","SHIELD COVER 52.9X27.1X13_(53.6X27.8X2.3mm)",""],["T72EXTE008-R","SHIELD COVER 57.3X45.7X13_(58X46.4X2.3mm)",""],["T72F1A3525-R","",""],["T72F1A5023W3801-R","","T72-040"],["T72F1A7025-R","",""],["T72M30001-R","SHIELD COVER 46.3X36.3X11_(47X37X2.3mm)",""],["T72M30013-R","",""],["T72M30015-R","SHIELD COVER 44.7X29.5X6.5_(45.4X30.2X2.3mm)",""],["T72M30016-R","",""],["T72M30025-R","SHIELD COVER 79.5X61.5X7_(80.2X62.2X2.3mm)",""],["T72M30026-R","SHIELD COVER 77X68.8X5_(77.7X69.5X2.3mm)",""],["T72M30027-R","SHIELD COVER 35X24.4X4.2_(35.7X25.1X2.3mm)",""],["T72M30028-R","SHIELD COVER 70X118X11_(70.7X118.7X2.3mm)",""],["T72M30029-R","SHIELD COVER 32.4X11X4.5_(33.3X11.7X2.3mm)",""],["T72M30030-R","SHIELD COVER 15X36X4.5_(26.9X13.9X2.3mm)",""],["T72M30031-R","SHIELD COVER 26X13X4.5_(26.9X13.9X2.3mm)",""],["T72M30035-R","SPACER ?7.3x12mm",""],["T72M316163-R","HEATSINK,16x16x3mm",""],["T72U3100012-R","",""],["T72U446340345-R","OLED SHIELDING CAN(46.30x40.30x4.50mm)",""],["T72U5LH0001-R","MECH, Shield Cover, 26.9x 28.6 x 3.8 mm",""],["T72U5LH0002-R","MECH, Shield Cover, 24.4 x 24.7 x 3.0 mm",""],["T72U5LH0003-R","MECH, Shield Cover, 19.3 x 24.6 x 3.0 mm",""],["T72U5LH0005-R","MECH, Shield Cover, 15.4 x 28.3 x 2.2 mm",""],["T72U5LH0007-R","MECH, Shield Cover, 15.0 x 22.1 x 2.2 mm",""],["T72U5LH0008-R","MECH, Shield Cover, 14.9 x 19.6 x 2.2 mm",""],["T72U5LH0009-R","MECH, Shield Cover, 12.2 x 15.6 x 2.2 mm",""],["T72U5LH0011-R","MECH, Shield Cover 14.9 x 24.5 x 3.0 mm",""],["T72U5LH0012-R","MECH, Shield Cover, 19.3 x 24.6 x 4.0 mm",""],["T72U5LH0013-R","MECH, Shield Cover,  22.2 x 41.2 x 4.0 mm",""],["T72U5LH0014-R","MECH, Shield Cover, 18.0 x 24.2 x 3.0 mm Chamfered",""],["T72U5N154283-R","SHIELD COVER 15.4x28.3_(16.1x29x1.8mm)",""],["T72U5N269286-R","SHIELD COVER 26.9x28.6_(27.6x29.3x2.7)",""],["T72U5N335194-R","U5N RF_SHIELD COVER 33.5x19.4",""],["T72VOX0003-R","背夾組",""],["T72VOX0004-R","Metal Lock",""],["T72VOX0005-R","Audio jack Bracket",""],["T72VOX0006-R","VOX Speaker Bracket",""],["T72VOX0008-R","Nut M7",""],["T74ANC0002-R","FF麥克風塞子",""],["T74ANC0003-R","FF麥克風支架",""],["T74ANC0004-R","FF麥克風海綿",""],["T74ANC0005-R","降噪耳機功能鍵",""],["T74ANC0006A-R","TPU耳套凝膠+惰性泡棉",""],["T74ANC0008A-R","內蓋防塵布",""],["T74ANC0009-R","FB麥克風塞子",""],["T74ANC0010-R","Audio Jack防水圈",""],["T74ANC0011A-R","6PIN母座防塵塞(含繩子)",""],["T74ANC0012A-R","",""],["T74ANC090142-R","O-ring 14x2",""],["T74ANCEAR01-R","降噪耳機孔防塵塞",""],["T74NDW2332-R","",""],["T74OR1013-R","O環型 10*1.3",""],["T74OR1082178-R","O-ring 10.82x1.78",""],["T74OR8862178-R","O-ring 88.62x1.78",""],["T74ORING10612-R","6PIN母頭 (橡膠圈配件)",""],["T74ORING14178-R","O-ring 14x1.78",""],["T74SPK0001A-R","SPKMIC耳機轉接線防塵塞(含繩子)",""],["T74U3051004A-R","MECH WATERSEAL SHIELD VENT Φ7.6mm x Φ3.3mm (全白)",""],["T74U3051007A-R","MECH,WATERSEAL,MICROPHONE Φ5mm x Φ3mm",""],["T74U49P043-R","U4 9pin矽膠片",""],["T74U49P065-R","SPKMIC-9PIN PCB SUPPORT",""],["T74U49P115-R","U4 9PIN塑膠殼",""],["T74VOX0003-R","Screw Rubber Pad",""],["T74VOX0004A-R","Housing O-ringΦ65xΦ1",""],["T74VOX0006-R","SPKMIC舊款耳機孔塞",""],["T74VOX0007-R","LED Light Guide",""],["T74VOX0008-R","M7 Rubber Pad",""],["T74VOX0009-R","",""],["T74VOX0010-R","Rubber pad hold(前蓋上方圓孔)",""],["T74VOX0011-R","Speaker Switch Rubber",""],["T74VOX0012-R","Replay Button Rubber",""],["T74VOX0013-R","PTT Button Rubber",""],["T74VOX0014-R","VOX_防水矽膠墊(含背膠)",""],["T74VOX0015-R","SPEAKER NONWOVEN",""],["T74VOX0017-R","",""],["T74VOX0019-R","BASIC NAMEPLATE REAR",""],["T75020050BHN01-R","ST2x5mmPAN頭平尾自攻螺絲",""],["T75G100001-R","SCREW I頭 M2*4mm(附點膠)",""],["T75IAM0200601B-R","SCREW I頭 M2x6mm_",""],["T75IAM0200601C-R","SCREW I頭 M2x6mm_",""],["T75IANCM14301-R","M1.4x3mm I頭螺絲 鍍黑鋅鎳",""],["T75IANCM14501-R","M1.4x5mm I頭螺絲 鍍黑鋅鎳",""],["T75IANCM24501-R","ST2x4.5mmPAN頭平尾自攻螺絲",""],["T75IANCM2501-R","M2x5mm帶盤螺絲",""],["T75NUTM1124-R","6PIN母頭 (華司配件)",""],["T75OD78ID2H301-R","SCREW 2mm SPACER OD7.8xID2.3xH3",""],["T75U5THUMB02-R","U5 #4-40手轉螺絲-0.4",""],["T74VOX0011IN-R","Vox Front Key Inside(前蓋內側橡膠圈)",""],["T77ANCCADEBO01-R","外殼銘板(下)",""],["T77ANCCADLEO01-R","耳機左外殼銘板",""],["T77ANCCADRIO01-R","耳機右外殼銘板",""],["T77VOV0005-R","",""],["T77VOX0003-R","FRONT HOUSING NAMEPLATE",""],["T77VOX0004-R","USB COVER NAMEPLATE",""],["T77VOX0005-R","",""],["T83ANC00001A-R","外殼PCB(上)NBR泡棉",""],["T83ANCLE001A-R","左外殼PCB(下)NBR泡棉",""],["T83ANCRI001A-R","右外殼PCB(下)NBR泡棉",""],["T83H1NCEPEA-R","",""],["T83H1NCEPEB-R","",""],["T83VOX0001-R","Speaker MIC Honeycomb Partition  (585×639mm)",""],["T83VOX0002-R","Speaker MIC CARTON SHEET (480×637mm)",""],["T83VOX0003-R","Speaker MIC 50-Pieces SHIPPING CARTON  (654×494×219mm)",""],["T85H1NC0002-R","靜電袋(藍色)33(口)40cmT0.06mm,印回收標",""],["T86VOX0001-R","Zipper Bags with 1 Vent Hole 0.08x153x205mm",""],["T87ANC0002-R","功能鍵FPC雙面膠",""],["T87ANC0003-R","電池正極彈片雙面膠",""],["T87ANC0004B-R","內蓋雙面膠1A",""],["T87ANC0004C-R","內蓋雙面膠2A",""],["T87ANC0005-R","絕緣膠帶",""],["T87ANC0006-R","抗干擾導電布膠帶",""],["T87ANCFPC01-R","FB MIC FPC雙面膠",""],["T87R000001-R","For PQT系統二維條碼",""],["T87SPK0001-R","抗噪耳機3.5mm 轉接線產品資訊銘板",""],["T87VOX0001-R","VOLUME NAMEPLATE",""],["T87VOX0002-R","REPLAY BUTTON NAMEPLATE",""],["T87VOX0003-R","REAR HOUSING NAMEPLATE",""],["T87VOX0004-R","",""],["T87VOX0008-R","前蓋 舊版",""],["TK14001L155PE-R","",""],["U2XXLUXXPAXX-S02","U2_RF_PA Board V0p02 ASS'Y-SMD",""],["U4XA-SPKTO-ANR","U4_Basic SPK_MIC to ANR Headset Cable Box Board",""],["VOXB-LG02-BOX2-X02","PCBA,Basic Speaker MIC Logic BOX Board (RoHS)-Rev.V0.1",""],["VOXB-LG02-BOX2-X03","BOX Board (SMT+DIP生產)",""],["VOXB-LG02-UI02-X02","PCBA,Basic Speaker MIC Logic UI Board (RoHS)-Rev.V0.1",""],["VOXB-LG02-UI02-X03","UI Board  (SMT打件生產)",""],["VOXS-LGSM-SHOES01-X01","PCBA,VOXS Logic Speaker MIC Shoe Board S1 (RoHS)-Rev.V0p04-Basic SPKMIC Cable用",""],["VOXV-LGSM-SHOES02-X01","PCBA,VOX Model Logic Speaker MIC Shoe Board S2 (RoHS)-Rev.V0p04-VOX SPKMIC Cable用",""],["瑞明-SPKMIC-3M捲線","28 AWGAWGAWG*2C單隔 +26 AWGAWG *3 C+#28* 3C PU PU",""],["T72RUG0012-R","NEGATIVE CONTACT",""],["S61ANCLB6A03-R","","PCB-65"],["S61ANCRB6A02-R","","PCB-64"],["S31100UMD3M-R","","S31-370"],["T69U4CARUSE001-R","",""],["T66M55181-R","",""],["T66M27473T-R","",""],["USCAFIT50SH0E-S001","",""],["T85H1NC0001-R","靜電袋(藍色)10.5(口)20cmT0.06mm,印回收標",""],["T69T1130BK-R","醇行矽質膠材",""],["S312U2KF2M-R","","S31-383"],["S31330NKF1M-R","","S31-384"],["S2531K6FH2-R","","S31-385"],["S31010UKL3MU-R","","S31-386"],["S31022UMF1MUMO-R","","S31-387"],["T65EP92AP0625-R","ENERGIZER E92電池",""],["T73SPK0001A-R","SPK Ring Foan(喇叭環泡棉)(49.1x46.2x0.75mm)",""],["T85U50004-R","氣泡袋(SPK MIC 用)",""],["T83ANC00001B-R","外殼PCB(上)NBR泡棉(101.5X76.33X5mm)",""],["S66M209990246-R","",""],["T66MUB5D4T-R","",""],["T66MVE370916-R","",""],["YZU_PHASE SKIFER_TX","","PCB-66"],["S11B140B13F-R","","S11-056"],["S11SP0503BAHTG-R","","S11-057"],["S13ADAR4002ACPZ-R","","S13-214"],["S13ATSAML21G18B-R","","S13-215"],["T85ANCINNER-R","","S13-216"],["S13LSF0108PWR-R","","S13-217"],["S13MCP2221A-R","","S13-218"],["S13RT7251BZQW-R","","S13-219"],["S13RT9078N-R","","S13-220"],["S25014K3FH2-R","","S25-370"],["S25047KJH2-R","","S25-371"],["S2505KFH2-R","","S25-372"],["S252K49FE1Y-R","","S25-373"],["S41LBR2012T100K-R","","S41-182"],["S41VLC6U8HN1R1-R","","S41-183"],["S66M209760842-R","","S66-045"],["S66M209980545-R","","S66-046"],["T71SPKTOP01A-R","",""],["T71SPKBOM01A-R","",""],["T85ANCCARTON-R","",""],["T85U50012B-R","",""],["T82ANC0001-R","",""],["S61HSMDOMBV0P01-R","","PCB-67"],["S61UNIHSM1VP02-R","","PCB-68"],["S61UNIHCOREVP02-R","","PCB-69"],["S72HSM0001-R","","S72-087"],["S13XC7S15-R","","S13-221"],["S13STM32U5-R","","S13-222"],["S13KSZ9893RNX1-R","","S13-223"],["S13LM66200DRLR-R","","S13-224"],["S25750RJE1-R","","S25-374"],["S25001KJT9-R","","S25-375"],["S25022RJT9-R","","S25-376"],["S2504K7JT9-R","","S25-377"],["S31010PCQ9M-R","","S31-388"],["S31100PKL0M-R","","S31-389"],["S31100UMD4P-R","","S31-390"],["S31022PJQ9M-R","","S31-391"],["S51ABM1124-R","","S51-018"],["S52ECMF02-R","","S52-020"],["S25012KFH2-R","","S25-378"],["S2526K7FE1-R","","S25-379"],["S25330RJT0Y-R","","S25-380"],["S31015PJQ1M-R","","S31-392"],["S13LAN7800IVSX-R","","S13-225"],["S1325640YIGT3-R","","S13-226"],["S662171790003-R","","S66-049"],["S66FX11B60S6-R","","S66-047"],["S66CFPSSA210T00-R","","S66-048"],["S13KSZ9893RNXI-R","IC, 3-Port Gigabit Ethernet Switch, Ethernet/RGMII/MII/RMII, QFN64",""],["T72HSM0001-R","SHIELD COVER 35.5X22.7_(34.75X21.95X0.15mm)",""],["T98ANCH0SEMICB02-R","",""],["T69CCBM6F04PNB-R","",""],["S52B39162B4327P81-R","","S52-021"]].map(function(r){return{part:r[0],spec:r[1],code:r[2]}});
+function norm(s){return String(s||"").toUpperCase().replace(/[\s\-_\/.,]/g,"")}
+MASTER.forEach(function(m){m.np=norm(m.part);m.nc=norm(m.code);m.ns=norm(m.spec)});
+
+/* 本機儲存：沿用舊版的鍵，舊清單直接讀回來 */
+var LS_LIST="wh-count-list-v1",LS_PER="wh-count-per-v1",LS_BOX="wh-count-box-v1";
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(){try{localStorage.setItem(LS_LIST,JSON.stringify(list));localStorage.setItem(LS_PER,JSON.stringify(perMem));localStorage.setItem(LS_BOX,JSON.stringify(boxVal))}catch(e){}}
+var list=load(LS_LIST,[]),perMem=load(LS_PER,{}),boxVal=load(LS_BOX,"");
+var LS_USER="wh-count-user-v1",PEOPLE=["Yang","素情","小幫手"];
+var currentUser=load(LS_USER,"");
+if(!Array.isArray(list))list=[];
+var picked=null,results=[],selIdx=0,undoStack=[];
+
+var $=function(id){return document.getElementById(id)};
+var searchEl=$("search"),resEl=$("results"),rollsEl=$("rolls"),perEl=$("per"),remEl=$("rem"),errEl=$("err"),addBtn=$("addBtn");
+function fmt(n){return Number(n||0).toLocaleString("en-US")}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2800)}
+function buzz(){try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}}
+
+/* ---------- 畫面切換：一次只看一件事 ---------- */
+function show(name){
+  ["Home","Entry","List","Confirm"].forEach(function(n){
+    $("screen"+n).classList.toggle("active",n===name);
+    $(n.toLowerCase()+"Bar").style.display=(n===name)?"":"none";
+  });
+  window.scrollTo(0,0);
+}
+function goHome(){
+  picked=null;searchEl.value="";resEl.className="";resEl.innerHTML="";results=[];
+  $("scanFail").className="";$("screenHome").classList.remove("searching");
+  $("toggleSearch").textContent="掃不到？打料號";
+  renderAll();show("Home");
+}
+$("backBtn").addEventListener("click",goHome);
+$("listBack").addEventListener("click",goHome);
+$("openListBtn").addEventListener("click",function(){renderAll();show("List")});
+
+/* ---------- 打料號搜尋 ---------- */
+$("toggleSearch").addEventListener("click",function(){
+  var home=$("screenHome"),on=home.classList.toggle("searching");
+  $("toggleSearch").textContent=on?"收起來":"掃不到？打料號";
+  if(on)searchEl.focus();
+});
+function search(q){
+  var nq=norm(q);if(!nq)return[];
+  var scored=[];
+  for(var i=0;i<MASTER.length;i++){var m=MASTER[i],s=-1;
+    if(m.np===nq||m.nc===nq)s=0;
+    else if(m.np.indexOf(nq)===0||m.nc.indexOf(nq)===0)s=1;
+    else if(m.np.indexOf(nq)>=0||m.nc.indexOf(nq)>=0)s=2;
+    else if(m.ns.indexOf(nq)>=0)s=3;
+    if(s>=0)scored.push([s,m.np.length,m]);
+  }
+  scored.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});
+  return scored.slice(0,12).map(function(x){return x[2]});
+}
+function renderResults(){
+  var q=searchEl.value.trim();
+  if(!q){resEl.className="";resEl.innerHTML="";results=[];return}
+  results=search(q);selIdx=0;
+  if(!results.length){
+    resEl.className="open";
+    resEl.innerHTML='<div class="nores"><b>查不到「'+esc(q)+'」</b><br>先看有沒有打錯（0 和 O、1 和 I 最容易混）。確定標籤就是這樣寫，就直接用它：'+
+      '<button type="button" id="manualBtn">就用「'+esc(q.toUpperCase())+'」</button></div>';
+    $("manualBtn").addEventListener("click",function(){pick({part:q.toUpperCase(),spec:"",code:"",manual:true})});
+    return;
+  }
+  resEl.className="open";
+  resEl.innerHTML=results.map(function(m,i){
+    return '<div class="res'+(i===selIdx?" on":"")+'" data-i="'+i+'"><span class="p mono">'+esc(m.part)+'</span>'+
+      (m.code?'<span class="c mono">'+esc(m.code)+'</span>':'<span class="c none">沒有編號</span>')+
+      (m.spec?'<div class="s">'+esc(m.spec)+'</div>':"")+'</div>';
+  }).join("");
+  Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el){
+    el.addEventListener("click",function(){pick(results[Number(el.dataset.i)])});
+  });
+}
+function markSel(){Array.prototype.forEach.call(resEl.querySelectorAll(".res"),function(el,i){el.classList.toggle("on",i===selIdx)})}
+searchEl.addEventListener("input",renderResults);
+searchEl.addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"){e.preventDefault();if(results.length){selIdx=Math.min(selIdx+1,results.length-1);markSel()}}
+  else if(e.key==="ArrowUp"){e.preventDefault();if(results.length){selIdx=Math.max(selIdx-1,0);markSel()}}
+  else if(e.key==="Enter"){e.preventDefault();
+    if(results.length)pick(results[selIdx]);
+    else if(searchEl.value.trim()){var b=$("manualBtn");if(b)b.click()}
+  }
+});
+
+/* ---------- 選到料號 → 問幾捲 ---------- */
+function pick(m){
+  picked={part:m.part,spec:m.spec||"",code:m.code||"",manual:!!m.manual};
+  $("pickedPart").innerHTML=esc(picked.part)+(picked.manual?' <span class="tag">自己打的</span>':"");
+  var pc=$("pickedCode");
+  if(picked.code){
+    pc.innerHTML='<div class="codeline">金立鑫編號<span class="code mono">'+esc(picked.code)+'</span></div>';
+  }else{
+    pc.innerHTML='<div class="alert warn">這個料號還沒有金立鑫編號，印標籤前要先確認。知道編號的話填在下面，不知道就先空著：'+
+      '<input id="codeInput" class="mono" type="text" placeholder="例 S41-066" autocomplete="off" aria-label="金立鑫編號"></div>';
+    $("codeInput").addEventListener("input",function(){picked.code=this.value.trim().toUpperCase()});
+  }
+  var dup=list.filter(function(r){return r.part===picked.part});
+  var dupCloud=cloudPending().filter(function(r){return r.part===picked.part});
+  var dupLabels=dupCloud.length?dupCloud.reduce(function(a,r){return a+r.labels},0):dup.reduce(function(a,r){return a+r.labels},0);
+  $("dupNote").innerHTML=(dup.length||dupCloud.length)?
+    '<div class="alert amber">這種料前面已經加過 '+fmt(dupLabels)+' 捲了'+(dupCloud.length?'（雲端待確認 '+fmt(dupCloud.length)+' 堆）':'')+'。是另一箱的就照常加，會自動加在一起；如果是重複加同一堆，就按「換一堆」回去。</div>':"";
+  rollsEl.value="";remEl.value="";
+  $("remWrap").classList.remove("open");$("remToggle").style.display="";
+  var remembered=perMem[picked.part]!=null;
+  perEl.value=remembered?perMem[picked.part]:"";
+  $("perHint").textContent=remembered?"上次填的，不對就改":"看標籤上寫多少";
+  errEl.textContent="";updateCalc();
+  show("Entry");
+  setTimeout(function(){rollsEl.focus();rollsEl.select()},60);
+}
+function nums(){return{rolls:Math.max(0,Math.floor(Number(rollsEl.value)||0)),
+  per:Math.max(0,Math.floor(Number(perEl.value)||0)),
+  rem:Math.max(0,Math.floor(Number(remEl.value)||0))}}
+function updateCalc(){
+  var n=nums(),total=n.per*n.rolls+n.rem,labels=n.rolls+(n.rem>0?1:0);
+  $("calcBig").textContent="共 "+fmt(total)+" 顆 · 貼 "+fmt(labels)+" 張標籤";
+  var parts=[];
+  if(n.rolls>0)parts.push(fmt(n.rolls)+" 捲 × "+fmt(n.per));
+  if(n.rem>0)parts.push("零數 "+fmt(n.rem));
+  $("calcSub").textContent=parts.join(" ＋ ");
+  addBtn.classList.toggle("notready",!(picked&&total>0&&labels>0&&!(n.rolls>0&&n.per<=0)));
+  return{total:total,labels:labels};
+}
+[rollsEl,perEl,remEl].forEach(function(el){el.addEventListener("input",function(){errEl.textContent="";updateCalc()})});
+$("plusBtn").addEventListener("click",function(){rollsEl.value=nums().rolls+1;errEl.textContent="";updateCalc()});
+$("minusBtn").addEventListener("click",function(){rollsEl.value=Math.max(0,nums().rolls-1);errEl.textContent="";updateCalc()});
+$("remToggle").addEventListener("click",function(){
+  $("remWrap").classList.add("open");this.style.display="none";remEl.focus();
+});
+function chain(el,next){el.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(next){next.focus();next.select&&next.select()}else addRow()}})}
+chain(rollsEl,perEl);chain(perEl,null);chain(remEl,null);
+
+function addRow(){
+  if(!picked){goHome();return}
+  var n=nums(),c=updateCalc();
+  if(n.rolls<=0&&n.rem<=0){errEl.textContent="先填幾捲";rollsEl.focus();return}
+  if(n.rolls>0&&n.per<=0){errEl.textContent="一捲幾顆？看標籤填一下";perEl.focus();return}
+  var now=new Date();
+  var row={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),
+    time:("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2),
+    box:boxVal||"",part:picked.part,code:picked.code||"",spec:picked.spec||"",
+    manual:!!picked.manual,rolls:n.rolls,per:n.per,rem:n.rem,total:c.total,labels:c.labels,
+    who:currentUser||"",status:"待確認",ts:now.toISOString(),sent:false};
+  list.push(row);undoStack.push({type:"add",id:row.id});
+  if(n.per>0)perMem[picked.part]=n.per;
+  save();buzz();flushQueue();
+  toast("✓ 已加入 "+(row.code||row.part)+"："+fmt(row.labels)+" 捲");
+  goHome();
+}
+addBtn.addEventListener("click",addRow);
+
+/* ---------- 清單 / 盤完了 ---------- */
+function summary(){
+  var map={},order=[];
+  list.forEach(function(r){
+    if(!map[r.part]){map[r.part]={part:r.part,code:r.code,spec:r.spec,manual:r.manual,labels:0,total:0,rows:0};order.push(r.part)}
+    var s=map[r.part];s.labels+=r.labels;s.total+=r.total;s.rows++;
+    if(!s.code&&r.code)s.code=r.code;
+  });
+  return order.map(function(p){return map[p]});
+}
+function renderAll(){
+  var sum=summary(),rolls=list.reduce(function(a,r){return a+r.labels},0);
+  $("bottomText").textContent=list.length?
+    "已加入 "+fmt(list.length)+" 堆 · "+fmt(rolls)+" 捲":"還沒加入任何一堆";
+  renderCloudLine();
+  var pending=list.filter(function(r){return (r.status||"待確認")==="待確認"}).length;
+  $("listSummary").textContent=list.length?
+    "共 "+fmt(list.length)+" 堆、"+fmt(sum.length)+" 種料、"+fmt(rolls)+" 捲（貼 "+fmt(rolls)+" 張標籤）"+(pending?"，"+fmt(pending)+" 堆待確認":""):
+    "還沒加入任何一堆。回去掃標籤，一堆一堆加。";
+  if(!list.length){
+    $("mergedList").innerHTML='<div class="empty">還沒有東西</div>';
+    $("detailList").innerHTML='<div class="empty">還沒有東西</div>';
+    return;
+  }
+  $("mergedList").innerHTML=sum.map(function(s){
+    return '<div class="item"><div class="main">'+
+      (s.code?'<span class="code mono">'+esc(s.code)+'</span>':'<span class="code none">沒有編號</span>')+
+      ' <span class="part mono">'+esc(s.part)+'</span>'+(s.manual?' <span class="tag">自己打的</span>':"")+
+      '</div><div class="nums">'+fmt(s.labels)+' 捲<div class="sub">共 '+fmt(s.total)+' 顆</div></div></div>';
+  }).join("");
+  $("detailList").innerHTML=renderDetail();
+  Array.prototype.forEach.call($("detailList").querySelectorAll(".del"),function(b){
+    b.addEventListener("click",function(){
+      var i=list.findIndex(function(r){return r.id===b.dataset.id});
+      if(i<0)return;
+      var wasSent=!!list[i].sent;
+      undoStack.push({type:"del",row:list[i],index:i});
+      list.splice(i,1);save();renderAll();
+      toast(wasSent?"本機刪掉了，雲端那筆請素情在「素情確認」退回":"刪掉一堆了，按「復原上一步」可以救回");
+    });
+  });
+}
+var groupMode="person";
+function rowHtml(r,showWho){
+  var breakdown=(r.rolls>0?fmt(r.rolls)+" 捲 × "+fmt(r.per):"")+(r.rem>0?(r.rolls>0?" ＋ ":"")+"零數 "+fmt(r.rem):"");
+  return '<div class="item"><div class="main">'+
+    (r.code?'<span class="code mono">'+esc(r.code)+'</span>':'<span class="code none">沒有編號</span>')+
+    ' <span class="part mono">'+esc(r.part)+'</span>'+(r.manual?' <span class="tag">自己打的</span>':"")+
+    '<div class="sub">'+(showWho?esc(r.who||"未標記")+" 掃的 · ":"")+esc(breakdown)+(r.box?" · "+esc(r.box):"")+" · "+esc(r.time)+
+    ' <span class="pending">'+esc(r.status||"待確認")+(r.sent?"":" · 待送雲端")+'</span></div></div>'+
+    '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">共 '+fmt(r.total)+' 顆</div></div>'+
+    '<button type="button" class="del" data-id="'+esc(r.id)+'">刪掉</button></div>';
+}
+function renderDetail(){
+  var groups=[],map={};
+  function keyOf(r){return groupMode==="person"?(r.who||"未標記"):r.part}
+  list.slice().reverse().forEach(function(r){
+    var k=keyOf(r);
+    if(!map[k]){map[k]={key:k,rows:[],labels:0,total:0,code:r.code||""};groups.push(map[k])}
+    map[k].rows.push(r);map[k].labels+=r.labels;map[k].total+=r.total;
+    if(!map[k].code&&r.code)map[k].code=r.code;
+  });
+  if(groupMode==="person"){
+    var order=PEOPLE.concat(["未標記"]);
+    groups.sort(function(a,b){return order.indexOf(a.key)-order.indexOf(b.key)});
+  }
+  return groups.map(function(g){
+    var title=groupMode==="person"?esc(g.key):
+      (g.code?'<span class="mono" style="color:var(--acc)">'+esc(g.code)+'</span> ':"")+'<span class="mono">'+esc(g.key)+'</span>';
+    return '<div class="grouphead"><span>'+title+'</span><span class="sub">'+fmt(g.rows.length)+' 堆 · '+fmt(g.labels)+' 捲 · 共 '+fmt(g.total)+' 顆</span></div>'+
+      g.rows.map(function(r){return rowHtml(r,groupMode!=="person")}).join("");
+  }).join("");
+}
+function setGroup(mode){
+  groupMode=mode;
+  $("segPerson").classList.toggle("on",mode==="person");
+  $("segPart").classList.toggle("on",mode==="part");
+  renderAll();
+}
+$("segPerson").addEventListener("click",function(){setGroup("person")});
+$("segPart").addEventListener("click",function(){setGroup("part")});
+
+/* ---------- 是誰在掃 ---------- */
+function renderWho(){
+  $("whoName").textContent=currentUser||"？";
+  $("whoBtns").innerHTML=PEOPLE.map(function(name){
+    return '<button type="button" class="whoBtn'+(name===currentUser?" on":"")+'" data-who="'+esc(name)+'">'+esc(name)+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("whoBtns").querySelectorAll(".whoBtn"),function(b){
+    b.addEventListener("click",function(){
+      currentUser=b.dataset.who;
+      try{localStorage.setItem(LS_USER,JSON.stringify(currentUser))}catch(e){}
+      renderWho();$("whoModal").classList.remove("open");
+      toast("好，現在是 "+currentUser+" 在掃");
+    });
+  });
+  $("whoCancelRow").style.display=currentUser?"":"none";
+}
+$("whoChip").addEventListener("click",function(){renderWho();$("whoModal").classList.add("open")});
+$("whoCancel").addEventListener("click",function(){$("whoModal").classList.remove("open")});
+
+$("undoBtn").addEventListener("click",function(){
+  var u=undoStack.pop();
+  if(!u){toast("沒有可以復原的");return}
+  if(u.type==="add"){list=list.filter(function(r){return r.id!==u.id});toast("復原了：剛加的那堆拿掉了")}
+  else{list.splice(Math.min(u.index,list.length),0,u.row);toast("復原了：刪掉的那堆回來了")}
+  save();renderAll();
+});
+
+/* ---------- 複製到 Excel / 備份 / 清掉 ---------- */
+function exportRows(){return summary().map(function(s){return[s.part,s.labels,s.code||"",s.total]})}
+$("copyBtn").addEventListener("click",function(){copyConfirmed()});
+function fallbackCopy(text,done){
+  var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");done()}catch(e){toast("複製不成功，改按「下載備份檔」")}
+  document.body.removeChild(ta);
+}
+$("csvBtn").addEventListener("click",function(){
+  var rows=exportRows();
+  if(!rows.length){toast("還沒加入任何一堆，沒東西可下載");return}
+  function q(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+  var csv="﻿料號,捲數,編號,數量\n"+rows.map(function(r){return r.map(q).join(",")}).join("\n");
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  var d=new Date();
+  a.download="盤點清單_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+"_"+("0"+d.getHours()).slice(-2)+("0"+d.getMinutes()).slice(-2)+".csv";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast("備份檔下載好了");
+});
+$("clearBtn").addEventListener("click",function(){
+  if(!list.length){toast("已經是空的了");return}
+  $("clearInfo").textContent="這台現在有 "+list.length+" 堆、"+fmt(list.reduce(function(a,r){return a+r.labels},0))+" 捲。清掉只清這台，雲端共用紀錄還在；還沒送到雲端的待送紀錄會一起不見。";
+  $("clearModal").classList.add("open");
+});
+$("clearNo").addEventListener("click",function(){$("clearModal").classList.remove("open")});
+$("clearYes").addEventListener("click",function(){
+  list=[];undoStack=[];save();renderAll();
+  $("clearModal").classList.remove("open");toast("全部清掉了");goHome();
+});
+
+/* ---------- 雲端共用紀錄池（Google 試算表） ---------- */
+var CLOUD_URL="https://script.google.com/macros/s/AKfycbxLuYEV0M3Bgs7-yENblGl_V9s-BpF-foK7vGO-fsIZfiIZE1ulAIOMzdoHDAIawg1VUQ/exec";
+var cloudRecords=[],cloudOk=false,cloudBusy=false,cloudTried=false,cloudFirstDone=false,sendBusy=false;
+var seenPending={},freshUntil={},audioCtx=null,userInteracted=false;
+document.addEventListener("pointerdown",function(){userInteracted=true;unlockAudio()});
+function unlockAudio(){try{
+  if(!audioCtx&&(window.AudioContext||window.webkitAudioContext))audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+}catch(e){}}
+function beep(times){
+  if(!userInteracted)return;
+  try{
+    unlockAudio();if(!audioCtx)return;
+    var t0=audioCtx.currentTime;
+    for(var i=0;i<(times||1);i++){
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="sine";o.frequency.value=880;
+      g.gain.setValueAtTime(.18,t0+i*.24);
+      g.gain.exponentialRampToValueAtTime(.001,t0+i*.24+.2);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(t0+i*.24);o.stop(t0+i*.24+.22);
+    }
+  }catch(e){}
+}
+function cloudPost(payload){
+  return fetch(CLOUD_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+    .then(function(r){return r.text()})
+    .then(function(t){
+      var j;try{j=JSON.parse(t)}catch(e){throw new Error("bad response")}
+      if(!j.ok)throw new Error(j.error||"cloud error");
+      return j;
+    });
+}
+function cloudPending(){return cloudRecords.filter(function(r){return r.sheet!=="正式資料庫"})}
+function cloudConfirmed(){return cloudRecords.filter(function(r){return r.sheet==="正式資料庫"})}
+function unsentRows(){return list.filter(function(r){return !r.sent})}
+function renderCloudLine(){
+  var el=$("cloudText");if(!el)return;
+  var unsent=unsentRows().length,txt;
+  if(cloudOk)txt="雲端共用：待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆";
+  else txt="雲端連線中…紀錄先存在這台";
+  if(unsent)txt+=" · 待送 "+fmt(unsent)+" 筆";
+  el.textContent=txt;
+  el.classList.toggle("warnline",unsent>0||!cloudOk);
+  var b=$("confirmBadge"),p=cloudPending().length;
+  b.textContent=p?fmt(p):"";b.style.display=p?"":"none";
+}
+function fmtCloudTime(ts){
+  var d=new Date(ts);
+  if(isNaN(d.getTime()))return String(ts||"").slice(0,16);
+  var now=new Date(),hm=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  var sameDay=d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate();
+  return sameDay?hm:((d.getMonth()+1)+"/"+d.getDate()+" "+hm);
+}
+function pollCloud(force){
+  if(document.hidden&&!force)return Promise.resolve();
+  if(cloudBusy){
+    if(force)return new Promise(function(res){setTimeout(res,700)}).then(function(){return pollCloud(true)});
+    return Promise.resolve();
+  }
+  cloudBusy=true;
+  return cloudPost({action:"list"}).then(function(j){
+    var seen={},dedup=[];
+    (j.records||[]).forEach(function(r){
+      var rec={id:String(r.id),ts:r.ts,person:r.person||"",part:r.part||"",code:r.code||"",
+        reels:Number(r.reels)||0,per:Number(r.per)||0,partial:Number(r.partial)||0,
+        labels:Number(r.labels)||0,total:Number(r.total)||0,box:r.box||"",
+        status:r.status||"",sheet:r.sheet||""};
+      var k=rec.sheet+"|"+rec.id;
+      if(!seen[k]){seen[k]=1;dedup.push(rec)}
+    });
+    cloudRecords=dedup;cloudOk=true;
+    var fresh=[];
+    cloudPending().forEach(function(r){
+      if(!seenPending[r.id]){seenPending[r.id]=1;if(cloudFirstDone)fresh.push(r.id)}
+    });
+    cloudFirstDone=true;
+    if(fresh.length){
+      var until=Date.now()+15000;
+      fresh.forEach(function(id){freshUntil[id]=until});
+      if($("screenConfirm").classList.contains("active")){beep(2);buzz()}
+      setTimeout(function(){if($("screenConfirm").classList.contains("active"))renderConfirm(true)},15500);
+    }
+    syncLocalWithCloud();
+    renderCloudLine();
+    if($("screenConfirm").classList.contains("active"))renderConfirm();
+    if($("screenList").classList.contains("active"))renderAll();
+  }).catch(function(){
+    cloudOk=false;renderCloudLine();
+    if($("screenConfirm").classList.contains("active"))renderConfirmStatus();
+  }).then(function(){cloudBusy=false;cloudTried=true});
+}
+function syncLocalWithCloud(){
+  var byId={};
+  cloudRecords.forEach(function(r){byId[r.id]=r});
+  var changed=false;
+  list.forEach(function(r){
+    var c=byId[r.id];
+    if(c){
+      if(!r.sent){r.sent=true;changed=true}
+      var st=c.sheet==="正式資料庫"?"已確認":"待確認";
+      if(r.status!==st){r.status=st;changed=true}
+    }else if(r.sent&&r.status!=="退回"){
+      r.status="退回";changed=true;
+    }
+  });
+  if(changed)save();
+}
+function flushQueue(){
+  renderCloudLine();
+  if(sendBusy||!cloudTried)return Promise.resolve();
+  var queue=unsentRows();
+  if(!queue.length)return Promise.resolve();
+  sendBusy=true;
+  var chain=Promise.resolve(),sentAny=false;
+  queue.forEach(function(r){
+    chain=chain.then(function(){
+      if(r.sent)return;
+      if(cloudRecords.some(function(c){return c.id===r.id})){r.sent=true;save();return}
+      return cloudPost({action:"add",record:{id:r.id,ts:r.ts||new Date().toISOString(),
+        person:r.who||"",part:r.part,code:r.code||"",reels:r.rolls,per:r.per,
+        partial:r.rem,labels:r.labels,total:r.total,box:r.box||""}})
+        .then(function(){r.sent=true;sentAny=true;save();renderCloudLine()});
+    });
+  });
+  return chain.catch(function(){/* 離線或雲端忙：留在待送佇列，自動重試 */})
+    .then(function(){
+      sendBusy=false;renderCloudLine();
+      if(sentAny)pollCloud(true);
+    });
+}
+
+/* ---------- 素情確認畫面 ---------- */
+function mergedConfirmed(){
+  var map={},order=[];
+  cloudConfirmed().forEach(function(r){
+    if(!map[r.part]){map[r.part]={part:r.part,code:r.code,labels:0,total:0,rows:0};order.push(r.part)}
+    var s=map[r.part];s.labels+=r.labels;s.total+=r.total;s.rows++;
+    if(!s.code&&r.code)s.code=r.code;
+  });
+  return order.map(function(p){return map[p]});
+}
+function renderConfirmStatus(){
+  var el=$("confirmStatus");if(!el)return;
+  el.textContent=cloudOk?
+    "雲端已連上 · 待確認 "+fmt(cloudPending().length)+" 堆 · 已確認 "+fmt(cloudConfirmed().length)+" 堆 · 每 5 秒自動更新":
+    "雲端連不上，正在重試…（確認前先檢查網路）";
+}
+var lastConfirmSig="";
+function renderConfirm(force){
+  renderConfirmStatus();
+  var sig=cloudRecords.map(function(r){return r.sheet+"|"+r.id}).join(",");
+  if(!force&&sig===lastConfirmSig)return;
+  lastConfirmSig=sig;
+  var pend=cloudPending().slice().sort(function(a,b){return String(a.ts)<String(b.ts)?-1:1});
+  var box=$("pendingList");
+  if(!pend.length){
+    box.innerHTML='<div class="empty">現在沒有待確認的。<br>小幫手掃到新的，會自己跳出來。</div>';
+  }else{
+    box.innerHTML=pend.map(function(r){
+      var breakdown=(r.reels>0?fmt(r.reels)+" 捲 × "+fmt(r.per):"")+
+        (r.partial>0?(r.reels>0?" ＋ ":"")+"零數 "+fmt(r.partial):"");
+      return '<div class="cfcard'+(freshUntil[r.id]>Date.now()?" fresh":"")+'">'+
+        '<div>'+(r.code?'<span class="cfcode mono">'+esc(r.code)+'</span>':'<span class="cfcode none">沒有編號</span>')+
+        ' <span class="cfpart mono">'+esc(r.part)+'</span></div>'+
+        '<div class="cfsub">'+esc(r.person||"未標記")+" 掃的 · "+esc(fmtCloudTime(r.ts))+
+        (breakdown?" · "+esc(breakdown):"")+(r.box?" · "+esc(r.box):"")+'</div>'+
+        '<div class="cfnums">'+fmt(r.labels)+' 捲（貼 '+fmt(r.labels)+' 張）· 共 '+fmt(r.total)+' 顆</div>'+
+        '<div class="cfbtns"><button type="button" class="confirmBtn" data-id="'+esc(r.id)+'">確認</button>'+
+        '<button type="button" class="rejectBtn" data-id="'+esc(r.id)+'">退回</button></div></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".confirmBtn"),function(b){
+      b.addEventListener("click",function(){cloudAction("confirm",b.dataset.id,b)});
+    });
+    Array.prototype.forEach.call(box.querySelectorAll(".rejectBtn"),function(b){
+      b.addEventListener("click",function(){cloudAction("reject",b.dataset.id,b)});
+    });
+  }
+  var conf=mergedConfirmed();
+  $("confirmedList").innerHTML=conf.length?conf.map(function(s){
+    return '<div class="item"><div class="main">'+
+      (s.code?'<span class="code mono">'+esc(s.code)+'</span>':'<span class="code none">沒有編號</span>')+
+      ' <span class="part mono">'+esc(s.part)+'</span></div>'+
+      '<div class="nums">'+fmt(s.labels)+' 捲<div class="sub">共 '+fmt(s.total)+' 顆</div></div></div>';
+  }).join(""):'<div class="empty">還沒有已確認的</div>';
+  var rows=cloudConfirmed().slice().reverse().slice(0,50);
+  $("confirmedRows").innerHTML=rows.length?rows.map(function(r){
+    return '<div class="item"><div class="main">'+
+      (r.code?'<span class="code mono">'+esc(r.code)+'</span> ':'')+
+      '<span class="part mono">'+esc(r.part)+'</span>'+
+      '<div class="sub">'+esc(r.person||"未標記")+" 掃的 · "+esc(fmtCloudTime(r.ts))+'</div></div>'+
+      '<div class="nums">'+fmt(r.labels)+' 捲<div class="sub">共 '+fmt(r.total)+' 顆</div></div></div>';
+  }).join(""):'<div class="empty">還沒有</div>';
+}
+function cloudAction(action,id,btn){
+  btn.disabled=true;
+  btn.textContent=action==="confirm"?"確認中…":"退回中…";
+  cloudPost({action:action,ids:[id],by:currentUser||"素情"}).then(function(){
+    toast(action==="confirm"?"✓ 已確認，進正式資料庫，可以印了":"已退回");
+    return pollCloud(true);
+  }).catch(function(){
+    toast("雲端連不上，沒有送出，再按一次");
+    renderConfirm(true);
+  });
+}
+$("openConfirmBtn").addEventListener("click",function(){renderConfirm(true);show("Confirm");pollCloud(true)});
+$("confirmBack").addEventListener("click",goHome);
+function copyTsv(rows,msg){
+  var tsv=rows.map(function(r){return r.join("\t")}).join("\n");
+  function done(){toast(msg)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(tsv).then(done,function(){fallbackCopy(tsv,done)});
+  }else fallbackCopy(tsv,done);
+}
+function copyConfirmed(){
+  var rows=mergedConfirmed().map(function(s){return[s.part,s.labels,s.code||"",s.total]});
+  if(rows.length){copyTsv(rows,"複製好了！到 Excel「印標籤」點 A2 貼上");return}
+  if(!cloudOk&&list.length){
+    copyTsv(exportRows(),"複製好了（雲端連不上，先用這台的清單）！到 Excel「印標籤」點 A2 貼上");
+    return;
+  }
+  toast("還沒有已確認的，先到「素情確認」按確認");
+}
+$("confirmCopyBtn").addEventListener("click",copyConfirmed);
+
+/* ---------- 掃標籤（BarcodeDetector 優先，ZXing 備援，多 CDN 載入） ---------- */
+var ZXING_CDNS=[
+  "https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js",
+  "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js",
+  "https://cdn.statically.io/npm/@zxing/library@0.21.3/umd/index.min.js"
+];
+var zxingPromise=null;
+function loadZXing(){
+  if(window.ZXing&&ZXing.BrowserMultiFormatReader)return Promise.resolve(true);
+  if(zxingPromise)return zxingPromise;
+  zxingPromise=new Promise(function(resolve){
+    var i=0;
+    (function tryNext(){
+      if(i>=ZXING_CDNS.length){resolve(false);return}
+      var s=document.createElement("script");
+      s.src=ZXING_CDNS[i++];
+      s.onload=function(){
+        if(window.ZXing&&ZXing.BrowserMultiFormatReader)resolve(true);
+        else tryNext();
+      };
+      s.onerror=function(){tryNext()};
+      document.head.appendChild(s);
+    })();
+  });
+  return zxingPromise;
+}
+function makeZXingReader(){
+  var hints=new Map();
+  try{
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[
+      ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,
+      ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,
+      ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.ITF]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  }catch(e){}
+  return new ZXing.BrowserMultiFormatReader(hints,250);
+}
+function matchScanned(raw){
+  var nraw=norm(raw);if(!nraw)return null;
+  var best=null,bestLen=0;
+  for(var i=0;i<MASTER.length;i++){var m=MASTER[i];
+    if(m.np.length>=5&&nraw.indexOf(m.np)>=0&&m.np.length>bestLen){best=m;bestLen=m.np.length}
+    else if(m.nc.length>=5&&nraw.indexOf(m.nc)>=0&&m.nc.length>bestLen){best=m;bestLen=m.nc.length}
+  }
+  return best;
+}
+function onScanned(raw,format){
+  stopScan();buzz();beep(1);
+  var m=matchScanned(raw);
+  if(m){pick(m);toast("掃到了："+(m.code||m.part));return}
+  goHome();
+  $("screenHome").classList.add("searching");
+  $("toggleSearch").textContent="收起來";
+  var text=String(raw).trim();
+  var is1d=format&&!/qr|data_matrix/i.test(String(format));
+  var f=$("scanFail");
+  f.textContent=is1d?
+    "掃到一維條碼「"+text+"」，這是原廠號，不是我們的料號。請改掃 QA 小標籤上的 QR，或在下面改打料號：":
+    "掃到的是「"+text+"」，對不到料號。可能掃到原廠標籤了，請改掃 QA 小標籤上的 QR；或在下面改一下：";
+  f.className="show";
+  searchEl.value=text;renderResults();searchEl.focus();searchEl.select();
+}
+var scanStream=null,scanRAF=null,zxingReaderInst=null,scanning=false,scanTrack=null;
+function setScanMsg(t){$("scanMsg").textContent=t}
+function stopScan(){
+  scanning=false;
+  if(scanRAF)cancelAnimationFrame(scanRAF);scanRAF=null;
+  if(zxingReaderInst){try{zxingReaderInst.reset()}catch(e){}zxingReaderInst=null}
+  if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null}
+  scanTrack=null;
+  $("zoomRow").style.display="none";
+  $("scanModal").classList.remove("open");
+}
+$("scanClose").addEventListener("click",stopScan);
+function setupZoom(){
+  var row=$("zoomRow"),caps=null;
+  try{
+    if(scanTrack&&scanTrack.getCapabilities){
+      var c=scanTrack.getCapabilities();
+      if(c&&c.zoom&&c.zoom.max>c.zoom.min)caps=c.zoom;
+    }
+  }catch(e){}
+  if(!caps){row.style.display="none";return}
+  var z=$("zoomRange");
+  z.min=caps.min;z.max=caps.max;z.step=caps.step||0.1;
+  var cur=caps.min;
+  try{if(scanTrack.getSettings&&scanTrack.getSettings().zoom)cur=scanTrack.getSettings().zoom}catch(e){}
+  z.value=cur;
+  $("zoomVal").textContent=Number(cur).toFixed(1)+"×";
+  row.style.display="";
+}
+$("zoomRange").addEventListener("input",function(){
+  var v=Number(this.value);
+  $("zoomVal").textContent=v.toFixed(1)+"×";
+  if(scanTrack&&scanTrack.applyConstraints){
+    scanTrack.applyConstraints({advanced:[{zoom:v}]}).catch(function(){});
+  }
+});
+function startCamera(){
+  var tries=[
+    {video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:"continuous"}]},audio:false},
+    {video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false},
+    {video:{facingMode:"environment"},audio:false},
+    {video:true,audio:false}
+  ];
+  var i=0;
+  function attempt(){
+    if(i>=tries.length)return Promise.reject(new Error("no camera"));
+    return navigator.mediaDevices.getUserMedia(tries[i++]).catch(function(e){
+      if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))throw e;
+      return attempt();
+    });
+  }
+  return attempt();
+}
+var SCAN_HINT="掃描中…對準 QA 小標籤的 QR，靠近一點（反光就稍微斜一點）";
+function startBarcodeDetector(video){
+  var want=["qr_code","code_128","code_39","ean_13","ean_8","upc_a","upc_e","data_matrix","itf"];
+  function begin(formats){
+    var det;
+    try{det=new BarcodeDetector(formats&&formats.length?{formats:formats}:undefined)}
+    catch(e){try{det=new BarcodeDetector()}catch(e2){startZXing(video);return}}
+    (function loop(){
+      if(!scanning)return;
+      det.detect(video).then(function(codes){
+        if(!scanning)return;
+        if(codes&&codes.length&&codes[0].rawValue){onScanned(codes[0].rawValue,codes[0].format);return}
+        scanRAF=requestAnimationFrame(loop);
+      }).catch(function(){if(scanning)scanRAF=requestAnimationFrame(loop)});
+    })();
+  }
+  if(BarcodeDetector.getSupportedFormats){
+    BarcodeDetector.getSupportedFormats().then(function(supported){
+      begin(want.filter(function(f){return supported.indexOf(f)>=0}));
+    }).catch(function(){begin(null)});
+  }else begin(null);
+}
+function startZXing(video){
+  setScanMsg("掃描中…（載入掃碼程式中）對準 QA 小標籤的 QR，靠近一點");
+  loadZXing().then(function(ok){
+    if(!scanning)return;
+    if(!ok){
+      setScanMsg("掃碼程式載不進來（網路擋住了）。改按下面「拍照辨識」，或關掉打料號。");
+      return;
+    }
+    setScanMsg(SCAN_HINT);
+    try{
+      zxingReaderInst=makeZXingReader();
+      var p=zxingReaderInst.decodeFromStream(scanStream,video,function(result){
+        if(result&&scanning){
+          var fmt=null;
+          try{fmt=result.getBarcodeFormat()}catch(e){}
+          onScanned(result.getText(),fmt);
+        }
+      });
+      if(p&&p.catch)p.catch(function(){
+        if(scanning)setScanMsg("掃描啟動失敗，改按「拍照辨識」，或關掉打料號。");
+      });
+    }catch(e){
+      setScanMsg("掃描啟動失敗，改按「拍照辨識」，或關掉打料號。");
+    }
+  });
+}
+$("scanBtn").addEventListener("click",function(){
+  unlockAudio();
+  $("scanModal").classList.add("open");
+  loadZXing();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    setScanMsg("這台裝置開不了即時相機。按「拍照辨識」拍 QA 小標籤的 QR，或關掉改打料號。");
+    return;
+  }
+  setScanMsg("正在開相機…（第一次要按允許）");
+  startCamera().then(function(stream){
+    if(!$("scanModal").classList.contains("open")){
+      stream.getTracks().forEach(function(t){t.stop()});return;
+    }
+    scanStream=stream;scanning=true;
+    scanTrack=stream.getVideoTracks()[0]||null;
+    var video=$("scanVideo");
+    video.srcObject=stream;
+    setupZoom();
+    return video.play().then(function(){
+      setScanMsg(SCAN_HINT);
+      if("BarcodeDetector" in window)startBarcodeDetector(video);
+      else startZXing(video);
+    });
+  }).catch(function(e){
+    setScanMsg(e&&e.name==="NotAllowedError"?
+      "相機沒有允許：請在瀏覽器設定允許相機後再試。也可以按「拍照辨識」或改打料號。":
+      "相機開不起來。可以按「拍照辨識」，或關掉改打料號。");
+  });
+});
+/* 拍照辨識備案 */
+$("photoBtn").addEventListener("click",function(){$("photoInput").click()});
+$("photoInput").addEventListener("change",function(){
+  var file=this.files&&this.files[0];
+  this.value="";
+  if(!file)return;
+  setScanMsg("正在辨識照片…");
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    function fail(msg){
+      URL.revokeObjectURL(url);
+      setScanMsg(msg||"這張照片辨識不到。靠近一點、對準 QA 小標籤的 QR 再拍一次，或改打料號。");
+    }
+    function succeed(text,format){URL.revokeObjectURL(url);onScanned(text,format)}
+    function zxingPhoto(){
+      loadZXing().then(function(ok){
+        if(!ok){fail("掃碼程式載不進來（網路擋住了），照片也辨識不了。先改打料號，網路好了再掃。");return}
+        try{
+          makeZXingReader().decodeFromImageElement(img).then(function(result){
+            var fmt=null;
+            try{fmt=result.getBarcodeFormat()}catch(e){}
+            succeed(result.getText(),fmt);
+          }).catch(function(){fail()});
+        }catch(e){fail()}
+      });
+    }
+    if("BarcodeDetector" in window){
+      var det;
+      try{det=new BarcodeDetector({formats:["qr_code","code_128","code_39","ean_13","ean_8","upc_a","upc_e","data_matrix","itf"]})}
+      catch(e){try{det=new BarcodeDetector()}catch(e2){det=null}}
+      if(det){
+        det.detect(img).then(function(codes){
+          if(codes&&codes.length&&codes[0].rawValue)succeed(codes[0].rawValue,codes[0].format);
+          else zxingPhoto();
+        }).catch(function(){zxingPhoto()});
+        return;
+      }
+    }
+    zxingPhoto();
+  };
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    setScanMsg("照片讀不進來，再拍一次或改打料號。");
+  };
+  img.src=url;
+});
+
+renderAll();renderWho();renderCloudLine();
+if(!currentUser)$("whoModal").classList.add("open");
+loadZXing();
+pollCloud(true).then(function(){return flushQueue()});
+setInterval(function(){pollCloud()},5000);
+setInterval(function(){flushQueue()},15000);
+window.addEventListener("online",function(){pollCloud(true);flushQueue()});
+</script>
+</body>
+</html>
