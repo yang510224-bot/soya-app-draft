@@ -123,7 +123,8 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 .modal .row{display:flex;gap:12px;margin-top:22px}
 .modal .row button{flex:1;min-height:64px;font-weight:900;font-size:21px}
 .btn-danger{color:var(--warn)!important;border-color:var(--warn)!important}
-#scanVideo{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
+#scanVideo{width:100%;border-radius:16px;background:#000;aspect-ratio:3/4;object-fit:cover}
+#scanRes{margin-top:8px;color:var(--mut);font-size:14px;font-weight:700;text-align:center}
 #scanMsg{margin-top:14px;font-weight:800;font-size:19px;min-height:1.5em;word-break:break-all;line-height:1.6}
 #toast{position:fixed;left:50%;bottom:calc(178px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);
  background:var(--ink);color:var(--bg);padding:15px 24px;border-radius:16px;font-weight:900;font-size:20px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center}
@@ -163,7 +164,7 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 /* ---------- 掃描框 / 放大 ---------- */
 .scanwrap{position:relative;border-radius:16px;overflow:hidden;background:#000}
 .scanwrap #scanVideo{display:block;border-radius:0}
-.scanframe{position:absolute;left:50%;top:50%;width:min(58%,260px);aspect-ratio:1;transform:translate(-50%,-50%);
+.scanframe{position:absolute;left:50%;top:50%;width:min(70%,340px);aspect-ratio:1;transform:translate(-50%,-50%);
  border:3px solid rgba(255,255,255,.95);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none}
 #zoomRow{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:18px;font-weight:900}
 #zoomRow input{flex:1;height:56px;accent-color:var(--acc)}
@@ -199,16 +200,15 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 <!-- 第一畫面 -->
 <section class="screen active" id="screenHome">
   <button id="scanBtn" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.2"/></svg>
-    <span class="t">拍標籤</span>
-    <span class="s">對準 QA 小標籤的 QR 拍一張</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/><path d="M13 7h4v4h-4zM7 13h4v4H7z"/></svg>
+    <span class="t">掃標籤</span>
+    <span class="s">把 QA 小標籤的 QR 放進框裡</span>
   </button>
   <div id="searchWrap">
     <div id="scanFail"></div>
     <input id="search" class="mono" type="text" placeholder="料號" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="打料號">
     <div id="results"></div>
   </div>
-  <button id="liveScanBtn" type="button">即時掃</button>
   <button id="installHint" type="button" style="display:none" aria-label="關閉加入主畫面提示"></button>
 </section>
 <div class="bottombar" id="homeBar"><div class="inner">
@@ -314,15 +314,16 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--a
 
 <div class="modal" id="scanModal" role="dialog" aria-modal="true">
   <div class="box">
-    <h3>即時掃</h3>
+    <h3>掃標籤</h3>
     <div class="scanwrap" id="scanWrap">
       <video id="scanVideo" playsinline muted autoplay></video>
       <div class="scanframe" aria-hidden="true"></div>
     </div>
     <div id="zoomRow" style="display:none"><span>放大</span><input id="zoomRange" type="range" aria-label="放大"><span id="zoomVal"></span></div>
-    <div id="scanMsg">對準 QA 小標籤的 QR，靠近一點</div>
+    <div id="scanMsg">把 QA 小標籤的 QR 放進框裡，靠近一點</div>
+    <div id="scanRes"></div>
     <div id="camHelp"></div>
-    <div class="row"><button id="torchBtn" type="button" style="display:none">手電筒</button><button id="photoBtn" type="button">拍標籤</button><button id="scanClose" type="button">不掃了</button></div>
+    <div class="row"><button id="torchBtn" type="button" style="display:none">手電筒</button><button id="photoBtn" type="button">拍標籤（備案）</button><button id="scanClose" type="button">不掃了</button></div>
   </div>
 </div>
 
@@ -560,7 +561,7 @@ function renderAll(){
   var pending=list.filter(function(r){return (r.status||"待確認")==="待確認"}).length;
   $("listSummary").textContent=list.length?
     "共 "+fmt(list.length)+" 堆、"+fmt(sum.length)+" 種料、"+fmt(rolls)+" 捲（貼 "+fmt(rolls)+" 張標籤）"+(pending?"，"+fmt(pending)+" 堆待確認":""):
-    "還沒加入任何一堆。回去拍標籤，一堆一堆加。";
+    "還沒加入任何一堆。回去掃標籤，一堆一堆加。";
   if(!list.length){
     $("mergedList").innerHTML='<div class="empty">還沒有東西</div>';
     $("detailList").innerHTML='<div class="empty">還沒有東西</div>';
@@ -917,25 +918,40 @@ var ZXING_CDNS=[
   "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js",
   "https://cdn.statically.io/npm/@zxing/library@0.21.3/umd/index.min.js"
 ];
-var zxingPromise=null;
-function loadZXing(){
-  if(window.ZXing&&ZXing.BrowserMultiFormatReader)return Promise.resolve(true);
-  if(zxingPromise)return zxingPromise;
-  zxingPromise=new Promise(function(resolve){
+var zxingPromise=null,jsqrPromise=null;
+function loadLib(cdns,ready){
+  if(ready())return Promise.resolve(true);
+  return new Promise(function(resolve){
     var i=0;
     (function tryNext(){
-      if(i>=ZXING_CDNS.length){resolve(false);return}
+      if(i>=cdns.length){resolve(false);return}
       var s=document.createElement("script");
-      s.src=ZXING_CDNS[i++];
-      s.onload=function(){
-        if(window.ZXing&&ZXing.BrowserMultiFormatReader)resolve(true);
-        else tryNext();
-      };
+      s.src=cdns[i++];
+      s.onload=function(){if(ready())resolve(true);else tryNext()};
       s.onerror=function(){tryNext()};
       document.head.appendChild(s);
     })();
   });
+}
+function loadZXing(){
+  if(!zxingPromise)zxingPromise=loadLib(ZXING_CDNS,function(){return !!(window.ZXing&&ZXing.MultiFormatReader)});
   return zxingPromise;
+}
+var JSQR_CDNS=[
+  "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js",
+  "https://unpkg.com/jsqr@1.4.0/dist/jsQR.min.js",
+  "https://cdn.statically.io/npm/jsqr@1.4.0/dist/jsQR.min.js"
+];
+function loadJsQR(){
+  if(!jsqrPromise)jsqrPromise=loadLib(JSQR_CDNS,function(){return typeof window.jsQR==="function"});
+  return jsqrPromise;
+}
+function jsqrDecodeCanvas(canvas){
+  if(typeof window.jsQR!=="function")return null;
+  var ctx=canvas.getContext("2d",{willReadFrequently:true});
+  var img=ctx.getImageData(0,0,canvas.width,canvas.height);
+  var r=jsQR(img.data,canvas.width,canvas.height,{inversionAttempts:"attemptBoth"});
+  return r&&r.data?{text:r.data,format:"qr_code"}:null;
 }
 function matchScanned(raw){
   var nraw=norm(raw);if(!nraw)return null;
@@ -955,8 +971,8 @@ function onScanned(raw,format){
   var is1d=format&&!/qr|data_matrix/i.test(String(format));
   var f=$("scanFail");
   f.textContent=is1d?
-    "掃到一維條碼「"+text+"」，這是原廠號，不是我們的料號。請改拍 QA 小標籤上的 QR，或在下面改打料號：":
-    "掃到的是「"+text+"」，對不到料號。可能拍到原廠標籤了，請改拍 QA 小標籤上的 QR；或在下面改一下：";
+    "掃到一維條碼「"+text+"」，這是原廠號，不是我們的料號。請改掃 QA 小標籤上的 QR，或在下面改打料號：":
+    "掃到的是「"+text+"」，對不到料號。可能掃到原廠標籤了，請改掃 QA 小標籤上的 QR；或在下面改一下：";
   f.className="show";
   searchEl.value=text;renderResults();searchEl.focus();searchEl.select();
 }
@@ -1044,14 +1060,13 @@ function bdDetect(source){
 
 /* ---------- 拍標籤：原生相機拍照 → 多路解碼 ---------- */
 var photoSeq=0,photoUrl=null,photoCandidate=null;
-function openPhotoPicker(){unlockAudio();loadZXing();$("photoInput").click()}
+function openPhotoPicker(){unlockAudio();loadZXing();loadJsQR();$("photoInput").click()}
 function closePhotoModal(){
   photoSeq++;
   $("photoModal").classList.remove("open");
   if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null}
   updateWakeLock();
 }
-$("scanBtn").addEventListener("click",openPhotoPicker);
 $("retakeBtn").addEventListener("click",openPhotoPicker);
 $("photoCloseBtn").addEventListener("click",closePhotoModal);
 $("photoCancelBtn").addEventListener("click",closePhotoModal);
@@ -1086,6 +1101,11 @@ function decodePhoto(src,W,H,seq,onProgress){
   function att(label,fn){attempts.push({label:label,fn:fn})}
   /* 1) BarcodeDetector（有就先用，一次回全部碼） */
   att("bd-full",function(){return bdDetect(src).then(checkList)});
+  att("jsqr-center",function(){
+    var cw=W*0.7,ch=H*0.7;
+    return check(jsqrDecodeCanvas(drawCrop(src,(W-cw)/2,(H-ch)/2,cw,ch,1100)));
+  });
+  att("jsqr-full",function(){return check(jsqrDecodeCanvas(drawCrop(src,0,0,W,H,1400)))});
   /* 2) ZXing 整圖原解析度（QR 優先） */
   att("full",function(){return check(zxingDecodeCanvas(drawCrop(src,0,0,W,H,3000),true))});
   /* 3) 中央裁切 */
@@ -1179,9 +1199,9 @@ $("photoInput").addEventListener("change",function(){
   }
   function run(src,W,H){
     if(seq!==photoSeq)return;
-    loadZXing().then(function(ok){
+    Promise.all([loadZXing(),loadJsQR()]).then(function(oks){
       if(seq!==photoSeq)return;
-      if(!ok&&!getBarcodeDetector()){
+      if(!oks[0]&&!oks[1]&&!getBarcodeDetector()){
         fail("掃碼程式載不進來（網路擋住了），照片辨識不了。先按「打料號」，網路好了再拍。");
         return;
       }
@@ -1274,7 +1294,9 @@ $("zoomRange").addEventListener("input",function(){
 });
 function startCamera(){
   var tries=[
-    {video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:"continuous"}]},audio:false},
+    {video:{facingMode:{ideal:"environment"},width:{ideal:3840},height:{ideal:2160},advanced:[{focusMode:"continuous"}]},audio:false},
+    {video:{facingMode:{ideal:"environment"},width:{ideal:3840},height:{ideal:2160}},audio:false},
+    {video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440},advanced:[{focusMode:"continuous"}]},audio:false},
     {video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false},
     {video:{facingMode:"environment"},audio:false},
     {video:true,audio:false}
@@ -1306,32 +1328,61 @@ function handleLiveFound(found){
   return false;
 }
 function startLiveDecode(video){
-  var cropCanvas=null;
+  /* 自己抓幀：中央裁切（短邊 70% 對齊掃描框，另加 45% 緊裁切讓小 QR 佔比變大），
+     多路解碼器輪替：ZXing TRY_HARDER（不同縮放）/ jsQR / BarcodeDetector（平行）。
+     實測（Yang 標籤照片模擬幀）：ZXing 在裁切縮到 ~896 時最穩，jsQR 在 QR 佔比大時快。 */
+  var canvases={};
+  function cropCanvas(frac,out){
+    var vw=video.videoWidth,vh=video.videoHeight;
+    var side=Math.min(vw,vh)*frac;
+    var key=frac+"_"+out;
+    var c=canvases[key];
+    if(!c||c.width!==out){c=makeCanvas(out,out);canvases[key]=c}
+    var ctx=c.getContext("2d",{willReadFrequently:true});
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(video,(vw-side)/2,(vh-side)/2,side,side,0,0,out,out);
+    return c;
+  }
+  function nativeOut(frac,cap){
+    var side=Math.min(video.videoWidth,video.videoHeight)*frac;
+    return Math.max(320,Math.min(cap,Math.round(side)));
+  }
+  var attempts=[
+    function(){return zxingDecodeCanvas(cropCanvas(0.70,896),true)},
+    function(){return zxingDecodeCanvas(cropCanvas(0.45,nativeOut(0.45,896)),true)},
+    function(){return jsqrDecodeCanvas(cropCanvas(0.70,896))},
+    function(){return zxingDecodeCanvas(cropCanvas(0.70,nativeOut(0.70,1400)),true)},
+    function(){return jsqrDecodeCanvas(cropCanvas(0.45,nativeOut(0.45,896)))},
+    function(){return zxingDecodeCanvas(cropCanvas(0.70,640),true)},
+    function(){return zxingDecodeCanvas(cropCanvas(0.70,896),true,"contrast")},
+    function(){return zxingDecodeCanvas(cropCanvas(0.85,896),false)}
+  ];
+  var idx=0,bdBusy=false,bdLast=0,shownRes=false;
   function frame(){
     if(!scanning)return;
     if(video.readyState<2||!video.videoWidth){scanTimer=setTimeout(frame,120);return}
-    var vw=video.videoWidth,vh=video.videoHeight;
-    var side=Math.min(vw,vh)*0.62;
-    var out=Math.max(640,Math.min(1280,Math.round(side*1.6)));
-    if(!cropCanvas||cropCanvas.width!==out)cropCanvas=makeCanvas(out,out);
-    var ctx=cropCanvas.getContext("2d");
-    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-    ctx.drawImage(video,(vw-side)/2,(vh-side)/2,side,side,0,0,out,out);
-    function again(){if(scanning)scanTimer=setTimeout(frame,90)}
-    if(getBarcodeDetector()){
-      bdDetect(cropCanvas).then(function(list){
-        if(!scanning)return;
-        var i;
-        for(i=0;i<list.length;i++)if(matchScanned(list[i].text)){handleLiveFound(list[i]);return}
-        if(list.length&&handleLiveFound(list[0]))return;
-        again();
-      });
-    }else{
-      var found=null;
-      try{found=zxingDecodeCanvas(cropCanvas,true)}catch(e){}
-      if(found&&handleLiveFound(found))return;
-      again();
+    if(!shownRes){
+      shownRes=true;
+      $("scanRes").textContent="相機 "+video.videoWidth+"×"+video.videoHeight;
     }
+    var t0=Date.now();
+    /* BarcodeDetector 平行跑（有就用，直接餵 video），不擋主迴圈 */
+    if(getBarcodeDetector()&&!bdBusy&&t0-bdLast>350){
+      bdBusy=true;bdLast=t0;
+      bdDetect(video).then(function(list){
+        bdBusy=false;
+        if(!scanning)return;
+        for(var i=0;i<list.length;i++)
+          if(matchScanned(list[i].text)){handleLiveFound(list[i]);return}
+        if(list.length)handleLiveFound(list[0]);
+      });
+    }
+    var found=null;
+    try{found=attempts[idx++%attempts.length]()}catch(e){}
+    if(found&&handleLiveFound(found))return;
+    if(!scanning)return;
+    var spent=Date.now()-t0;
+    scanTimer=setTimeout(frame,Math.max(30,110-spent));
   }
   frame();
 }
@@ -1341,26 +1392,27 @@ function showCamHelp(title,steps){
   $("zoomRow").style.display="none";
   var h=$("camHelp");
   h.innerHTML="<b>這樣開：</b><ol>"+steps.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+
-    "</ol>開好回來再按一次「即時掃」。急的話先按下面「拍標籤」，一樣能掃。";
+    "</ol>開好回來再按一次「掃標籤」。急的話先按下面「拍標籤（備案）」，一樣能掃。";
   h.classList.add("show");
   var pb=$("photoBtn");pb.classList.add("photoBig");pb.textContent="拍標籤（備案）";
 }
 function camDeniedSteps(){
   var steps=[];
   if(IN_APP)steps.push(IS_IOS?"先改用 Safari 開這個連結（App 裡相機常被擋）":"先改用 Chrome 開這個連結（App 裡相機常被擋）");
-  if(IS_IOS)steps.push("到 iPhone「設定 → Safari → 相機」，選「允許」","回 Safari 重新整理這一頁，再按「即時掃」");
-  else if(IS_ANDROID)steps.push("點 Chrome 網址列左邊的圖示 →「權限 → 相機」，選「允許」（或右上 ⋮ → 設定 → 網站設定 → 相機 → 允許）","回來再按一次「即時掃」");
-  else steps.push("點瀏覽器網址列左邊的圖示，把「相機」改成「允許」","回來再按一次「即時掃」");
+  if(IS_IOS)steps.push("到 iPhone「設定 → Safari → 相機」，選「允許」","回 Safari 重新整理這一頁，再按「掃標籤」");
+  else if(IS_ANDROID)steps.push("點 Chrome 網址列左邊的圖示 →「權限 → 相機」，選「允許」（或右上 ⋮ → 設定 → 網站設定 → 相機 → 允許）","回來再按一次「掃標籤」");
+  else steps.push("點瀏覽器網址列左邊的圖示，把「相機」改成「允許」","回來再按一次「掃標籤」");
   return steps;
 }
-$("liveScanBtn").addEventListener("click",function(){
+$("scanBtn").addEventListener("click",function(){
   unlockAudio();
   $("scanModal").classList.add("open");
   updateWakeLock();
   $("scanWrap").style.display="";
   $("camHelp").classList.remove("show");
-  var pb=$("photoBtn");pb.classList.remove("photoBig");pb.textContent="拍標籤";
-  loadZXing();
+  var pb=$("photoBtn");pb.classList.remove("photoBig");pb.textContent="拍標籤（備案）";
+  loadZXing();loadJsQR();
+  $("scanRes").textContent="";
   if(!window.isSecureContext){
     showCamHelp("這個連結不是 https，手機不給用即時相機。",camDeniedSteps());
     return;
@@ -1381,16 +1433,20 @@ $("liveScanBtn").addEventListener("click",function(){
     setupZoom();setupTorch();
     function beginEngine(){
       if(!scanning)return;
-      if(getBarcodeDetector()){setScanMsg(SCAN_HINT);startLiveDecode(video);return}
-      setScanMsg("掃描中…（載入掃碼程式中）把 QA 小標籤的 QR 放進框裡");
-      loadZXing().then(function(ok){
-        if(!scanning)return;
-        if(!ok){
-          setScanMsg("掃碼程式載不進來（網路擋住了）。改按下面「拍標籤」。");
-          return;
+      /* 連續對焦（支援的裝置） */
+      try{
+        if(scanTrack&&scanTrack.getCapabilities&&scanTrack.applyConstraints){
+          var caps=scanTrack.getCapabilities();
+          if(caps&&caps.focusMode&&caps.focusMode.indexOf("continuous")>=0)
+            scanTrack.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(function(){});
         }
-        setScanMsg(SCAN_HINT);
-        startLiveDecode(video);
+      }catch(e){}
+      setScanMsg(SCAN_HINT);
+      startLiveDecode(video);
+      Promise.all([loadZXing(),loadJsQR()]).then(function(oks){
+        if(!scanning)return;
+        if(!oks[0]&&!oks[1]&&!getBarcodeDetector())
+          setScanMsg("掃碼程式載不進來（網路擋住了）。改按下面「拍標籤（備案）」。");
       });
     }
     var playP=video.play();
@@ -1403,7 +1459,7 @@ $("liveScanBtn").addEventListener("click",function(){
     else if(name==="NotFoundError"||name==="OverconstrainedError")
       showCamHelp("找不到可以用的相機。",camDeniedSteps());
     else if(name==="NotReadableError"||name==="AbortError")
-      showCamHelp("相機被其他 App 占用了。",["把正在用相機的 App（相機、LINE 掃碼等）關掉","回來再按一次「即時掃」"]);
+      showCamHelp("相機被其他 App 占用了。",["把正在用相機的 App（相機、LINE 掃碼等）關掉","回來再按一次「掃標籤」"]);
     else
       showCamHelp("相機開不起來。",camDeniedSteps());
   });
@@ -1412,7 +1468,7 @@ $("photoBtn").addEventListener("click",function(){stopScan();openPhotoPicker()})
 
 renderAll();renderWho();renderCloudLine();initInstallHint();
 if(!currentUser)$("whoModal").classList.add("open");
-loadZXing();
+loadZXing();loadJsQR();
 pollCloud(true).then(function(){return flushQueue()});
 setInterval(function(){pollCloud()},5000);
 setInterval(function(){flushQueue()},15000);
