@@ -188,7 +188,7 @@ function refreshSig(){try{if(typeof pracOn==='function'&&pracOn()&&P.loaded){pre
 function SIGMIN(){try{return localStorage.getItem('soya-m5on')==='1'?5:15}catch(e){return window.__m5?5:15}}
 function setM5(v){setSigTf(5,v)}
 
-const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'wint',n:'❄️ 冬季倉',no:'',c:'--wint',w:true,s:'可下單（考核帳號・多空各 250・當天虧 2,700 全平停一天）'},{k:'hapy',n:'🍀 幸福倉',no:'',c:'--hapy',w:true,s:'可下單（考核帳號・多空各 250・當天虧 2,700 全平停一天）'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
+const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'wint',n:'❄️ 冬季倉',no:'',c:'--wint',w:true,s:'可下單（考核帳號・多空各 250・當天虧 2,700 全平停一天）'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
 function LAYTF(n){return n>=6?[1,5,15,30,60,240]:[5,15,30,60]}
 const TFS=[['1分',1],['5分',5],['15分',15],['30分',30],['1時',60],['4時',240],['日',1440]];
 const S={mode:'live',acc:'sim',tf:5,lay:(()=>{try{return+localStorage.getItem('soya-lay')||1}catch(e){return 1}})(),chipIn:200,dir:'b',band:null,manual:null,em:'mkt',why:'',rule:'突破口領域',note:'',noteOpen:false,ctlOpen:true,px:4048.2,clock:600,
@@ -560,7 +560,7 @@ async function poll(force){if(!connOn()||CN.busy)return;const ae=document.active
  try{const j=await api('/api/state?tf='+(S.tf>=1440?240:S.tf));if(!j||!j.ok)throw new Error((j&&j.msg)||'回應異常');applyState(j);CN.ok=true;CN.err=''}catch(e){CN.ok=false;CN.err=e.name==='AbortError'?'逾時':String(e.message||e)}
  CN.busy=false;const key=JSON.stringify([CN.ok,CN.gate,S.pos,S.orders,S.left,S.sigs.length,BANDS.length,S.alerts[0]&&S.alerts[0].id,S.tf]);if((key!==CN.snapKey||was!==CN.ok)&&!S.sheet&&!typing){CN.snapKey=key;render()}else{if(S.sheet||!typing)CN.snapKey=key;livePos();const pxe=document.querySelector('.px');if(pxe&&pxe.firstChild)pxe.firstChild.textContent=S.px.toFixed(2)+' ';if(!S.sheet)draw()}}
 setInterval(()=>poll(false),2000);
-const _order2=order;order=async function(side){if(!connOn())return _order2(side);if(!CN.ok){toast('還沒連上 NUC，不能下單');return}if(CN.gate!=='on'){toast('閘門關閉中，只能看不能下單');return}if(S.acc!=='sim'&&S.acc!=='wint'&&S.acc!=='hapy'){toast('目前只開🟦模擬倉、❄️冬季倉、🍀幸福倉');return}
+const _order2=order;order=async function(side){if(!connOn())return _order2(side);if(!CN.ok){toast('還沒連上 NUC，不能下單');return}if(CN.gate!=='on'){toast('閘門關閉中，只能看不能下單');return}if(S.acc!=='sim'&&S.acc!=='wint'){toast('目前只開🟦模擬倉、❄️冬季倉');return}
  const g=gate(side);if(!g.ok)return;const b=curBand(),lot=lotFor();
  try{const j=await api('/api/order',{side,kind:S.em,stop:S.stop,lot,risk:effRisk(side),layerOn:S.em==='lay'?layOn():null,band:b?{name:b.n,lo:b.lo,hi:b.hi,side:b.side}:null,rule:S.rule,why:S.why,note:S.note,ct:!!(S.ct&&S.ct.side===side&&S.em==='mkt'&&S.rule==='B1 當日極值轉頭'),tf:S.tf});
   if(j&&j.ok){S.note='';S.manual=null;note(acc().n.slice(0,2)+' '+(j.msg||'已送出'));poll(true)}else toast('❌ '+((j&&j.msg)||'被擋下'))}catch(e){toast('❌ 沒送出：'+(e.name==='AbortError'?'逾時':'連線失敗')+'，請先看持倉有沒有成交')}};
