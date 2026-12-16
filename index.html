@@ -585,10 +585,10 @@ function moreSheet(){if(!pracOn()||!P.loaded){toast('練習模式才有');return
  <div style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr><th align=left>領域</th><th>方向</th><th>範圍</th><th>止損</th><th>可用？</th></tr>${rows}</table></div>
  <div class="mute" style="font-size:12px">每邊每天 $500，怎麼分幾張自己決定。對鎖單不算籌碼；每天鎖空單一次、鎖多單一次。切日時沒平的單會用現價全平。</div>
  <b>目前出現的機會與理由</b><div style="display:flex;gap:6px;align-items:center;font-size:12px"><span class="mute">轉頭訊號時區</span>${tfb}</div><div style="max-height:34dvh;overflow:auto;font-size:13px">${evs}</div>
- <input id="skw" placeholder="這個機會我不做，寫一句為什麼" style="font-size:16px;min-height:40px"><div style="display:flex;gap:8px"><button id="sks" style="flex:1;min-height:42px">這個機會我不做（記一句理由）</button><button id="rst" style="flex:1;min-height:42px">重新開始這一天</button></div></div>`;
+ <input id="skf" placeholder="現在的感覺（不下單也能寫，給 AI 學）" style="font-size:16px;min-height:40px"><button id="skb" style="min-height:40px">記一句感覺</button><input id="skw" placeholder="這個機會我不做，寫一句為什麼" style="font-size:16px;min-height:40px"><div style="display:flex;gap:8px"><button id="sks" style="flex:1;min-height:42px">這個機會我不做（記一句理由）</button><button id="rst" style="flex:1;min-height:42px">重新開始這一天</button></div></div>`;
  document.body.appendChild(o);$('mox').onclick=()=>o.remove();o.addEventListener('click',ev=>{if(ev.target===o)o.remove()});
  o.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{setSigTf(+b.dataset.sg,!tfOn(+b.dataset.sg));moreSheet();render()});
- $('sks').onclick=()=>{const w=$('skw').value.trim();if(!w){toast('不做也請寫一句為什麼');return}plog('不做',{why:w});o.remove();toast('已記錄')};
+ $('skb').onclick=()=>{const w=$('skf').value.trim();if(!w){toast('先寫一句');return}plog('感覺',{say:w});$('skf').value='';toast('已記下')};$('sks').onclick=()=>{const w=$('skw').value.trim();if(!w){toast('不做也請寫一句為什麼');return}plog('不做',{why:w});o.remove();toast('已記錄')};
  $('rst').onclick=()=>{if(!confirmRst){confirmRst=1;$('rst').textContent='再按一次確定（會清掉這天的單）';setTimeout(()=>{confirmRst=0},4000);return}confirmRst=0;S.pos=[];S.orders=[];S.left={b:500,s:500};S.real=0;S.ctUsed=0;S.ct=null;HIST=[];plog('重來',{});setDay(P.di,false);o.remove();render();toast('這天重新開始')}}
 let confirmRst=0;
 function scoreTotals(){const by={};PLOG.forEach(e=>{if(e.kind==='收日'&&e.date)by[e.date]=e});let curD=null,cur=0;try{if(pracOn()&&P.loaded){curD=dayO().date;cur=+S.real||0}}catch(e){}
@@ -606,8 +606,8 @@ function scoreSheet(){const by={};PLOG.forEach(e=>{if(e.kind==='收日'&&e.date)
   {const T=scoreTotals();h+='<div style="margin-top:10px;display:flex;justify-content:space-between;border-top:2px solid var(--line);padding-top:6px;font-size:16px"><b>總成績（已實現＋手上帳面）</b><b style="color:var('+c(T.total)+')">'+f(T.total)+'</b></div>'}
   h+='<div class="mute" style="margin-top:8px;font-size:12px">只算練習的已實現損益（已含點差），取自這支手機的練習紀錄；對鎖兩邊的帳面會互相抵銷。</div>'}
  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:flex-end';d.innerHTML='<div style="background:var(--card);color:var(--fg);width:100%;max-height:80vh;overflow-y:auto;padding:16px;border-radius:16px 16px 0 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>每天／每週成績</b><button id="scx" style="min-height:36px">關</button></div>'+h+'</div>';document.body.appendChild(d);d.querySelector('#scx').onclick=()=>d.remove();d.onclick=ev=>{if(ev.target===d)d.remove()}}
-function cfgSheet(){const d=document.createElement('div');d.id='cfgov';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:flex-end';d.innerHTML=`<div style="background:var(--bg,#fff);width:100%;padding:16px;border-radius:16px 16px 0 0;display:grid;gap:8px"><b>設定</b><button id="m5c" style="min-height:44px;text-align:left"></button><button id="bau" style="min-height:44px;text-align:left">📊 按鈕使用分析（看最常按哪些鍵）</button><button id="cpl" style="min-height:44px;text-align:left;font-weight:700">複製整份紀錄（給 Claude 覆盤）</button><button id="wkb" style="min-height:44px;text-align:left">📈 每天／每週成績</button><button id="cld" style="min-height:44px;text-align:left">☁ 立即同步（手機⇄電腦）</button><button id="prc" style="min-height:44px;text-align:left">清除練習進度（重新從頭練）</button><b>實盤連線</b><small>位址和通行碼只存在這支手機的瀏覽器，不會上傳。</small><input id="cu" placeholder="NUC 位址 https://…" value="${CN.url}" style="font-size:16px;min-height:42px"><input id="ct2" type="password" autocomplete="off" placeholder="通行碼" value="${CN.token}" style="font-size:16px;min-height:42px"><div style="display:flex;gap:8px"><button id="cs" style="flex:1;min-height:44px">儲存並連線</button><button id="cc" style="flex:1;min-height:44px">清除（回範例）</button><button id="cx2" style="min-height:44px">關</button></div></div>`;document.body.appendChild(d);
- const m5t=()=>{$('m5c').textContent=tfOn(5)?'5 分訊號：開（會響、會提醒、會開逆勢快單）點一下關':'5 分訊號：關（只畫淡點）點一下開'};m5t();$('m5c').onclick=()=>{setM5(!tfOn(5));m5t();render()};$('cld').onclick=async()=>{d.remove();if(!cloudOk()){toast('還沒設定 NUC 位址和通行碼（設定→實盤連線）');return}cloudPush(true);const ap=await cloudPull();toast(CLOUD.err?('同步失敗：'+CLOUD.err):(ap?'已接回另一台的進度':'已同步，兩邊一樣'))};$('wkb').onclick=()=>{d.remove();scoreSheet()};$('cpl').onclick=()=>{copyLog()};$('prc').onclick=()=>{clearPrac();d.remove();toast('練習進度已清除（紀錄還留著，要清紀錄請先複製）')};$('bau').onclick=()=>{d.remove();const f=document.querySelector('button[title="按鈕使用分析"]');if(f){f.style.display='';f.click();f.style.display='none'}};
+function cfgSheet(){const d=document.createElement('div');d.id='cfgov';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:flex-end';d.innerHTML=`<div style="background:var(--bg,#fff);width:100%;padding:16px;border-radius:16px 16px 0 0;display:grid;gap:8px"><b>設定</b><button id="m5c" style="min-height:44px;text-align:left"></button><button id="bau" style="min-height:44px;text-align:left">📊 按鈕使用分析（看最常按哪些鍵）</button><button id="cpl" style="min-height:44px;text-align:left;font-weight:700">複製整份紀錄（給 Claude 覆盤）</button><button id="cpp" style="min-height:44px;text-align:left;font-weight:700">🧠 複製「走盤過程」（給 AI 學節奏）</button><button id="wkb" style="min-height:44px;text-align:left">📈 每天／每週成績</button><button id="cld" style="min-height:44px;text-align:left">☁ 立即同步（手機⇄電腦）</button><button id="prc" style="min-height:44px;text-align:left">清除練習進度（重新從頭練）</button><b>實盤連線</b><small>位址和通行碼只存在這支手機的瀏覽器，不會上傳。</small><input id="cu" placeholder="NUC 位址 https://…" value="${CN.url}" style="font-size:16px;min-height:42px"><input id="ct2" type="password" autocomplete="off" placeholder="通行碼" value="${CN.token}" style="font-size:16px;min-height:42px"><div style="display:flex;gap:8px"><button id="cs" style="flex:1;min-height:44px">儲存並連線</button><button id="cc" style="flex:1;min-height:44px">清除（回範例）</button><button id="cx2" style="min-height:44px">關</button></div></div>`;document.body.appendChild(d);
+ const m5t=()=>{$('m5c').textContent=tfOn(5)?'5 分訊號：開（會響、會提醒、會開逆勢快單）點一下關':'5 分訊號：關（只畫淡點）點一下開'};m5t();$('m5c').onclick=()=>{setM5(!tfOn(5));m5t();render()};$('cld').onclick=async()=>{d.remove();if(!cloudOk()){toast('還沒設定 NUC 位址和通行碼（設定→實盤連線）');return}cloudPush(true);const ap=await cloudPull();toast(CLOUD.err?('同步失敗：'+CLOUD.err):(ap?'已接回另一台的進度':'已同步，兩邊一樣'))};$('wkb').onclick=()=>{d.remove();scoreSheet()};$('cpl').onclick=()=>{copyLog()};$('cpp').onclick=()=>{copyProcess()};$('prc').onclick=()=>{clearPrac();d.remove();toast('練習進度已清除（紀錄還留著，要清紀錄請先複製）')};$('bau').onclick=()=>{d.remove();const f=document.querySelector('button[title="按鈕使用分析"]');if(f){f.style.display='';f.click();f.style.display='none'}};
  $('cs').onclick=()=>{CN.url=$('cu').value.trim();CN.token=$('ct2').value.trim();try{localStorage.setItem('soya_conn',JSON.stringify({url:CN.url,token:CN.token}))}catch(e){}d.remove();CN.ok=false;CN.err='連線中…';render();poll(true)};
  $('cc').onclick=()=>{CN.url='';CN.token='';CN.ok=false;try{localStorage.removeItem('soya_conn')}catch(e){}d.remove();render()};$('cx2').onclick=()=>d.remove()}
 const _render2=render;render=function(){_render2();if($('cfg'))$('cfg').onclick=cfgSheet};
@@ -658,6 +658,37 @@ function plog(kind,o){if(!pracOn())return;PLOG.push(Object.assign({n:PLOG.length
  const b0=back;back=function(n){if(pracOn())plog('倒退',{n:n});return b0.apply(this,arguments)};
 })();
 function exportText(){const lines=['# SOYA App 練習紀錄（本機匯出）','匯出時間：'+new Date().toLocaleString('zh-TW'),'點差固定 0.3；每邊每天籌碼 500；時間為行情時間（台北）。共 '+PLOG.length+' 筆。','','```json'];PLOG.forEach(e=>lines.push(JSON.stringify(e)));lines.push('```');return lines.join('\n')}
+function processText(){
+ let bd=[];try{bd=(JSON.parse(localStorage.getItem('soya-btn-analytics-v1'))||{}).events||[]}catch(e){}
+ const it=[];PLOG.forEach(e=>{if(e.kind!=='狀態')it.push({ts:e.at,src:'log',e})});
+ bd.forEach(e=>{const t=e.label||'';if(/^[−+-]\s*\d+$/.test(t)||/下個機會|下一天/.test(t)||/^(1分|5分|15分|30分|1時|4時|日|單圖|4圖|6圖)$/.test(t)||/撤回|回放/.test(t))it.push({ts:e.ts,src:'btn',e})});
+ it.sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0);
+ const L=['# 書豪自己走盤的過程（給 AI 學節奏與感覺）','說明：這是書豪本人在練習模式走盤的操作順序。每行前面是行情時間與價格；「停了 N 秒」是他按下一個鈕之前真實想了多久（想越久代表越在斟酌）；「看圖」是他切換的K線週期；「往後走」是他讓時間前進；「撤回」是回頭重看；「感覺」是他當下寫的一句話。','不是答案，是看他怎麼想、怎麼等、什麼時候才出手。','',''];
+ let prev=null,grp=null;
+ const gap=ts=>{if(!prev)return'';const s=Math.round((new Date(ts)-new Date(prev))/1000);return s>=15?('（停了'+s+'秒）'):''};
+ const ctxOf=e=>{const c=e.ctx||{};return (e.date||c.date||'')+' '+(e.t||(c.clock!=null?hmS(c.clock):''))+' 價'+(e.px||c.px||'')};
+ const flush=()=>{if(grp){L.push(grp.head+' '+grp.txt+(grp.n>1?'×'+grp.n:'')+grp.gap);grp=null}};
+ it.forEach(x=>{const e=x.e;let kind,txt;
+  if(x.src==='btn'){const t=e.label;kind=/^[−+-]/.test(t)||/下個機會|下一天/.test(t)?'往後走':/撤回|回放/.test(t)?'撤回':'看圖';txt=kind+'「'+t+'」';
+   if(grp&&grp.kind===kind&&grp.txt===txt){grp.n++;prev=x.ts;return}
+   flush();grp={kind,txt,n:1,head:'['+ctxOf(e)+']',gap:gap(x.ts)};prev=x.ts;return}
+  flush();const g=gap(x.ts);let line='';
+  switch(e.kind){
+   case'下單':line='下單 '+e.side+' '+(e.em==='mkt'?'現價':e.em==='edge'?'邊緣單':'三層')+' 手數'+(e.lots||'')+' 風險$'+(e.risk||'')+' 止損'+(e.stop||'')+(e.band?' 區域「'+e.band+'」':'')+(e.rule?' 規則'+e.rule:'')+' 理由：'+(e.why||e.note||'');break;
+   case'管單':line='管單 '+e.action+' #'+e.id+(e.pos?'（'+e.pos.side+e.pos.lot+'手 進'+e.pos.ent+' 浮'+e.pos.float+'）':'')+(e.val&&(e.val.lots||e.val.stop)?' 輸入'+(e.val.lots?'手數'+e.val.lots:'')+(e.val.stop?' 止損'+e.val.stop:''):'');break;
+   case'掛單成交':line='掛單成交 #'+e.id+' '+e.side+e.lot+'手 進'+e.ent+' 止損'+e.stop;break;
+   case'止損被掃':line='止損被掃 #'+e.id+' '+e.side+e.lot+'手 進'+e.ent;break;
+   case'不做':line='這個機會不做：'+(e.why||'');break;
+   case'感覺':line='感覺：'+(e.say||'');break;
+   case'倒退':line='撤回 '+e.n+' 步';break;
+   case'收日':line='收日 已實現'+e.real+' 還開著'+e.open+'張';break;
+   case'開日':line='開日 領域寬Z'+e.Z+' 過夜帶進'+e.carry+'張';break;
+   case'重來':line='重新開始這一天';break;
+   default:line=e.kind}
+  L.push('['+ctxOf(e)+'] '+line+g);prev=x.ts});
+ flush();return L.join('\n')}
+async function copyProcess(){const t=processText();try{await navigator.clipboard.writeText(t);toast('已複製過程（'+t.split('\n').length+' 行），貼給 Claude 就好');return}catch(e){}
+ const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;inset:10% 5%;width:90%;height:70%;z-index:99999;font-size:12px';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');toast('已複製過程');ta.remove()}catch(e2){toast('請長按全選複製，複製完點空白處關閉');ta.onblur=()=>ta.remove()}}
 async function copyLog(){const t=exportText();try{await navigator.clipboard.writeText(t);toast('已複製 '+PLOG.length+' 筆紀錄，貼給 Claude 就好');return}catch(e){}
  const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;inset:10% 5%;width:90%;height:70%;z-index:99999;font-size:12px';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');toast('已複製 '+PLOG.length+' 筆紀錄');ta.remove()}catch(e2){toast('請長按全選複製，複製完點空白處關閉');ta.onblur=()=>ta.remove()}}
 function stSnap(why){if(!pracOn())return;try{plog('狀態',{after:why,pos:JSON.parse(JSON.stringify(S.pos)),orders:JSON.parse(JSON.stringify(S.orders)),left:{b:S.left.b,s:S.left.s},real:+(+S.real||0).toFixed(1)});let k=0;for(let i=PLOG.length-1;i>=0;i--){if(PLOG[i].kind==='狀態'&&++k>400)PLOG.splice(i,1)}localStorage.setItem(LKEY,JSON.stringify(PLOG))}catch(e){}}
