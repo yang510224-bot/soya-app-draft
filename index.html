@@ -693,4 +693,25 @@ async function copyLog(){const t=exportText();try{await navigator.clipboard.writ
  const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;inset:10% 5%;width:90%;height:70%;z-index:99999;font-size:12px';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');toast('已複製 '+PLOG.length+' 筆紀錄');ta.remove()}catch(e2){toast('請長按全選複製，複製完點空白處關閉');ta.onblur=()=>ta.remove()}}
 function stSnap(why){if(!pracOn())return;try{plog('狀態',{after:why,pos:JSON.parse(JSON.stringify(S.pos)),orders:JSON.parse(JSON.stringify(S.orders)),left:{b:S.left.b,s:S.left.s},real:+(+S.real||0).toFixed(1)});let k=0;for(let i=PLOG.length-1;i>=0;i--){if(PLOG[i].kind==='狀態'&&++k>400)PLOG.splice(i,1)}localStorage.setItem(LKEY,JSON.stringify(PLOG))}catch(e){}}
 function clearLog(){PLOG=[];try{localStorage.removeItem(LKEY)}catch(e){}}
+
+/* 練習紀錄自動上傳（給 Claude 學節奏）：只傳練習紀錄與按鈕順序，不含 NUC 位址、通行碼、帳號。沒網路就先留著，下次再傳；伺服器會自己去掉重複。 */
+(function(){
+var EP='https://diwegqcqbgoaydjnebjn.supabase.co/functions/v1/wd-v7',DK='soya-pj-dev-v1',CK='soya-pj-cur-v1',busy=false;
+function dev(){try{var d=localStorage.getItem(DK);if(!d){d='';for(var i=0;i<16;i++)d+='abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)];localStorage.setItem(DK,d)}return d}catch(e){return null}}
+function cur(){try{return JSON.parse(localStorage.getItem(CK))||{}}catch(e){return{}}}
+function setCur(c){try{localStorage.setItem(CK,JSON.stringify(c))}catch(e){}}
+function collect(){var c=cur(),rows=[];
+ try{PLOG.forEach(function(e){if(e&&e.at&&(!c.plog||e.at>=c.plog))rows.push({s:'plog',k:e.at+'|'+e.n,at:e.at,kind:e.kind,d:e})})}catch(e){}
+ var bd=[];try{bd=(JSON.parse(localStorage.getItem('soya-btn-analytics-v1'))||{}).events||[]}catch(e){}
+ bd.forEach(function(e){if(!e||!e.ts)return;if(e.ctx&&e.ctx.mode==='live')return;if(!c.btn||e.ts>=c.btn)rows.push({s:'btn',k:e.ts+'|'+e.seq,at:e.ts,kind:e.kind,d:e})});
+ rows.sort(function(a,b){return a.at<b.at?-1:a.at>b.at?1:0});return rows}
+async function pump(){if(busy)return;var D=dev();if(!D)return;busy=true;
+ try{var rows=collect();while(rows.length){var batch=rows.slice(0,100);
+  var r=await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({dev:D,rows:batch})});
+  var j=await r.json();if(!j||!j.ok)break;
+  var c=cur();batch.forEach(function(x){if(!c[x.s]||x.at>c[x.s])c[x.s]=x.at});setCur(c);rows=rows.slice(100)}}catch(e){}
+ busy=false}
+window.__pjPump=pump;
+setTimeout(pump,6000);setInterval(pump,20000);document.addEventListener('visibilitychange',function(){if(document.hidden)pump()});
+})();
 </script>
