@@ -188,7 +188,7 @@ function refreshSig(){try{if(typeof pracOn==='function'&&pracOn()&&P.loaded){pre
 function SIGMIN(){try{return localStorage.getItem('soya-m5on')==='1'?5:15}catch(e){return window.__m5?5:15}}
 function setM5(v){setSigTf(5,v)}
 
-const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'wint',n:'❄️ 冬季倉',no:'',c:'--wint',w:true,s:'可下單（考核帳號・多空各 250・當天虧 2,700 全平停一天）'},{k:'surp',n:'🟨 驚喜倉',no:'',c:'--surp',w:false,s:'只讀・尚未解鎖'}];
+const ACC=[{k:'sim',n:'🟦 模擬倉',no:'',c:'--sim',w:true,s:'可下單（假錢）'},{k:'wint',n:'❄️ 冬季倉',no:'',c:'--wint',w:true,s:'可下單（考核帳號・多空各 250・當天虧 2,700 全平停一天）'}];
 function LAYTF(n){return n>=6?[1,5,15,30,60,240]:[5,15,30,60]}
 const TFS=[['1分',1],['5分',5],['15分',15],['30分',30],['1時',60],['4時',240],['日',1440]];
 const S={mode:'live',acc:'sim',tf:5,lay:(()=>{try{return+localStorage.getItem('soya-lay')||1}catch(e){return 1}})(),chipIn:200,dir:'b',band:null,manual:null,em:'mkt',why:'',rule:'突破口領域',note:'',noteOpen:false,ctlOpen:true,px:4048.2,clock:600,
