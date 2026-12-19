@@ -6,6 +6,7 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;padding-bottom:178px}
 #top{padding:6px 10px;font-size:15px;font-weight:600}
 #ev{white-space:pre-wrap;margin:0 10px 6px;padding:8px;background:var(--ev);border:1px solid var(--evb);border-radius:6px;display:none}
+#al{margin:0 10px 6px;display:none}#al div{margin-bottom:5px;padding:8px 10px;border-radius:6px;background:var(--gate);border:1px solid #6a8fd8;font-size:15px;font-weight:600}#al div.big{background:#b71c1c;color:#fff;border-color:#7f0000;font-size:22px;line-height:1.35;text-align:center;padding:14px 10px}
 #gate{margin:0 10px 6px;padding:6px 8px;background:var(--gate);border-radius:6px;display:none}
 #grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 6px}
 .cell{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;min-width:0}
@@ -20,7 +21,7 @@ canvas{display:block;width:100%}
 button{font-size:14px;padding:7px 10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px}
 #out:empty{display:none}#out{margin:8px 10px 0;padding:8px;background:var(--card);border-radius:6px;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto}
 </style></head><body>
-<div id="top">載入中…</div><div id="ev"></div><div id="gate"></div>
+<div id="top">載入中…</div><div id="al"></div><div id="ev"></div><div id="gate"></div>
 <div id="grid">
 <div class="cell"><canvas id="c60" data-h="230"></canvas></div>
 <div class="cell"><canvas id="c15" data-h="230"></canvas></div>
@@ -71,14 +72,16 @@ function panel(cv,bars,title,L,N,P){
   dn.forEach((a,i)=>{g.fillStyle=a.l.side==='空'?DN:(dk?'#64b5f6':'#1565c0');g.fillText('▼ '+a.l.side+'領域 '+a.l.lo.toFixed(1)+'-'+a.l.hi.toFixed(1)+'（下方'+a.dist.toFixed(0)+'點）',4,H-4)});
   g.fillStyle=FG;g.font='bold 12px sans-serif';g.fillText(title,4,13);
 }
-const TM=Q.get('v')==='t';let ZTF=5;
+const TM=Q.get('v')==='t';let ZTF=5,ZLOCK=0;
 if(TM){
   document.getElementById('grid').style.gridTemplateColumns='1fr';
   document.getElementById('c60').dataset.h=340;
   ['c15','c1'].forEach(i=>document.getElementById(i).parentElement.style.display='none');
   const zc=document.getElementById('c5').parentElement;zc.style.display='none';document.getElementById('c5').dataset.h=240;
-  zc.insertAdjacentHTML('afterbegin','<div style="display:flex;gap:5px;padding:5px 6px 0"><button data-tf="15">M15</button><button data-tf="5">M5</button><button data-tf="1">M1</button></div>');
-  zc.querySelectorAll('button[data-tf]').forEach(b=>b.onclick=()=>{ZTF=+b.dataset.tf;draw()});
+  zc.insertAdjacentHTML('afterbegin','<div style="display:flex;gap:5px;padding:5px 6px 0"><button data-tf="15">M15</button><button data-tf="5">M5</button><button data-tf="1">M1</button><button data-tf="0">收起</button></div>');
+  zc.querySelectorAll('button[data-tf]').forEach(b=>b.onclick=()=>{const v=+b.dataset.tf;if(v===0){ZLOCK=0}else{ZTF=v;ZLOCK=1}draw()});
+  const bt=document.createElement('div');bt.style.cssText='padding:0 6px 6px;display:flex;gap:5px';bt.innerHTML='<button id="zopen" style="flex:1">看放大圖 M15／M5／M1</button>';
+  document.getElementById('grid').after(bt);document.getElementById('zopen').onclick=()=>{ZLOCK=1;draw()};
 }
 function draw(){
   if(!D)return;const cur=D.bars.slice(0,shown);if(!cur.length)return;
@@ -87,8 +90,8 @@ function draw(){
   if(TM){
     panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1（主圖，會跟著走）',D.doms,60,D.pos);
     const last=cur[cur.length-1][4],near=D.doms.some(l=>last>=l.lo-(l.hi-l.lo)&&last<=l.hi+(l.hi-l.lo));
-    const zc=document.getElementById('c5').parentElement;zc.style.display=near?'block':'none';
-    if(near)panel(document.getElementById('c5'),ZTF===1?cur:ZTF===5?agg(cur,5):D.prev.concat(agg(cur,15)),'放大 M'+ZTF+'（價格在領域附近才出現）',D.doms,ZTF===1?80:60,D.pos);
+    const zc=document.getElementById('c5').parentElement,showz=near||ZLOCK;zc.style.display=showz?'block':'none';document.getElementById('zopen').parentElement.style.display=showz?'none':'flex';
+    if(showz)panel(document.getElementById('c5'),ZTF===1?cur:ZTF===5?agg(cur,5):D.prev.concat(agg(cur,15)),'放大 M'+ZTF+(ZLOCK?'':'（價格在領域附近自動出現）'),D.doms,ZTF===1?80:60,D.pos);
     return;
   }
   panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1 大方向',D.doms,60,D.pos);
@@ -97,6 +100,9 @@ function draw(){
   panel(document.getElementById('c1'),cur,'M1 進場觀察',D.doms,80,D.pos);
 }
 function meta(){
+  const al=document.getElementById('al');al.innerHTML='';
+  (D.alerts||[]).forEach(a=>{const d=document.createElement('div');d.className=a.lv==='big'?'big':'ask';d.textContent=(a.lv==='big'?'⛔ ':'🔔 ')+a.text;al.appendChild(d)});
+  al.style.display=(D.alerts&&D.alerts.length)?'block':'none';
   const ev=document.getElementById('ev'),ga=document.getElementById('gate');
   if(D.wake){ev.style.display='block';ev.textContent='看盤程式叫醒你：\n'+D.wake.join('\n')}else ev.style.display='none';
   if(D.gate){ga.style.display='block';ga.textContent='先寫日誌：'+D.gate}else ga.style.display='none';
