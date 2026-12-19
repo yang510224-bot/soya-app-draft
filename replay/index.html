@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>看盤重播</title>
+<style>
+body{margin:0;background:#fff;color:#111;font:14px system-ui,sans-serif}
+#top{padding:6px 10px;font-size:15px;font-weight:600}
+#ev{margin:0 10px 6px;padding:8px;background:#fff3cd;border:1px solid #e0b000;border-radius:6px;display:none}
+#gate{margin:0 10px 6px;padding:6px 8px;background:#e8f0fe;border-radius:6px;display:none}
+canvas{display:block;width:100%}
+#pos{padding:4px 10px;font-size:13px;white-space:pre-wrap}
+#cmd{padding:8px 10px;display:flex;gap:6px}
+#cmd input{flex:1;font-size:16px;padding:8px;min-width:0}
+button{font-size:15px;padding:8px 12px}
+#out{margin:0 10px 20px;padding:8px;background:#f5f5f5;border-radius:6px;white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto}
+</style></head><body>
+<div id="top">載入中…</div><div id="ev"></div><div id="gate"></div>
+<canvas id="c60" data-h="200" style="height:200px"></canvas><canvas id="c15" data-h="260" style="height:260px"></canvas><canvas id="c5" data-h="200" style="height:200px"></canvas><canvas id="c1" data-h="260" style="height:260px"></canvas>
+<div id="pos"></div>
+<div id="cmd"><input id="in" placeholder="指令，例如：wake 或 note 看到… 或 order 空 100 4028 規則 理由" autocomplete="off"><button id="send">送出</button><button id="wk">走到下次叫醒</button></div>
+<pre id="out"></pre>
+<script>
+const Q=new URLSearchParams(location.search),T=Q.get('t')||'';
+const BASE='https://diwegqcqbgoaydjnebjn.supabase.co/functions/v1/walk/'+T+'/';
+let D=null,shown=0,busy=false;
+const COL={up:'#2e7d32',dn:'#c62828'};
+function agg(arr,n){const o=[];for(let k=0;k<arr.length;k+=n){const s=arr.slice(k,k+n);o.push([s[0][0],s[0][1],Math.max(...s.map(x=>x[2])),Math.min(...s.map(x=>x[3])),s[s.length-1][4]]);}return o;}
+function panel(cv,bars,title,L,N,P){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=+cv.dataset.h;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);if(!bars.length)return;
+  const b=bars.slice(-N),ph=16,pw=46;
+  let lo=Math.min(...b.map(x=>x[3])),hi=Math.max(...b.map(x=>x[2]));
+  const ex=[];L.forEach(l=>ex.push([l.lo,l.hi]));P.forEach(p=>{ex.push([p.entry,p.entry]);ex.push([p.stop,p.stop])});
+  ex.forEach(e=>{if(e[1]>lo-25&&e[0]<hi+25){lo=Math.min(lo,e[0]);hi=Math.max(hi,e[1])}});const pad=(hi-lo)*.05||1;lo-=pad;hi+=pad;
+  const y=v=>ph+(hi-v)/(hi-lo)*(H-ph-14),cw=(W-pw)/N;
+  L.forEach(l=>{g.fillStyle=l.side==='空'?'rgba(220,80,80,.18)':'rgba(60,110,200,.2)';g.fillRect(0,y(l.hi),W-pw,Math.max(1,y(l.lo)-y(l.hi)))});
+  b.forEach((x,k)=>{const cx=k*cw+cw/2,up=x[4]>=x[1];g.strokeStyle=g.fillStyle=up?COL.up:COL.dn;g.beginPath();g.moveTo(cx,y(x[2]));g.lineTo(cx,y(x[3]));g.stroke();const t=y(Math.max(x[1],x[4])),h=Math.max(1,Math.abs(y(x[1])-y(x[4])));g.fillRect(cx-cw*.35,t,cw*.7,h)});
+  P.forEach(p=>{g.setLineDash([]);g.strokeStyle=p.side==='多'?'#1565c0':'#b71c1c';g.beginPath();g.moveTo(0,y(p.entry));g.lineTo(W-pw,y(p.entry));g.stroke();g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y(p.stop));g.lineTo(W-pw,y(p.stop));g.stroke();g.setLineDash([]);g.fillStyle=g.strokeStyle;g.font='11px sans-serif';g.fillText('#'+p.id+p.side+' '+p.lots+'手 進'+p.entry,W-pw-150,y(p.entry)-2)});
+  const last=b[b.length-1][4];g.strokeStyle='#000';g.beginPath();g.moveTo(0,y(last));g.lineTo(W-pw,y(last));g.stroke();
+  g.fillStyle='#000';g.font='11px sans-serif';g.fillText(last.toFixed(2),W-pw+2,y(last)+4);
+  for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g.fillStyle='#666';g.fillText(v.toFixed(0),W-pw+2,y(v)+4)}
+  L.forEach(l=>{g.fillStyle='#333';g.fillText(l.n+' '+l.lo.toFixed(1)+'-'+l.hi.toFixed(1)+' 損'+l.sl,4,Math.min(H-4,Math.max(ph+10,y(l.hi)-2)))});
+  g.fillStyle='#000';g.font='12px sans-serif';g.fillText(title,4,12);
+}
+function draw(){
+  if(!D)return;const cur=D.bars.slice(0,shown);if(!cur.length)return;
+  document.getElementById('top').textContent=D.day+'  現在 '+cur[cur.length-1][0].slice(6)+'  價 '+cur[cur.length-1][4].toFixed(2)+'  今日損益 $'+Math.round(D.dayPnl)+'（累計已實現 $'+Math.round(D.closedPnl)+'）';
+  panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'1小時（含前6天）',D.doms,130,D.pos);
+  panel(document.getElementById('c15'),D.prev.concat(agg(cur,15)),'15分（含前一天）',D.doms,96,D.pos);
+  panel(document.getElementById('c5'),agg(cur,5),'5分',D.doms,72,D.pos);
+  panel(document.getElementById('c1'),cur,'1分（最近90分鐘）',D.doms,90,D.pos);
+}
+function meta(){
+  const ev=document.getElementById('ev'),ga=document.getElementById('gate');
+  if(shown>=D.bars.length&&D.wake){ev.style.display='block';ev.textContent='看盤程式叫醒你：'+D.wake.join('、')}else ev.style.display='none';
+  if(shown>=D.bars.length&&D.gate){ga.style.display='block';ga.textContent='要先寫日誌（note）：'+D.gate}else ga.style.display='none';
+  document.getElementById('pos').textContent=D.pos.map(p=>'持倉 #'+p.id+' '+p.side+' '+p.lots+'手 進'+p.entry+' 損'+p.stop).concat(D.pend.map(p=>'掛單 #'+p.id+' '+p.side+' 掛'+p.entry+' 損'+p.stop)).join('\n')||'目前沒有持倉或掛單';
+}
+async function load(){
+  if(busy||(D&&shown<D.bars.length))return;busy=true;
+  try{const r=await fetch(BASE+'chartdata');const j=await r.json();
+    const same=D&&D.day===j.day&&j.bars.length>=shown;
+    D=j;if(!same)shown=j.bars.length;
+    if(shown<D.bars.length&&D.bars.length-shown>120)shown=D.bars.length-120;
+    draw();meta();
+  }catch(e){document.getElementById('top').textContent='讀不到資料（通行碼不對或網路問題）'}
+  busy=false;
+}
+setInterval(()=>{if(D&&shown<D.bars.length){shown=Math.min(D.bars.length,shown+1);draw();if(shown>=D.bars.length)meta();}},70);
+setInterval(load,3000);load();
+async function send(txt){
+  const out=document.getElementById('out');txt=txt.trim();if(!txt)return;
+  const sp=txt.indexOf(' ');const c=sp<0?txt:txt.slice(0,sp),a=sp<0?'':txt.slice(sp+1);
+  const r='p'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+  out.textContent='送出中…';
+  try{const res=await fetch(BASE+encodeURIComponent(c)+'?a='+encodeURIComponent(a)+'&r='+r);out.textContent=await res.text()}catch(e){out.textContent='送出失敗：'+e}
+  busy=false;await load();
+}
+document.getElementById('send').onclick=()=>{const i=document.getElementById('in');send(i.value);i.value=''};
+document.getElementById('wk').onclick=()=>send('wake');
+</script></body></html>
