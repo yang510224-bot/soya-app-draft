@@ -4,6 +4,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}[hidden]{display:none!important}.sgr{display:flex;align-items:center;gap:6px;margin:0 0 5px;font-size:12px;color:var(--mute)}.sgr button{min-height:26px;padding:0 10px;font-size:13px;flex:1}.sgr button.on{background:var(--fg);color:var(--bg)}
 </style>
+<style>
+.tal{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.tal .big{background:#b71c1c;color:#fff;font-weight:800;font-size:17px;line-height:1.3;text-align:center;padding:7px 10px;border-radius:10px}
+.tal .ask{background:#e8f0ff;color:#14181f;border:1px solid #6b9bff;font-weight:600;font-size:13px;line-height:1.35;padding:6px 9px;border-radius:10px}.app:has(input:focus) .tal{display:none}
+.tal .nt{font-size:12px;color:var(--mute);padding:0 4px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tal .ask{background:#1b2a4a;color:#e8ebf0;border-color:#4b78d6}}
+:root[data-theme="dark"] .tal .ask{background:#1b2a4a;color:#e8ebf0;border-color:#4b78d6}
+.mgrid.t7{grid-template-columns:1fr}.mgrid.t7.z{grid-template-rows:1.7fr 1fr}
+.zb{position:absolute;right:4px;top:2px;display:flex;gap:3px;z-index:2}.zb button{min-height:24px;padding:0 8px;font-size:12px}.zb button.on{background:var(--fg);color:var(--bg)}
+</style>
 <title>SOYA 下單 App 草稿</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="黃金 XAUUSD 手機下單 App 的互動草稿。可切換下單帳戶與時間週期，圖上有領域色帶，快速設定止損與手數，系統檢查籌碼後才下單，並有 App 內通知。所有價格與持倉都是範例資料。">
@@ -240,7 +250,7 @@ function gate(side){
 function pnl(p){return(p.side==='b'?S.px-p.ent:p.ent-S.px)*p.lot*100}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
 function note(t){S.feed.unshift({t,time:live()?new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'練習'});if(live())S.unread++;toast(t);render()}
-function draw(){if(S.lay>1&&pracOn()&&P.loaded){drawGrid();return}draw1($('cv'),false)}
+function draw(){if(S.lay===7&&pracOn()&&P.loaded&&window.drawT7){drawT7();return}if(S.lay>1&&S.lay<7&&pracOn()&&P.loaded){drawGrid();return}draw1($('cv'),false)}
 function drawGrid(){const sT=S.tf,sC=CS,sO=window.__os,sL=window.__sl;try{document.querySelectorAll('canvas.mcv').forEach(c=>{const tf=+c.dataset.tf2;S.tf=tf;CS=candlesTF(tf);draw1(c,true)})}finally{S.tf=sT;CS=sC;window.__os=sO;window.__sl=sL}}
 function draw1(cv,mini){if(!cv)return;const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;const CV=mini?CS:CS.slice(-Math.max(30,Math.floor((w-46)/7)));cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);const css=getComputedStyle(document.documentElement);const V=n=>css.getPropertyValue(n).trim();
  let lo=1e9,hi=-1e9;CV.forEach(b=>{lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])});{const cr=Math.max(3,hi-lo)*1.5,c0=lo,c1=hi;S.pos.forEach(p=>{const st=p.stop==null?p.ent:p.stop;if(Math.abs(p.ent-c0)>cr&&Math.abs(p.ent-c1)>cr)return;if(st<c0-cr||st>c1+cr)return;lo=Math.min(lo,st,p.ent);hi=Math.max(hi,st,p.ent)})}const sl_=Math.max(3,(hi-lo)*.25),lo0=lo,hi0=hi;BANDS.forEach(b=>{if(b.hi>lo0-sl_&&b.lo<hi0+sl_){lo=Math.min(lo,b.lo);hi=Math.max(hi,b.hi)}});if(S.gap&&S.gap.hi>lo0-sl_&&S.gap.lo<hi0+sl_){lo=Math.min(lo,S.gap.lo);hi=Math.max(hi,S.gap.hi)}if(S.stop!=null&&S.stop>lo0-sl_&&S.stop<hi0+sl_){lo=Math.min(lo,S.stop);hi=Math.max(hi,S.stop)}
@@ -268,7 +278,7 @@ function draw1(cv,mini){if(!cv)return;const dpr=devicePixelRatio||1,w=cv.clientW
  S.pos.forEach(p=>{line(p.ent,p.side==='b'?V('--up'):V('--dn'),[],'#'+p.id+(p.side==='b'?' 多':' 空'));line(p.stop,V('--mute'),[5,4],'止損')});
  S.orders.forEach(o=>line(o.at,V('--sim'),[2,3],'掛'+(o.side==='b'?'多':'空')));
  if(S.stop!=null)line(S.stop,V('--warn'),[2,3],'新單止損 '+(+S.stop).toFixed(1));if(S.em!=='mkt'&&curBand())line(entryPx(),V('--sim'),[2,3],S.em==='edge'?'邊緣單':'三層');
- if(pracOn()&&!mini){{const dt=dayO().date.slice(5).replace('-','/'),tm=hm(P.data.m1[P.c][0]);g.font='700 13px sans-serif';const tw=g.measureText(tm).width;g.font='600 11px sans-serif';const dw=g.measureText(dt).width,bw0=tw+dw+18,pe=document.querySelector('.px'),bx=pe?pe.offsetLeft+pe.offsetWidth+8:112;g.save();g.globalAlpha=.78;g.fillStyle='#f5a300';g.beginPath();if(g.roundRect)g.roundRect(bx,6,bw0,20,6);else g.rect(bx,6,bw0,20);g.fill();g.fillStyle='#1a1a1a';g.textAlign='left';g.font='600 11px sans-serif';g.fillText(dt,bx+6,20);g.font='700 13px sans-serif';g.fillText(tm,bx+10+dw,21);g.restore();g.textAlign='left'}}
+ if(pracOn()&&!mini&&!window.__nb){{const dt=dayO().date.slice(5).replace('-','/'),tm=hm(P.data.m1[P.c][0]);g.font='700 13px sans-serif';const tw=g.measureText(tm).width;g.font='600 11px sans-serif';const dw=g.measureText(dt).width,bw0=tw+dw+18,pe=document.querySelector('.px'),bx=pe?pe.offsetLeft+pe.offsetWidth+8:112;g.save();g.globalAlpha=.78;g.fillStyle='#f5a300';g.beginPath();if(g.roundRect)g.roundRect(bx,6,bw0,20,6);else g.rect(bx,6,bw0,20);g.fill();g.fillStyle='#1a1a1a';g.textAlign='left';g.font='600 11px sans-serif';g.fillText(dt,bx+6,20);g.font='700 13px sans-serif';g.fillText(tm,bx+10+dw,21);g.restore();g.textAlign='left'}}
  g.fillStyle=V('--fg');g.font='11px sans-serif';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g.fillText(v.toFixed(1),w-pr+4,Y(v)+4)}}
 function posList(){return `${S.pos.map(p=>{const x=pnl(p);return`<div class="pos ${p.side}"><div class="h"><span>#${p.id} ${p.side==='b'?'多':'空'} ${p.lot.toFixed(2)}${p.carry?'<span class="tag">過夜</span>':''}${p.lock?'<span class="tag">對鎖</span>':''}${p.be?'<span class="tag">保本</span>':''}</span><span style="color:var(${x>=0?'--up':'--dn'})">${x>=0?'+':''}${x.toFixed(0)}</span></div><div class="mute" style="font-size:12px">進 ${p.ent.toFixed(1)}｜止損 ${p.stop==null?'未設':p.stop.toFixed(1)}</div>${posCtl(p)}</div>`}).join('')||'<div class="mute">目前沒有單</div>'}${S.orders.length?'<h2 style="margin-top:10px">掛單</h2>'+S.orders.map(o=>`<div class="pos"><div class="h"><span>#${o.id} 掛${o.side==='b'?'多':'空'} ${o.lot.toFixed(2)} @ ${o.at.toFixed(1)}</span><button data-a="cx" data-i="${o.id}" style="min-height:30px">取消</button></div></div>`).join(''):''}`}
 /* 12/14 17:20 NUC Claude（書豪：手上的單數字要跟著跳）：單子那一塊整塊重畫（盈虧、類保本 再X點、保本鈕都跟著變），打到一半的「平幾手」「新止損」和游標留著；電腦右下那欄也一樣。 */
@@ -284,10 +294,10 @@ function render(){const a=acc(),gd=gate(S.dir),lot=lotFor(),tot=S.pos.reduce((x,
  ${live()?`<button class="acct" id="acb" style="border-color:var(${a.c})"><span class="dot"></span><span>${a.n}</span><span class="mute" style="font-weight:400;margin-left:auto">▾</span></button>`:`<button class="acct" style="border-color:var(--warn)" disabled><span>${pracOn()?'📚 練習':'📚 練習（載入中…）'}</span></button>`}
  <button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔${S.unread?'<b>'+S.unread+'</b>':''}</button></div>
  ${modBar()}
- ${live()?connBar():pracBar()}
+ ${live()?connBar():pracBar()}${window.tAlertHtml?tAlertHtml():''}
  ${al.length?`<div class="alerts"><div class="al ${al[0].red?'red':''}"><span>${al[0].t}</span>${al.length>1?`<button id="ao">${S.alertOpen?'收':'＋'+(al.length-1)}</button>`:''}<button data-x="${al[0].id}">×</button></div>${S.alertOpen?al.slice(1).map(x=>`<div class="al ${x.red?'red':''}"><span>${x.t}</span><button data-x="${x.id}">×</button></div>`).join(''):''}</div>`:''}
- <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div>${(S.lay>1&&pracOn()&&P.loaded)?`<div class="mgrid" style="grid-template-columns:repeat(2,1fr)">${LAYTF(S.lay).map(t=>`<div class="mc" data-mc="${t}"><i>${(TFS.find(x=>x[1]===t)||[t+'分'])[0]}</i><canvas class="mcv" data-tf2="${t}"></canvas></div>`).join('')}</div>`:'<canvas id="cv"></canvas>'}</div>
- <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}${pracOn()?`<button id="layb" class="${S.lay>1?'on':''}" style="flex:none;min-width:52px">${S.lay>1?S.lay+'圖':'單圖'}</button>`:''}</div>
+ <div class="chart ${S.gap&&S.gap.wake?'gw':''}"><div class="px">${S.px.toFixed(2)}</div>${(S.lay===7&&pracOn()&&P.loaded&&window.T7html)?T7html():(S.lay>1&&pracOn()&&P.loaded)?`<div class="mgrid" style="grid-template-columns:repeat(2,1fr)">${LAYTF(S.lay).map(t=>`<div class="mc" data-mc="${t}"><i>${(TFS.find(x=>x[1]===t)||[t+'分'])[0]}</i><canvas class="mcv" data-tf2="${t}"></canvas></div>`).join('')}</div>`:'<canvas id="cv"></canvas>'}</div>
+ <div class="tf">${TFS.map(([n,v])=>`<button data-tf="${v}" class="${S.tf===v?'on':''}">${n}</button>`).join('')}${pracOn()?`<button id="layb" class="${S.lay>1?'on':''}" style="flex:none;min-width:52px">${S.lay===7?'老師':S.lay>1?S.lay+'圖':'單圖'}</button>`:''}</div>
  <div class="sgr"><span>轉頭訊號</span>${[5,15,30,60].map(t=>`<button data-sq="${t}" class="${tfOn(t)?'on':''}">${t===60?'1時':t+'分'}${tfOn(t)?' ✓':''}</button>`).join('')}</div>
  <div class="dock">
  ${live()?'':(S.ctlOpen?`<div class="prow"><button id="nx" style="flex:2;background:var(--fg);color:var(--bg);font-weight:700">⏭ 下個機會</button><button id="ud">↶ 撤回</button><button id="mo" style="flex:none;width:44px">⋯</button></div><div class="prow"><button data-st="-5">−5</button><button data-st="-1">−1</button><button data-st="1">+1</button><button data-st="5">+5</button><button data-st="15">+15</button><button id="nd">下一天▶</button><button id="cl" style="flex:none;width:36px" aria-label="收起回放">▾</button></div>`:`<div class="prow"><button id="cl" style="min-height:26px;font-size:12px">⏱ 回放 ▴</button></div>`)}
@@ -320,7 +330,7 @@ function bind(){autoRule();document.querySelectorAll('[data-sq]').forEach(b=>b.o
  if($('mi'))$('mi').onchange=e=>{S.manual=+e.target.value;render()};
  $('rsel').onchange=e=>{S.rule=e.target.value};if($('why'))$('why').oninput=e=>{S.note=e.target.value};
  $('ci').oninput=e=>{S.chipIn=+e.target.value||0;render();const n=$('ci');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
- $('go').onclick=()=>order(S.dir);if($('layb'))$('layb').onclick=()=>{S.lay=S.lay===1?4:S.lay===4?6:1;try{localStorage.setItem('soya-lay',S.lay)}catch(e){}render()};q('[data-mc]',e=>e.onclick=()=>{S.tf=+e.dataset.mc;S.lay=1;try{localStorage.setItem('soya-lay',1)}catch(e){}if(pracOn())CS=candlesTF(S.tf);render()});if($('cv'))$('cv').onclick=()=>{if(S.gap&&S.gap.wake){S.gap.wake=false;render()}};if($('ct'))$('ct').onclick=ctOrder;
+ $('go').onclick=()=>order(S.dir);if($('layb'))$('layb').onclick=()=>{S.lay=S.lay===1?4:S.lay===4?6:S.lay===6?7:1;if(S.lay===7){S.tf=60;if(pracOn())CS=candlesTF(60)}try{localStorage.setItem('soya-lay',S.lay)}catch(e){}render()};if(window.T7bind)T7bind(q);q('[data-mc]',e=>e.onclick=()=>{S.tf=+e.dataset.mc;S.lay=1;try{localStorage.setItem('soya-lay',1)}catch(e){}if(pracOn())CS=candlesTF(S.tf);render()});if($('cv'))$('cv').onclick=()=>{if(S.gap&&S.gap.wake){S.gap.wake=false;render()}};if($('ct'))$('ct').onclick=ctOrder;
  $('pl').onclick=()=>{S.sheet='pos';render()};
  q('[data-ac]',e=>e.onclick=()=>{S.acc=e.dataset.ac;S.sheet=null;note('已切到 '+acc().n+(acc().w?'':'（只讀）'));try{if(connOn()){S.pos=[];S.orders=[];poll(true)}}catch(x){}});
  const sh=$('sh');if(sh)sh.onclick=ev=>{if(ev.target===sh){S.sheet=null;render()}};
@@ -747,5 +757,53 @@ async function pump(){if(busy)return;var D=dev();if(!D)return;busy=true;
  busy=false}
 window.__pjPump=pump;
 setTimeout(pump,6000);setInterval(pump,20000);document.addEventListener('visibilitychange',function(){if(document.hidden)pump()});
+})();
+</script>
+<script>
+/* 12/20 老師看盤模式＋提醒（雲端 Claude，書豪要求）：練習模式新增「老師」版面＝1小時主圖會走、價格靠近領域才出現放大圖（M15/M5/M1）；
+   提醒（文字＋畫面大字）由這裡依目前持倉／籌碼／領域算，語氣是建議、不是指令。原本所有功能不動。 */
+(function(){
+var ZTF=5,ZLOCK=0;
+function near(){var px=+S.px;return BANDS.some(function(b){if(!b.on||b.off)return false;var w=Math.max(2,b.hi-b.lo);return px>=b.lo-w&&px<=b.hi+w})}
+function tAlerts(){
+ var out=[];if(!(S.lay===7&&pracOn()&&P.loaded))return out;
+ var px=+S.px,chips={b:S.left.b,s:S.left.s},nm=function(sd){return sd==='s'?'空':'多'};
+ var free=S.pos.filter(function(p){return !p.isLock&&!p.locked&&!p.lockedBy});
+ var seen={},cov={},inZone=false;
+ BANDS.forEach(function(b){
+  if(!b.on||b.off||b.rem)return;if(!(b.lo<=px&&px<=b.hi))return;inZone=true;
+  var X=nm(b.side),opp=free.filter(function(p){return p.side!==b.side});
+  var key=b.side+':'+(chips[b.side]>=10?'a':opp.length?'b':'c');if(seen[key])return;seen[key]=1;
+  var loc=b.n+'（'+X+'單位置 '+b.lo.toFixed(1)+'～'+b.hi.toFixed(1)+'）';
+  var ids=opp.map(function(p){return '#'+p.id}).join('、'),oS=X==='空'?'多':'空';
+  var tail=opp.length?'手上還有'+oS+'單 '+ids+'，可以考慮先部分平倉收一點，再看要不要對鎖，由你決定。':'';
+  opp.forEach(function(p){cov[p.id]=1});
+  if(chips[b.side]>=10)out.push({lv:'ask',text:'價格進入'+loc+'。要不要做'+X+'，你自己判斷（'+X+'邊今天籌碼剩$'+Math.round(chips[b.side])+'）。'+tail});
+  else if(opp.length)out.push({lv:'ask',text:'價格進入'+loc+'。'+X+'邊今天籌碼已用完，不能開新'+X+'單。'+tail});
+  else out.push({lv:'big',text:'你今天已經沒有'+X+'單籌碼，手上也沒有可以對鎖的單，本次無法做'+X+'。（價格在'+b.n+'）'});
+ });
+ try{
+  var d0=dayO();
+  S.sigs.forEach(function(q){if(!tfOn(q.tf)||q.abs==null||P.c-q.abs>15)return;
+   free.forEach(function(p){if(p.side!==q.side&&!cov[p.id]){cov[p.id]=1;out.push({lv:'ask',text:'手上 #'+p.id+' '+nm(p.side)+'單（浮'+(pnl(p)>=0?'+':'')+Math.round(pnl(p))+'），'+hmS2(P.data.m1[q.abs][0]%1440)+' 出了轉'+nm(q.side)+'反轉訊號，可以考慮先部分平倉收一點，再看要不要對鎖，由你決定。'})}})});
+  var lk=S.pos.filter(function(p){return (p.isLock||p.locked||p.lockedBy)&&pnl(p)>0});
+  if(inZone&&lk.length)out.push({lv:'ask',text:'手上有對鎖的單（'+lk.map(function(p){return '#'+p.id}).join('、')+'），可以考慮先收一點利潤（成對部分平倉），剩下的由你決定。'});
+  var cr=S.pos.filter(function(p){return p.carry&&!p.isLock});
+  if(P.c-d0.s<=30&&cr.length)out.push({lv:'ask',text:'新的一天開盤了，手上有過夜單 '+cr.map(function(p){return '#'+p.id}).join('、')+'，可以考慮先收一點利潤（部分平倉），再決定尾巴怎麼管。'});
+ }catch(e){}
+ out.sort(function(a,b){return (a.lv==='big'?0:1)-(b.lv==='big'?0:1)});
+ return out.slice(0,4)}
+window.tAlerts=tAlerts;
+function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+window.tAlertHtml=function(){var a=tAlerts();if(!a.length)return '';return '<div class="tal">'+a.map(function(x){return '<div class="'+x.lv+'">'+(x.lv==='big'?'⛔ ':'🔔 ')+esc(x.text)+'</div>'}).join('')+'</div>'};
+window.T7html=function(){var z=near()||ZLOCK;
+ return '<div class="mgrid t7'+(z?' z':'')+'"><div class="mc"><i>'+((TFS.find(function(x){return x[1]===S.tf})||[S.tf+'分'])[0])+'（主圖，會跟著走）</i>'+(z?'':'<div class="zb"><button data-z="open">看放大圖</button></div>')+'<canvas class="mcv" data-t7="m"></canvas></div>'+
+  (z?'<div class="mc"><i>放大 M'+ZTF+(ZLOCK?'':'（價格在領域附近自動出現）')+'</i><div class="zb">'+[15,5,1].map(function(t){return '<button data-z="'+t+'" class="'+(ZTF===t?'on':'')+'">M'+t+'</button>'}).join('')+'<button data-z="close">收起</button></div><canvas class="mcv" data-t7="z"></canvas></div>':'')+'</div>'};
+window.drawT7=function(){var sT=S.tf,sC=CS,sO=window.__os,sL=window.__sl;
+ try{var z=document.querySelector('canvas[data-t7="z"]');
+  if(z){S.tf=ZTF;CS=candlesTF(ZTF);window.__nb=1;draw1(z,false);window.__nb=0}
+  var m=document.querySelector('canvas[data-t7="m"]');if(m){S.tf=sT;CS=candlesTF(sT);draw1(m,false)}
+ }finally{S.tf=sT;CS=sC;window.__os=sO;window.__sl=sL;window.__nb=0}};
+window.T7bind=function(q){q('[data-z]',function(e){e.onclick=function(){var v=e.dataset.z;if(v==='open'){ZLOCK=1}else if(v==='close'){ZLOCK=0}else{ZTF=+v;ZLOCK=1}render()}})};
 })();
 </script>
