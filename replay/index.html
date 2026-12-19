@@ -50,16 +50,16 @@ function panel(cv,bars,title,L,N,P){
   P.forEach(p=>[p.entry,p.stop].forEach(v=>{if(v>lo-6&&v<hi+6){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
   const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
   const y=v=>ph+(hi-v)/(hi-lo)*(H-ph-pb),cw=(W-pw)/N;
-  const arrows=[];
+  const arrows=[],PL=[],ZL=[];
   L.forEach(l=>{
     if(l.hi<lo){arrows.push({d:'dn',l,dist:lo-l.hi})}
     else if(l.lo>hi){arrows.push({d:'up',l,dist:l.lo-hi})}
     else{const t=Math.max(l.lo,lo),u=Math.min(l.hi,hi);g.fillStyle=l.side==='空'?(dk?'rgba(239,83,80,.22)':'rgba(220,80,80,.2)'):(dk?'rgba(100,150,240,.25)':'rgba(60,110,200,.2)');g.fillRect(0,y(u),W-pw,Math.max(1,y(t)-y(u)));
-      g.fillStyle=FG;g.font='10px sans-serif';g.fillText(l.n.slice(0,16)+' '+l.lo.toFixed(1)+'-'+l.hi.toFixed(1),4,Math.min(H-pb-2,Math.max(ph+10,y(u)+10)))}
+      g.fillStyle=FG;g.font='10px sans-serif';let zy=Math.min(H-pb-2,Math.max(ph+10,y(u)+10));while(ZL.some(v=>Math.abs(v-zy)<11))zy+=11;ZL.push(zy);g.fillText(l.n.slice(0,16)+' '+l.lo.toFixed(1)+'-'+l.hi.toFixed(1),4,Math.min(H-2,zy))}
   });
   b.forEach((x,k)=>{const cx=k*cw+cw/2,up=x[4]>=x[1];g.strokeStyle=g.fillStyle=up?UP:DN;g.beginPath();g.moveTo(cx,y(x[2]));g.lineTo(cx,y(x[3]));g.stroke();const t=y(Math.max(x[1],x[4])),h=Math.max(1,Math.abs(y(x[1])-y(x[4])));g.fillRect(cx-cw*.35,t,cw*.7,h)});
   P.forEach(p=>{const col=p.side==='多'?(dk?'#64b5f6':'#1565c0'):(dk?'#ef9a9a':'#b71c1c');g.strokeStyle=col;g.fillStyle=col;g.font='10px sans-serif';
-    if(p.entry>=lo&&p.entry<=hi){g.setLineDash([]);g.beginPath();g.moveTo(0,y(p.entry));g.lineTo(W-pw,y(p.entry));g.stroke();g.fillText('#'+p.id+p.side+' '+p.lots+'手 進'+p.entry.toFixed(2),W-pw-118,y(p.entry)-2)}
+    if(p.entry>=lo&&p.entry<=hi){g.setLineDash([]);g.beginPath();g.moveTo(0,y(p.entry));g.lineTo(W-pw,y(p.entry));g.stroke();let yy=y(p.entry)-2;while(PL.some(u=>Math.abs(u-yy)<11))yy-=11;PL.push(yy);g.fillText('#'+p.id+p.side+' '+p.lots+'手 進'+p.entry.toFixed(2),W-pw-118,yy)}
     if(p.stop>=lo&&p.stop<=hi){g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y(p.stop));g.lineTo(W-pw,y(p.stop));g.stroke();g.setLineDash([])}});
   const last=b[b.length-1][4];g.strokeStyle=FG;g.setLineDash([]);g.beginPath();g.moveTo(0,y(last));g.lineTo(W-pw,y(last));g.stroke();
   g.fillStyle=FG;g.font='11px sans-serif';g.fillText(last.toFixed(2),W-pw+2,y(last)+4);
@@ -71,10 +71,26 @@ function panel(cv,bars,title,L,N,P){
   dn.forEach((a,i)=>{g.fillStyle=a.l.side==='空'?DN:(dk?'#64b5f6':'#1565c0');g.fillText('▼ '+a.l.side+'領域 '+a.l.lo.toFixed(1)+'-'+a.l.hi.toFixed(1)+'（下方'+a.dist.toFixed(0)+'點）',4,H-4)});
   g.fillStyle=FG;g.font='bold 12px sans-serif';g.fillText(title,4,13);
 }
+const TM=Q.get('v')==='t';let ZTF=5;
+if(TM){
+  document.getElementById('grid').style.gridTemplateColumns='1fr';
+  document.getElementById('c60').dataset.h=340;
+  ['c15','c1'].forEach(i=>document.getElementById(i).parentElement.style.display='none');
+  const zc=document.getElementById('c5').parentElement;zc.style.display='none';document.getElementById('c5').dataset.h=240;
+  zc.insertAdjacentHTML('afterbegin','<div style="display:flex;gap:5px;padding:5px 6px 0"><button data-tf="15">M15</button><button data-tf="5">M5</button><button data-tf="1">M1</button></div>');
+  zc.querySelectorAll('button[data-tf]').forEach(b=>b.onclick=()=>{ZTF=+b.dataset.tf;draw()});
+}
 function draw(){
   if(!D)return;const cur=D.bars.slice(0,shown);if(!cur.length)return;
   document.getElementById('top').textContent=D.day+'  '+cur[cur.length-1][0].slice(6)+'  價 '+cur[cur.length-1][4].toFixed(2)+'  今日 $'+Math.round(D.dayPnl)+'（累計已實現 $'+Math.round(D.closedPnl)+'）';
   if(D.mt5&&D.eq)document.getElementById('top').textContent+='｜權益 $'+D.eq.equity.toFixed(0)+'｜快照 '+D.snap+'｜睡眠上限'+D.cap+'分';
+  if(TM){
+    panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1（主圖，會跟著走）',D.doms,60,D.pos);
+    const last=cur[cur.length-1][4],near=D.doms.some(l=>last>=l.lo-(l.hi-l.lo)&&last<=l.hi+(l.hi-l.lo));
+    const zc=document.getElementById('c5').parentElement;zc.style.display=near?'block':'none';
+    if(near)panel(document.getElementById('c5'),ZTF===1?cur:ZTF===5?agg(cur,5):D.prev.concat(agg(cur,15)),'放大 M'+ZTF+'（價格在領域附近才出現）',D.doms,ZTF===1?80:60,D.pos);
+    return;
+  }
   panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1 大方向',D.doms,60,D.pos);
   panel(document.getElementById('c15'),D.prev.concat(agg(cur,15)),'M15 結構',D.doms,64,D.pos);
   panel(document.getElementById('c5'),agg(cur,5),'M5 價格力道',D.doms,60,D.pos);
