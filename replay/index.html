@@ -81,22 +81,24 @@ function draw(){
 }
 function meta(){
   const ev=document.getElementById('ev'),ga=document.getElementById('gate');
-  if(shown>=D.bars.length&&D.wake){ev.style.display='block';ev.textContent='看盤程式叫醒你：\n'+D.wake.join('\n')}else ev.style.display='none';
-  if(shown>=D.bars.length&&D.gate){ga.style.display='block';ga.textContent='先寫日誌：'+D.gate}else ga.style.display='none';
+  if(D.wake){ev.style.display='block';ev.textContent='看盤程式叫醒你：\n'+D.wake.join('\n')}else ev.style.display='none';
+  if(D.gate){ga.style.display='block';ga.textContent='先寫日誌：'+D.gate}else ga.style.display='none';
   const chips=D.chips?'籌碼 多剩$'+D.chips['多']+' 空剩$'+D.chips['空']+'\n':'';
   document.getElementById('pos').textContent=chips+(D.pos.map(p=>'持倉 #'+p.id+' '+p.side+' '+p.lots+'手 進'+(+p.entry).toFixed(2)+' 損'+(+p.stop).toFixed(2)+(p.fl!=null?' 浮'+(p.fl>=0?'+':'')+Math.round(p.fl):'')).concat(D.pend.map(p=>'掛單 #'+p.id+' '+p.side+' 掛'+(+p.entry).toFixed(2)+' 損'+(+p.stop).toFixed(2))).join('\n')||'目前沒有持倉或掛單');
 }
+// 持倉、叫醒、日誌提示、籌碼一收到資料就更新；動畫只是K棒一根根出現，背景分頁或差距大就直接跳到最新
 async function load(){
-  if(busy||(D&&shown<D.bars.length))return;busy=true;
-  try{const r=await fetch(BASE+'chartdata');const j=await r.json();
+  if(busy)return;busy=true;
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+  try{const r=await fetch(BASE+'chartdata',{signal:ac.signal});const j=await r.json();
     const same=D&&D.day===j.day&&j.bars.length>=shown;
-    D=j;if(!same)shown=j.bars.length;
-    if(shown<D.bars.length&&D.bars.length-shown>120)shown=D.bars.length-120;
+    D=j;
+    if(!same||document.hidden||D.bars.length-shown>40)shown=D.bars.length;
     draw();meta();
-  }catch(e){document.getElementById('top').textContent='讀不到資料（通行碼不對或網路問題）'}
-  busy=false;
+  }catch(e){document.getElementById('top').textContent='讀不到資料，3秒後重試（通行碼不對或網路問題）'}
+  clearTimeout(to);busy=false;
 }
-setInterval(()=>{if(D&&shown<D.bars.length){shown=Math.min(D.bars.length,shown+1);draw();if(shown>=D.bars.length)meta();}},70);
+setInterval(()=>{if(D&&shown<D.bars.length){shown=Math.min(D.bars.length,shown+1);draw();}},70);
 setInterval(load,3000);load();addEventListener('resize',draw);
 async function send(txt){
   const out=document.getElementById('out');txt=txt.trim();if(!txt)return;
