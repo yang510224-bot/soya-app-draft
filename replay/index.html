@@ -74,6 +74,7 @@ function panel(cv,bars,title,L,N,P){
 function draw(){
   if(!D)return;const cur=D.bars.slice(0,shown);if(!cur.length)return;
   document.getElementById('top').textContent=D.day+'  '+cur[cur.length-1][0].slice(6)+'  價 '+cur[cur.length-1][4].toFixed(2)+'  今日 $'+Math.round(D.dayPnl)+'（累計已實現 $'+Math.round(D.closedPnl)+'）';
+  if(D.mt5&&D.eq)document.getElementById('top').textContent+='｜權益 $'+D.eq.equity.toFixed(0)+'｜快照 '+D.snap+'｜睡眠上限'+D.cap+'分';
   panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1 大方向',D.doms,60,D.pos);
   panel(document.getElementById('c15'),D.prev.concat(agg(cur,15)),'M15 結構',D.doms,64,D.pos);
   panel(document.getElementById('c5'),agg(cur,5),'M5 價格力道',D.doms,60,D.pos);
@@ -109,5 +110,6 @@ async function send(txt){
   busy=false;await load();
 }
 document.getElementById('send').onclick=()=>{const i=document.getElementById('in');send(i.value);i.value=''};
+if(Q.get('m')==='1')document.getElementById('btns').innerHTML='<button data-c="sleep 1">睡1分</button><button data-c="sleep 5">睡5分</button><button data-c="sleep 15">睡15分</button><button data-c="wake" style="flex:1.6">睡到下次叫醒</button>';
 document.querySelectorAll('#btns button').forEach(b=>b.onclick=()=>send(b.dataset.c));
 </script></body></html>
