@@ -176,11 +176,11 @@ const SP=()=>(PK&&PK.quote&&PK.quote.spread)||0.3;
 const PX=()=>D&&D.bars&&D.bars.length?D.bars[D.bars.length-1][4]:0;
 const LEFT=()=>D&&D.chips?{b:+D.chips['多']||0,s:+D.chips['空']||0}:{b:500,s:500};
 function zones(){return (D?D.doms||[]:[]).filter(z=>z.side===SD(S.dir))}
-function curZone(){if(S.manual!=null)return null;const zs=zones();return zs.find(z=>z.n===S.zone)||zs[0]||null}
+function curZone(){if(S.manual!=null)return null;const zs=zones();return zs.find(z=>z.n===S.zone)||zs.find(z=>inZone(PX(),z))||zs[0]||null}
 function stopNow(){if(S.manual!=null)return +S.manual||null;const z=curZone();return z?+z.sl:null}
 function effRisk(){let r=+S.chip||0;const l=LEFT()[S.dir];if(r>l&&r-l<=1.5)r=l;return r}
 const inZone=(price,z)=>!!z&&price>=z.lo-1&&price<=z.hi+1;
-function priceInSideZone(price){const z=curZone();if(z)return inZone(price,z);return zones().some(zz=>inZone(price,zz))}
+function priceInSideZone(price){return zones().some(zz=>inZone(price,zz))} /* 任一同方向領域內即可，止損用選的結構 */
 function plan(){
   const st=stopNow(),r=effRisk(),px=PX(),side=SD(S.dir);
   if(S.em==='lay')return window.SOYA?SOYA.layerPlan({side,stop:st,risk:r,adr:ADR(),px}):null;
@@ -233,7 +233,7 @@ function gate(){
   return{ok:true,t:'手數約 '+lot.toFixed(2)+'，這張最多賠 $'+r.toFixed(0)+'，下完這邊剩 $'+(l-r).toFixed(0)};
 }
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
-function note(t){S.feed.unshift({t,time:D?D.day+' '+D.t:''});S.unread++;toast(String(t).split('\n')[0])}
+function note(t,quiet){S.feed.unshift({t,time:D?D.day+' '+D.t:''});if(!quiet)S.unread++;toast(String(t).split('\n')[0])}
 function clean(s){return String(s||'').replace(/[\s\/]+/g,'')}
 function rid(){return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e5)}
 async function call(cmd,args){
@@ -256,7 +256,7 @@ async function act(cmd,args,okMsg){
   acting=false;busy=false;await load(true);
   if(err)note('送出失敗，先別重送，按 ⋯ 看現況確認有沒有成功：'+err.message);
   else if((cmd==='sleep'||cmd==='nextday')&&String(t).trim()[0]==='{'&&D)
-    note((okMsg?okMsg+'：':'')+'到 '+D.day+' '+D.t+((D.wake||[]).length?'（'+D.wake.join('、')+'）':'')+' 現價 '+PX().toFixed(2));
+    note((okMsg?okMsg+'：':'')+'到 '+D.day+' '+D.t+((D.wake||[]).length?'（'+D.wake.join('、')+'）':'')+' 現價 '+PX().toFixed(2),cmd==='sleep');
   else note((okMsg?okMsg+'：':'')+brief(t));
   return t;
 }
@@ -327,14 +327,14 @@ function render(){
                             :'<option value="" '+(S.manual==null?'selected':'')+'>這個方向沒有領域</option>')
     +'<option value="manual" '+(S.manual!=null?'selected':'')+'>手動輸入止損</option>';
   A.innerHTML=
-  '<div class="top"><button class="acct" disabled><span>📚 五天考場自己玩</span><span class="mute" style="font-weight:400;margin-left:auto">'+esc(D.day)+' '+esc(D.t)+'　價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
-  +'<button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+S.unread+'</b>':'')+'</button></div>'
+  '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📚 五天考場</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">'+esc(D.day)+' '+esc(D.t)+'　價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
+  +'<button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+(S.unread>99?'99+':S.unread)+'</b>':'')+'</button></div>'
   +'<div class="mode" id="lm">'+esc(clock.session||'')+'　今日已走 '+(q.rangeUsedPct!=null?q.rangeUsedPct+'%':'—')+'（均幅 '+(q.avgRange||'—')+'）　'+(D.doms&&D.doms.length?'領域：'+D.doms.map(d=>esc(d.n)+(d.side==='空'?'↓':'↑')).join('、'):'目前沒有領域')+'</div>'
   +((wake||al.length)?'<div class="alerts">'+(wake?'<div class="al"><span>叫醒原因：'+esc(wake)+'</span></div>':'')+al.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'')
   +'<div class="chart"><canvas id="cv"></canvas></div>'
   +'<div class="tf">'+[['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+'</div>'
   +'<div class="dock">'
-  +'<div class="prow"><button id="nx">⏭ 下個機會</button><button id="nd">下一天▶</button></div>'
+  +'<div class="prow" style="display:grid;grid-template-columns:.7fr .7fr 1.4fr 1fr"><button id="a1">+1分</button><button id="a5">+5分</button><button id="nx">⏭ 下個機會</button><button id="nd">下一天▶</button></div>'
   +'<div class="dk"><select id="rsel" class="stsel" style="flex:none;width:92px">'+['三.1','三.1a','三.2'].map(r=>'<option '+(S.rule===r?'selected':'')+'>'+r+'</option>').join('')+'</select>'
   +'<input id="why" class="stsel" style="flex:1;width:100%" placeholder="備註（選填）" value="'+esc(S.note)+'"></div>'
   +'<div class="dk"><div class="seg"><button data-dir="b" class="'+(S.dir==='b'?'on':'')+'">做多</button><button data-dir="s" class="'+(S.dir==='s'?'on':'')+'">做空</button></div>'
@@ -383,6 +383,8 @@ function bind(){
   if($('mi'))$('mi').oninput=e=>{S.manual=e.target.value;updGate()};
   if($('why'))$('why').oninput=e=>{S.note=e.target.value};
   if($('rsel'))$('rsel').onchange=e=>{S.rule=e.target.value};
+  if($('a1'))$('a1').onclick=()=>act('sleep','1','+1分');
+  if($('a5'))$('a5').onclick=()=>act('sleep','5','+5分');
   if($('nx'))$('nx').onclick=()=>act('sleep','','睡');
   if($('nd'))$('nd').onclick=()=>act('nextday','','下一天');
   if($('go'))$('go').onclick=go;
