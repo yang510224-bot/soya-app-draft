@@ -327,11 +327,11 @@ function render(){
                             :'<option value="" '+(S.manual==null?'selected':'')+'>這個方向沒有領域</option>')
     +'<option value="manual" '+(S.manual!=null?'selected':'')+'>手動輸入止損</option>';
   A.innerHTML=
-  '<div class="top"><button class="acct" disabled><span>📚 五天考場自己玩</span><span class="mute" style="font-weight:400;margin-left:auto">'+esc(D.day)+' '+esc(D.t)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
+  '<div class="top"><button class="acct" disabled><span>📚 五天考場自己玩</span><span class="mute" style="font-weight:400;margin-left:auto">'+esc(D.day)+' '+esc(D.t)+'　價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
   +'<button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+S.unread+'</b>':'')+'</button></div>'
   +'<div class="mode" id="lm">'+esc(clock.session||'')+'　今日已走 '+(q.rangeUsedPct!=null?q.rangeUsedPct+'%':'—')+'（均幅 '+(q.avgRange||'—')+'）　'+(D.doms&&D.doms.length?'領域：'+D.doms.map(d=>esc(d.n)+(d.side==='空'?'↓':'↑')).join('、'):'目前沒有領域')+'</div>'
   +((wake||al.length)?'<div class="alerts">'+(wake?'<div class="al"><span>叫醒原因：'+esc(wake)+'</span></div>':'')+al.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'')
-  +'<div class="chart"><div class="px">'+PX().toFixed(2)+'</div><canvas id="cv"></canvas></div>'
+  +'<div class="chart"><canvas id="cv"></canvas></div>'
   +'<div class="tf">'+[['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+'</div>'
   +'<div class="dock">'
   +'<div class="prow"><button id="nx">⏭ 下個機會</button><button id="nd">下一天▶</button></div>'
@@ -342,7 +342,7 @@ function render(){
   +'<div class="cmp"><div class="fld" style="flex:1.3"><small>籌碼$</small><input id="ci" inputmode="numeric" value="'+esc(S.chip)+'"></div>'
   +(S.manual!=null?'<div class="fld"><small>止損</small><input id="mi" inputmode="decimal" value="'+esc(S.manual)+'"></div>'
                   :'<div class="fld"><small>止損</small><b>'+(st==null?'—':(+st).toFixed(2))+'</b></div>')
-  +'<div class="fld"><small>手數</small><b>'+(S.em==='lay'?'三層':lot.toFixed(2))+'</b></div></div>'
+  +'<div class="fld"><small>手數</small><b id="lotv">'+(S.em==='lay'?'三層':lot.toFixed(2))+'</b></div></div>'
   +'<div class="gl '+(g.ok?'ok':'no')+'">'+esc(g.t)+'　<span class="mute">（多剩'+L.b.toFixed(0)+'／空剩'+L.s.toFixed(0)+'）</span></div>'
   +'<button class="pb" id="pl"><span>手上 '+(D.pos||[]).length+' 張・掛單 '+(D.pend||[]).length+'</span><b style="color:var('+(tot>=0?'--up':'--dn')+')">'+(tot>=0?'+':'')+tot.toFixed(0)+' ▴</b></button>'
   +'<div class="dk" style="margin:0"><div class="seg emseg">'
@@ -352,8 +352,8 @@ function render(){
   +'<button class="bigbtn '+(S.dir==='b'?'buy':'sell')+'" id="go" '+(g.ok?'':'disabled')+'>'+(S.dir==='b'?'做多':'做空')+' '+(S.em==='lay'?'三層':lot.toFixed(2)+' 手')+'<br><span style="font-size:13px;font-weight:400">'+(S.em==='mkt'?'現價進場':S.em==='edge'?'掛邊緣單':'掛三層')+'</span></button></div>'
   +'<div class="dpos"><h2><span>手上的單・掛單 '+(D.pend||[]).length+'</span><b style="color:var('+(tot>=0?'--up':'--dn')+')">'+(tot>=0?'+':'')+tot.toFixed(0)+'</b></h2>'+posList()+'</div>'
   +'</div>'
-  +(S.sheet==='feed'?'<div class="sheet" id="sh"><div><h2>通知紀錄</h2><div class="feed">'+(S.feed.length?S.feed.map(f=>'<div><span class="mute">'+esc(f.time)+'</span>　'+esc(f.t)+'</div>').join(''):'<div class="mute">還沒有通知。</div>')+'</div></div></div>':'')
-  +(S.sheet==='more'?'<div class="sheet" id="sh"><div><h2>更多</h2><div class="demo"><button id="m_vw">文字現況</button><button id="m_fn">總結</button><button id="m_au">稽核</button></div><div id="mo" style="white-space:pre-wrap;font-size:12px;margin-top:8px;max-height:46vh;overflow:auto">'+esc(S.moreOut)+'</div></div></div>':'')
+  +(S.sheet==='feed'?'<div class="sheet" id="sh"><div><h2>通知紀錄 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2><div class="feed">'+(S.feed.length?S.feed.map(f=>'<div><span class="mute">'+esc(f.time)+'</span>　'+esc(f.t)+'</div>').join(''):'<div class="mute">還沒有通知。</div>')+'</div></div></div>':'')
+  +(S.sheet==='more'?'<div class="sheet" id="sh"><div><h2>更多 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2><div class="demo"><button id="m_vw">文字現況</button><button id="m_fn">總結</button><button id="m_au">稽核</button></div><div id="mo" style="white-space:pre-wrap;font-size:12px;margin-top:8px;max-height:46vh;overflow:auto">'+esc(S.moreOut)+'</div></div></div>':'')
   +(S.sheet==='pos'?'<div class="sheet" id="sh"><div><h2>手上的單 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2>'+posList()+'</div></div>':'');
   if(keepFocus&&$(keepFocus)&&/^(ci|mi|why|ns|pl)/.test(keepFocus)){
     const e=$(keepFocus);e.focus();
