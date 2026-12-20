@@ -1,0 +1,132 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>考場旁觀（唯讀）</title>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#667;--card:#f4f6f8;--line:#d9dee3;--ev:#fff3cd;--evb:#e0b000;--gate:#e8f0fe}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171a;--fg:#e8eaed;--mut:#9aa3ad;--card:#1d2226;--line:#2c343b;--ev:#3a3210;--evb:#a8860a;--gate:#1b2a44;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;padding-bottom:178px}
+#top{padding:6px 10px;font-size:15px;font-weight:600}
+#ev{white-space:pre-wrap;margin:0 10px 6px;padding:8px;background:var(--ev);border:1px solid var(--evb);border-radius:6px;display:none}
+#al{margin:0 10px 6px;display:none}#al div{margin-bottom:5px;padding:8px 10px;border-radius:6px;background:var(--gate);border:1px solid #6a8fd8;font-size:15px;font-weight:600}#al div.big{background:#b71c1c;color:#fff;border-color:#7f0000;font-size:22px;line-height:1.35;text-align:center;padding:14px 10px}
+#gate{margin:0 10px 6px;padding:6px 8px;background:var(--gate);border-radius:6px;display:none}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 6px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;min-width:0}
+canvas{display:block;width:100%}
+@media (max-width:479px){#grid{grid-template-columns:1fr}}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+#pos{font-size:13px;white-space:pre-wrap;max-height:52px;overflow:auto;margin-bottom:4px}
+#btns{display:flex;gap:5px;margin-bottom:5px}
+#btns button{flex:1;padding:8px 0}
+#cmd{display:flex;gap:5px}
+#cmd input{flex:1;font-size:16px;padding:7px;min-width:0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+button{font-size:14px;padding:7px 10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+#out:empty{display:none}#out{margin:8px 10px 0;padding:8px;background:var(--card);border-radius:6px;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto}
+</style></head><body>
+<div id="top">載入中…</div><div id="al"></div><div id="ev"></div><div id="gate"></div>
+<div id="grid">
+<div class="cell"><canvas id="c60" data-h="230"></canvas></div>
+<div class="cell"><canvas id="c15" data-h="230"></canvas></div>
+<div class="cell"><canvas id="c5" data-h="230"></canvas></div>
+<div class="cell"><canvas id="c1" data-h="230"></canvas></div>
+</div>
+<pre id="out"></pre>
+<div id="bar">
+<div id="pos"></div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search),T=Q.get('t')||'';
+const BASE='https://diwegqcqbgoaydjnebjn.supabase.co/functions/v1/walk-iso/'+T+'/';
+let D=null,shown=0,busy=false;
+const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches&&document.documentElement.dataset.theme!=='light';
+function agg(arr,n){const o=[];for(let k=0;k<arr.length;k+=n){const s=arr.slice(k,k+n);o.push([s[0][0],s[0][1],Math.max(...s.map(x=>x[2])),Math.min(...s.map(x=>x[3])),s[s.length-1][4]]);}return o;}
+function panel(cv,bars,title,L,N,P){
+  const dk=dark(),BG=dk?'#1d2226':'#f4f6f8',FG=dk?'#e8eaed':'#111',MU=dk?'#9aa3ad':'#667',UP=dk?'#4caf50':'#2e7d32',DN=dk?'#ef5350':'#c62828';
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=+cv.dataset.h;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  g.fillStyle=BG;g.fillRect(0,0,W,H);if(!bars.length)return;
+  const b=bars.slice(-N),ph=30,pw=40,pb=16;
+  // 價格範圍只看畫面上的K棒；持倉線離得近（6點內）才一起納入，領域離得遠就用箭頭標，不壓扁K棒
+  let lo=Math.min(...b.map(x=>x[3])),hi=Math.max(...b.map(x=>x[2]));
+  const rng0=hi-lo;
+  P.forEach(p=>[p.entry,p.stop].forEach(v=>{if(v>lo-6&&v<hi+6){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
+  const y=v=>ph+(hi-v)/(hi-lo)*(H-ph-pb),cw=(W-pw)/N;
+  const arrows=[],PL=[],ZL=[];
+  L.forEach(l=>{
+    if(l.hi<lo){arrows.push({d:'dn',l,dist:lo-l.hi})}
+    else if(l.lo>hi){arrows.push({d:'up',l,dist:l.lo-hi})}
+    else{const t=Math.max(l.lo,lo),u=Math.min(l.hi,hi);g.fillStyle=l.side==='空'?(dk?'rgba(239,83,80,.22)':'rgba(220,80,80,.2)'):(dk?'rgba(100,150,240,.25)':'rgba(60,110,200,.2)');g.fillRect(0,y(u),W-pw,Math.max(1,y(t)-y(u)));
+      g.fillStyle=FG;g.font='10px sans-serif';let zy=Math.min(H-pb-2,Math.max(ph+10,y(u)+10));while(ZL.some(v=>Math.abs(v-zy)<11))zy+=11;ZL.push(zy);g.fillText(l.n.slice(0,16)+' '+l.lo.toFixed(1)+'-'+l.hi.toFixed(1),4,Math.min(H-2,zy))}
+  });
+  b.forEach((x,k)=>{const cx=k*cw+cw/2,up=x[4]>=x[1];g.strokeStyle=g.fillStyle=up?UP:DN;g.beginPath();g.moveTo(cx,y(x[2]));g.lineTo(cx,y(x[3]));g.stroke();const t=y(Math.max(x[1],x[4])),h=Math.max(1,Math.abs(y(x[1])-y(x[4])));g.fillRect(cx-cw*.35,t,cw*.7,h)});
+  P.forEach(p=>{const col=p.side==='多'?(dk?'#64b5f6':'#1565c0'):(dk?'#ef9a9a':'#b71c1c');g.strokeStyle=col;g.fillStyle=col;g.font='10px sans-serif';
+    if(p.entry>=lo&&p.entry<=hi){g.setLineDash([]);g.beginPath();g.moveTo(0,y(p.entry));g.lineTo(W-pw,y(p.entry));g.stroke();let yy=y(p.entry)-2;while(PL.some(u=>Math.abs(u-yy)<11))yy-=11;PL.push(yy);g.fillText('#'+p.id+p.side+' '+p.lots+'手 進'+p.entry.toFixed(2),W-pw-118,yy)}
+    if(p.stop>=lo&&p.stop<=hi){g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y(p.stop));g.lineTo(W-pw,y(p.stop));g.stroke();g.setLineDash([])}});
+  const last=b[b.length-1][4];g.strokeStyle=FG;g.setLineDash([]);g.beginPath();g.moveTo(0,y(last));g.lineTo(W-pw,y(last));g.stroke();
+  g.fillStyle=FG;g.font='11px sans-serif';g.fillText(last.toFixed(2),W-pw+2,y(last)+4);
+  g.fillStyle=MU;g.font='10px sans-serif';for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g.fillText(v.toFixed(0),W-pw+2,y(v)+4)}
+  // 離開畫面的領域：只畫一個箭頭+距離，最近的3個
+  const up=arrows.filter(a=>a.d==='up').sort((a,b)=>a.dist-b.dist).slice(0,1),dn=arrows.filter(a=>a.d==='dn').sort((a,b)=>a.dist-b.dist).slice(0,1);
+  g.font='10px sans-serif';
+  up.forEach((a,i)=>{g.fillStyle=a.l.side==='空'?DN:(dk?'#64b5f6':'#1565c0');g.fillText('▲ '+a.l.side+'領域 '+a.l.lo.toFixed(1)+'-'+a.l.hi.toFixed(1)+'（上方'+a.dist.toFixed(0)+'點）',4,25)});
+  dn.forEach((a,i)=>{g.fillStyle=a.l.side==='空'?DN:(dk?'#64b5f6':'#1565c0');g.fillText('▼ '+a.l.side+'領域 '+a.l.lo.toFixed(1)+'-'+a.l.hi.toFixed(1)+'（下方'+a.dist.toFixed(0)+'點）',4,H-4)});
+  g.fillStyle=FG;g.font='bold 12px sans-serif';g.fillText(title,4,13);
+}
+const TM=Q.get('v')==='t';let ZTF=5,ZLOCK=0;
+if(TM){
+  document.getElementById('grid').style.gridTemplateColumns='1fr';
+  document.getElementById('c60').dataset.h=340;
+  ['c15','c1'].forEach(i=>document.getElementById(i).parentElement.style.display='none');
+  const zc=document.getElementById('c5').parentElement;zc.style.display='none';document.getElementById('c5').dataset.h=240;
+  zc.insertAdjacentHTML('afterbegin','<div style="display:flex;gap:5px;padding:5px 6px 0"><button data-tf="15">M15</button><button data-tf="5">M5</button><button data-tf="1">M1</button><button data-tf="0">收起</button></div>');
+  zc.querySelectorAll('button[data-tf]').forEach(b=>b.onclick=()=>{const v=+b.dataset.tf;if(v===0){ZLOCK=0}else{ZTF=v;ZLOCK=1}draw()});
+  const bt=document.createElement('div');bt.style.cssText='padding:0 6px 6px;display:flex;gap:5px';bt.innerHTML='<button id="zopen" style="flex:1">看放大圖 M15／M5／M1</button>';
+  document.getElementById('grid').after(bt);document.getElementById('zopen').onclick=()=>{ZLOCK=1;draw()};
+}
+function draw(){
+  if(!D)return;const cur=D.bars.slice(0,shown);if(!cur.length)return;
+  document.getElementById('top').textContent=D.day+'  '+cur[cur.length-1][0].slice(6)+'  價 '+cur[cur.length-1][4].toFixed(2)+'  今日 $'+Math.round(D.dayPnl)+'（累計已實現 $'+Math.round(D.closedPnl)+'）';
+  if(D.mt5&&D.eq)document.getElementById('top').textContent+='｜權益 $'+D.eq.equity.toFixed(0)+'｜快照 '+D.snap+'｜睡眠上限'+D.cap+'分';
+  if(TM){
+    panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1（主圖，會跟著走）',D.doms,60,D.pos);
+    const last=cur[cur.length-1][4],near=D.doms.some(l=>last>=l.lo-(l.hi-l.lo)&&last<=l.hi+(l.hi-l.lo));
+    const zc=document.getElementById('c5').parentElement,showz=near||ZLOCK;zc.style.display=showz?'block':'none';document.getElementById('zopen').parentElement.style.display=showz?'none':'flex';
+    if(showz)panel(document.getElementById('c5'),ZTF===1?cur:ZTF===5?agg(cur,5):D.prev.concat(agg(cur,15)),'放大 M'+ZTF+(ZLOCK?'':'（價格在領域附近自動出現）'),D.doms,ZTF===1?80:60,D.pos);
+    return;
+  }
+  panel(document.getElementById('c60'),D.h1.concat(agg(cur,60)),'H1 大方向',D.doms,60,D.pos);
+  panel(document.getElementById('c15'),D.prev.concat(agg(cur,15)),'M15 結構',D.doms,64,D.pos);
+  panel(document.getElementById('c5'),agg(cur,5),'M5 價格力道',D.doms,60,D.pos);
+  panel(document.getElementById('c1'),cur,'M1 進場觀察',D.doms,80,D.pos);
+}
+function meta(){
+  const al=document.getElementById('al');al.innerHTML='';
+  (D.alerts||[]).forEach(a=>{const d=document.createElement('div');d.className=a.lv==='big'?'big':'ask';d.textContent=(a.lv==='big'?'⛔ ':'🔔 ')+a.text;al.appendChild(d)});
+  al.style.display=(D.alerts&&D.alerts.length)?'block':'none';
+  const ev=document.getElementById('ev'),ga=document.getElementById('gate');
+  if(D.wake){ev.style.display='block';ev.textContent='看盤程式叫醒你：\n'+D.wake.join('\n')}else ev.style.display='none';
+  if(D.gate){ga.style.display='block';ga.textContent='先寫日誌：'+D.gate}else ga.style.display='none';
+  const chips=D.chips?'籌碼 多剩$'+D.chips['多']+' 空剩$'+D.chips['空']+'\n':'';
+  document.getElementById('pos').textContent=chips+(D.pos.map(p=>'持倉 #'+p.id+' '+p.side+' '+p.lots+'手 進'+(+p.entry).toFixed(2)+' 損'+(+p.stop).toFixed(2)+(p.fl!=null?' 浮'+(p.fl>=0?'+':'')+Math.round(p.fl):'')).concat(D.pend.map(p=>'掛單 #'+p.id+' '+p.side+' 掛'+(+p.entry).toFixed(2)+' 損'+(+p.stop).toFixed(2))).join('\n')||'目前沒有持倉或掛單');
+}
+// 持倉、叫醒、日誌提示、籌碼一收到資料就更新；動畫只是K棒一根根出現，背景分頁或差距大就直接跳到最新
+async function load(){
+  if(busy)return;busy=true;
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+  try{const r=await fetch(BASE+'chartdata',{signal:ac.signal});const j=await r.json();
+    const same=D&&D.day===j.day&&j.bars.length>=shown;
+    D=j;
+    if(!same||document.hidden||D.bars.length-shown>40)shown=D.bars.length;
+    draw();meta();
+  }catch(e){document.getElementById('top').textContent='讀不到資料，3秒後重試（通行碼不對或網路問題）'}
+  clearTimeout(to);busy=false;
+}
+setInterval(()=>{if(D&&shown<D.bars.length){shown=Math.min(D.bars.length,shown+1);draw();}},70);
+setInterval(load,3000);load();addEventListener('resize',draw);
+async function send(txt){return;
+  const out=document.getElementById('out');txt=txt.trim();if(!txt)return;
+  const sp=txt.indexOf(' ');const c=sp<0?txt:txt.slice(0,sp),a=sp<0?'':txt.slice(sp+1);
+  const r='p'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+  out.textContent='送出中…';
+  try{const res=await fetch(BASE+encodeURIComponent(c)+'?a='+encodeURIComponent(a)+'&r='+r);out.textContent=await res.text()}catch(e){out.textContent='送出失敗：'+e}
+  busy=false;await load();
+}
+</script></body></html>
