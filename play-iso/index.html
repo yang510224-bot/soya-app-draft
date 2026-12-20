@@ -22,12 +22,12 @@ input,select{font-size:16px!important}
 .acct{flex:1;display:flex;align-items:center;gap:8px;text-align:left;font-weight:700;border:2px solid #b7791f;background:var(--card)}
 .bell{position:relative}
 .bell b{position:absolute;top:-5px;right:-5px;background:var(--dn);color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px}
-.mode{background:var(--warnbg);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:6px;font-weight:700}
-.alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.mode{background:var(--warnbg);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:6px;font-weight:700;max-height:12dvh;overflow-y:auto}
+.alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;max-height:20dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .al{display:flex;gap:8px;align-items:center;background:var(--warnbg);border-radius:8px;padding:7px 10px;font-size:13px}
 .al.red{background:var(--redbg)}
-.al span{flex:1;min-width:0}
-.chart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1 1 auto;min-height:180px;max-height:50dvh;width:100%}
+.al span{flex:1;min-width:0}.al button{min-height:26px;padding:0 8px;flex:none}
+.chart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1 1 auto;min-height:120px;max-height:50dvh;width:100%}
 .chart canvas{display:block;width:100%;height:100%;touch-action:manipulation}
 .px{position:absolute;left:10px;top:6px;font-weight:700;font-size:15px;z-index:2;text-shadow:0 1px 0 var(--card)}
 .tf{display:flex;gap:4px;margin:6px 0 4px}
@@ -97,7 +97,7 @@ const BASE='https://diwegqcqbgoaydjnebjn.supabase.co/functions/v1/walk-iso/'+enc
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D=null,PK=null,lastSnap='',busy=false,acting=false;
-const S={dir:'b',zone:null,manual:null,chip:'200',em:'mkt',note:'',rule:'三.1',tf:5,more:{},sheet:null,feed:[],unread:0,moreOut:''};
+const S={dir:'b',zone:null,manual:null,chip:'200',em:'mkt',note:'',rule:'三.1',tf:5,more:{},sheet:null,feed:[],unread:0,moreOut:'',dismissed:{}};
 const SD=s=>s==='b'?'多':'空';
 const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
 
@@ -362,7 +362,9 @@ function render(){
   '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📚 五天考場</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">'+esc(D.day)+' '+esc(D.t)+'　價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
   +'<button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+(S.unread>99?'99+':S.unread)+'</b>':'')+'</button></div>'
   +'<div class="mode" id="lm">'+esc(clock.session||'')+'　今日已走 '+(q.rangeUsedPct!=null?q.rangeUsedPct+'%':'—')+'（均幅 '+(q.avgRange||'—')+'）　'+(D.doms&&D.doms.length?'領域：'+D.doms.map(d=>esc(d.n)+(d.side==='空'?'↓':'↑')).join('、'):'目前沒有領域')+'</div>'
-  +((wake||al.length)?'<div class="alerts">'+(wake?'<div class="al"><span>叫醒原因：'+esc(wake)+'</span></div>':'')+al.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'')
+  +(()=>{const items=[];if(wake)items.push({k:'w:'+wake,t:'叫醒原因：'+wake,lv:''});al.forEach(x=>items.push({k:'a:'+x.text,t:x.text,lv:x.lv}));
+    const vis=items.filter(x=>!S.dismissed[x.k]);
+    return vis.length?'<div class="alerts">'+vis.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.t)+'</span><button data-dis="'+esc(x.k)+'" aria-label="收掉">✕</button></div>').join('')+'</div>':''})()
   +'<div class="chart"><canvas id="cv"></canvas></div>'
   +'<div class="tf">'+[['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+'</div>'
   +'<div class="dock">'
@@ -430,6 +432,7 @@ function bind(){
   if($('m_fn'))$('m_fn').onclick=()=>mo('final');
   if($('m_au'))$('m_au').onclick=()=>mo('audit');
   q('[data-a]',b=>b.onclick=()=>pact(b.dataset.a,+b.dataset.i));
+  q('[data-dis]',b=>b.onclick=()=>{S.dismissed[b.dataset.dis]=1;render()});
 }
 function updGate(){
   const g=gate(),e=document.querySelector('.gl');
