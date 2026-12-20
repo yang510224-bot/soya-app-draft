@@ -167,10 +167,11 @@ function panel(cv,bars,title,L,N,P){
   g.font='10px sans-serif';
   if(upA){g.fillStyle=upA.l.side==='空'?DN:(dk?'#64b5f6':'#1565c0');g.fillText('▲ '+upA.l.side+'領域 '+upA.l.lo.toFixed(1)+'-'+upA.l.hi.toFixed(1)+'（上方'+upA.dist.toFixed(0)+'點）',4,25)}
   if(dnA){g.fillStyle=dnA.l.side==='空'?DN:(dk?'#64b5f6':'#1565c0');g.fillText('▼ '+dnA.l.side+'領域 '+dnA.l.lo.toFixed(1)+'-'+dnA.l.hi.toFixed(1)+'（下方'+dnA.dist.toFixed(0)+'點）',4,H-4)}
-  g.fillStyle=FG;g.font='bold 12px sans-serif';g.fillText(title,4,13);
+  g.fillStyle=FG;g.font='bold 12px sans-serif';g.fillText(title,Math.max(4,W-pw-34),13);
 }
 
 const ADR=()=>(PK&&PK.quote&&PK.quote.avgRange)||0;
+const SP=()=>(PK&&PK.quote&&PK.quote.spread)||0.3;
 const PX=()=>D&&D.bars&&D.bars.length?D.bars[D.bars.length-1][4]:0;
 const LEFT=()=>D&&D.chips?{b:+D.chips['多']||0,s:+D.chips['空']||0}:{b:500,s:500};
 function zones(){return (D?D.doms||[]:[]).filter(z=>z.side===SD(S.dir))}
@@ -195,7 +196,7 @@ function plan(){
 function lotFor(){
   const st=stopNow();if(st==null||S.em==='lay'||!window.SOYA)return 0;
   if(S.em==='edge'){const p=plan();return p?p.lots:0}
-  return SOYA.lotsFor(effRisk(),PX(),st);
+  return SOYA.lotsFor(effRisk(),S.dir==='b'?PX()+SP():PX(),st); /* 多單進場價含點差，預覽才跟成交一致 */
 }
 function gate(){
   const st=stopNow(),r=effRisk(),l=LEFT()[S.dir],px=PX();
@@ -239,9 +240,18 @@ async function call(cmd,args){
   const res=await fetch(BASE+cmd+'?a='+encodeURIComponent(args||'')+'&r='+rid());
   return (await res.text()).trim();
 }
+function brief(t){
+  t=String(t||'').trim();
+  if(t[0]==='{'){ /* sleep 回整包封包 JSON，只摘時間/叫醒原因/現價顯示 */
+    try{const j=JSON.parse(t),c=j.clock||{},w=j.wakeReason||{},q=j.quote||{};
+      return '睡到 '+(c.day||'')+' '+(c.time||'')+(w.why&&w.why.length?'（'+w.why.join('、')+'）':'')+(q.bid!=null?' 現價 '+q.bid:'');
+    }catch(e){}
+  }
+  return t.length>300?t.slice(0,300)+'…':t;
+}
 async function act(cmd,args,okMsg){
   if(acting)return null;acting=true;let t='';
-  try{t=await call(cmd,args);note((okMsg?okMsg+'：':'')+t)}
+  try{t=await call(cmd,args);note((okMsg?okMsg+'：':'')+brief(t))}
   catch(e){note('送出失敗，先別重送，按 ⋯ 看現況確認有沒有成功：'+e.message)}
   acting=false;busy=false;await load(true);return t;
 }
