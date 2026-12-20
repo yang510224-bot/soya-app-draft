@@ -244,8 +244,8 @@ async function call(cmd,args){
 function brief(t){
   t=String(t||'').trim();
   if(t[0]==='{'){ /* sleep 回整包封包 JSON，只摘時間/叫醒原因/現價顯示 */
-    try{const j=JSON.parse(t),c=j.clock||{},w=j.wakeReason||{},q=j.quote||{};
-      return '睡到 '+(c.day||'')+' '+(c.time||'')+(w.why&&w.why.length?'（'+w.why.join('、')+'）':'')+(q.bid!=null?' 現價 '+q.bid:'');
+    try{const j=JSON.parse(t),pk=j.packet||j,c=pk.clock||{},w=pk.wakeReason||{},q=pk.quote||{};
+      return '睡到 '+(c.date||c.day||'')+' '+(c.time||'')+(w.why&&w.why.length?'（'+w.why.join('、')+'）':'')+(q.bid!=null?' 現價 '+q.bid:'');
     }catch(e){}
   }
   return t.length>300?t.slice(0,300)+'…':t;
@@ -259,6 +259,38 @@ async function act(cmd,args,okMsg){
     note((okMsg?okMsg+'：':'')+'到 '+D.day+' '+D.t+((D.wake||[]).length?'（'+D.wake.join('、')+'）':'')+' 現價 '+PX().toFixed(2),cmd==='sleep');
   else note((okMsg?okMsg+'：':'')+brief(t));
   return t;
+}
+
+/* 下個事件：後端 wake 只睡到上限（空手15分/有單5分）或事件，
+   頁面自動連睡，叫醒原因不是「睡滿…」就停（進領域/成交/止損/1R/換盤/收盤）。 */
+async function jumpEvent(){
+  if(acting||!D)return;acting=true;
+  let sleeps=0,err=null,lastIdx=D.idx,cap=(D.pos.length||D.pend.length)?'5':'15';
+  const btn=$('nx');if(btn){btn.disabled=true;btn.textContent='跳事件中…'}
+  try{
+    for(let i=0;i<300;i++){
+      const t=await call('sleep',cap);sleeps++;
+      let wake=[],closed=false,idx=null,time='';
+      try{
+        const j=JSON.parse(t),pk=j.packet||j;
+        wake=(pk.wakeReason&&pk.wakeReason.why)||[];
+        closed=!!(pk.clock&&pk.clock.closed);
+        idx=pk.clock?pk.clock.idx:null;time=pk.clock?pk.clock.time:'';
+        cap=((pk.positions||[]).length||(pk.pending||[]).length)?'5':'15';
+        if(j.text&&/收盤/.test(j.text)&&!wake.length)wake=['走到今天收盤'];
+      }catch(e){
+        if(/收盤/.test(t))wake=['走到今天收盤'];
+        else if(/錯誤|不能|拒絕|沒有存進去/.test(t))throw new Error(t.slice(0,120));
+      }
+      if(btn&&time)btn.textContent='跳事件中… '+time;
+      if(wake.some(w=>!/^睡滿/.test(w))||closed)break;
+      if(idx!=null&&idx===lastIdx)break;
+      if(idx!=null)lastIdx=idx;
+    }
+  }catch(e){err=e}
+  acting=false;busy=false;await load(true);
+  if(err)note('跳事件中斷（已連睡 '+sleeps+' 次）：'+err.message);
+  else if(D)note('下個事件：到 '+D.day+' '+D.t+((D.wake||[]).length?'（'+D.wake.join('、')+'）':'')+' 現價 '+PX().toFixed(2)+'（連睡 '+sleeps+' 次）',true);
 }
 async function loadPacket(){
   try{
@@ -334,7 +366,7 @@ function render(){
   +'<div class="chart"><canvas id="cv"></canvas></div>'
   +'<div class="tf">'+[['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+'</div>'
   +'<div class="dock">'
-  +'<div class="prow" style="display:grid;grid-template-columns:.7fr .7fr 1.4fr 1fr"><button id="a1">+1分</button><button id="a5">+5分</button><button id="nx">⏭ 下個機會</button><button id="nd">下一天▶</button></div>'
+  +'<div class="prow" style="display:grid;grid-template-columns:.7fr .7fr 1.4fr 1fr"><button id="a1">+1分</button><button id="a5">+5分</button><button id="nx">⏭ 下個事件</button><button id="nd">下一天▶</button></div>'
   +'<div class="dk"><select id="rsel" class="stsel" style="flex:none;width:92px">'+['三.1','三.1a','三.2'].map(r=>'<option '+(S.rule===r?'selected':'')+'>'+r+'</option>').join('')+'</select>'
   +'<input id="why" class="stsel" style="flex:1;width:100%" placeholder="備註（選填）" value="'+esc(S.note)+'"></div>'
   +'<div class="dk"><div class="seg"><button data-dir="b" class="'+(S.dir==='b'?'on':'')+'">做多</button><button data-dir="s" class="'+(S.dir==='s'?'on':'')+'">做空</button></div>'
@@ -385,7 +417,7 @@ function bind(){
   if($('rsel'))$('rsel').onchange=e=>{S.rule=e.target.value};
   if($('a1'))$('a1').onclick=()=>act('sleep','1','+1分');
   if($('a5'))$('a5').onclick=()=>act('sleep','5','+5分');
-  if($('nx'))$('nx').onclick=()=>act('sleep','','睡');
+  if($('nx'))$('nx').onclick=jumpEvent;
   if($('nd'))$('nd').onclick=()=>act('nextday','','下一天');
   if($('go'))$('go').onclick=go;
   if($('bl'))$('bl').onclick=()=>{S.sheet='feed';S.unread=0;render()};
