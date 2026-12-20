@@ -122,6 +122,7 @@ function panel(cv,bars,title,L,N,P){
   const b=bars.slice(-N),ph=30,pw=44,pb=18;
   let lo=Math.min(...b.map(x=>x[3])),hi=Math.max(...b.map(x=>x[2]));
   P.forEach(p=>[p.entry,p.stop].forEach(v=>{if(v>0&&v<90000&&v>lo-6&&v<hi+6){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  if(hi-lo<8){const mid=(hi+lo)/2;lo=mid-4;hi=mid+4} /* 開盤K棒少時不把圖撐爆 */
   const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
   const y=v=>ph+(hi-v)/(hi-lo)*(H-ph-pb),cw=(W-pw)/N,off=N-b.length;
   const arrows=[],PL=[],ZL=[];
@@ -161,7 +162,7 @@ function panel(cv,bars,title,L,N,P){
   g.strokeStyle=FG;g.setLineDash([]);g.beginPath();g.moveTo(0,y(last));g.lineTo(W-pw,y(last));g.stroke();
   g.fillStyle=FG;g.font='11px sans-serif';g.fillText(last.toFixed(2),W-pw+2,y(last)+4);
   g.fillStyle=MU;g.font='10px sans-serif';
-  for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g.fillText(v.toFixed(0),W-pw+2,y(v)+4)}
+  for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g.fillText(v.toFixed(hi-lo<12?1:0),W-pw+2,y(v)+4)}
   const upA=arrows.filter(a=>a.d==='up').sort((a,b)=>a.dist-b.dist)[0];
   const dnA=arrows.filter(a=>a.d==='dn').sort((a,b)=>a.dist-b.dist)[0];
   g.font='10px sans-serif';
@@ -250,10 +251,14 @@ function brief(t){
   return t.length>300?t.slice(0,300)+'…':t;
 }
 async function act(cmd,args,okMsg){
-  if(acting)return null;acting=true;let t='';
-  try{t=await call(cmd,args);note((okMsg?okMsg+'：':'')+brief(t))}
-  catch(e){note('送出失敗，先別重送，按 ⋯ 看現況確認有沒有成功：'+e.message)}
-  acting=false;busy=false;await load(true);return t;
+  if(acting)return null;acting=true;let t='',err=null;
+  try{t=await call(cmd,args)}catch(e){err=e}
+  acting=false;busy=false;await load(true);
+  if(err)note('送出失敗，先別重送，按 ⋯ 看現況確認有沒有成功：'+err.message);
+  else if((cmd==='sleep'||cmd==='nextday')&&String(t).trim()[0]==='{'&&D)
+    note((okMsg?okMsg+'：':'')+'到 '+D.day+' '+D.t+((D.wake||[]).length?'（'+D.wake.join('、')+'）':'')+' 現價 '+PX().toFixed(2));
+  else note((okMsg?okMsg+'：':'')+brief(t));
+  return t;
 }
 async function loadPacket(){
   try{
@@ -349,7 +354,7 @@ function render(){
   +'</div>'
   +(S.sheet==='feed'?'<div class="sheet" id="sh"><div><h2>通知紀錄</h2><div class="feed">'+(S.feed.length?S.feed.map(f=>'<div><span class="mute">'+esc(f.time)+'</span>　'+esc(f.t)+'</div>').join(''):'<div class="mute">還沒有通知。</div>')+'</div></div></div>':'')
   +(S.sheet==='more'?'<div class="sheet" id="sh"><div><h2>更多</h2><div class="demo"><button id="m_vw">文字現況</button><button id="m_fn">總結</button><button id="m_au">稽核</button></div><div id="mo" style="white-space:pre-wrap;font-size:12px;margin-top:8px;max-height:46vh;overflow:auto">'+esc(S.moreOut)+'</div></div></div>':'')
-  +(S.sheet==='pos'?'<div class="sheet" id="sh"><div><h2>手上的單</h2>'+posList()+'</div></div>':'');
+  +(S.sheet==='pos'?'<div class="sheet" id="sh"><div><h2>手上的單 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2>'+posList()+'</div></div>':'');
   if(keepFocus&&$(keepFocus)&&/^(ci|mi|why|ns|pl)/.test(keepFocus)){
     const e=$(keepFocus);e.focus();
     try{if(fv!=null)e.value=fv;e.setSelectionRange(fs,fs)}catch(x){}
@@ -385,6 +390,7 @@ function bind(){
   if($('dm'))$('dm').onclick=()=>{S.sheet='more';render()};
   if($('pl'))$('pl').onclick=()=>{S.sheet='pos';render()};
   if($('sh'))$('sh').onclick=e=>{if(e.target.id==='sh'){S.sheet=null;render()}};
+  if($('shx'))$('shx').onclick=()=>{S.sheet=null;render()};
   const mo=async c=>{try{S.moreOut=await call(c,'')}catch(e){S.moreOut='讀不到：'+e.message}if($('mo'))$('mo').textContent=S.moreOut};
   if($('m_vw'))$('m_vw').onclick=()=>mo('view');
   if($('m_fn'))$('m_fn').onclick=()=>mo('final');
@@ -394,6 +400,7 @@ function bind(){
 function updGate(){
   const g=gate(),e=document.querySelector('.gl');
   if(e){e.className='gl '+(g.ok?'ok':'no');e.innerHTML=esc(g.t)+'　<span class="mute">（多剩'+LEFT().b.toFixed(0)+'／空剩'+LEFT().s.toFixed(0)+'）</span>'}
+  const lv=$('lotv');if(lv)lv.textContent=S.em==='lay'?'三層':lotFor().toFixed(2);
   const b=$('go');
   if(b){b.disabled=!g.ok;b.firstChild.textContent=(S.dir==='b'?'做多 ':'做空 ')+(S.em==='lay'?'三層':lotFor().toFixed(2)+' 手')}
 }
@@ -456,4 +463,5 @@ setInterval(()=>{
 },3000);
 load();
 addEventListener('resize',()=>requestAnimationFrame(draw));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}});
 </script></body></html>
