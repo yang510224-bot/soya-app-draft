@@ -293,6 +293,23 @@ async function jumpEvent(){
   if(err)note('跳事件中斷（已連睡 '+sleeps+' 次）：'+err.message);
   else if(D)note('下個事件：到 '+D.day+' '+D.t+((D.wake||[]).length?'（'+D.wake.join('、')+'）':'')+' 現價 '+PX().toFixed(2)+'（連睡 '+sleeps+' 次）',true);
 }
+
+const CH={last:null,log:[]};
+function watchPanel(){
+  if(!D)return'';
+  const c=D.chips||{},b=500-(+c['多']||0),sh=500-(+c['空']||0),lb=+c['多']||0,ls=+c['空']||0;
+  const key=D.day+' '+D.t,cur=Math.round(lb)+'/'+Math.round(ls);
+  if(CH.last!==null&&CH.last!==cur&&D.day+D.t!==CH.at){CH.log.unshift(key+'　多剩 '+Math.round(lb)+'、空剩 '+Math.round(ls)+'（上次 '+CH.last.replace('/','、空剩 ').replace(/^/,'多剩 ')+'）');CH.log=CH.log.slice(0,12)}
+  CH.last=cur;CH.at=D.day+D.t;
+  const bar=(n,u,l)=>'<div style="margin:4px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>'+n+'邊籌碼</b><span>已占用 $'+Math.round(u)+'　剩 $'+Math.round(l)+' ／ 500</span></div><div style="height:10px;background:var(--line);border-radius:5px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,u/5))+'%;background:'+(n==='多'?'#1e9e6a':'#d9534f')+'"></div></div></div>';
+  const pos=(D.pos||[]).map(p=>'#'+p.id+' '+p.side+' '+(+p.lots).toFixed(2)+'手 進'+(+p.entry).toFixed(2)+' 損'+(+p.stop).toFixed(2)+' 浮'+(+p.fl>=0?'+':'')+Math.round(+p.fl)).join('<br>');
+  const pd=(D.pend||[]).map(p=>'掛單#'+p.id+' '+p.side+' '+(+p.lots).toFixed(2)+'手 掛'+(+p.entry).toFixed(2)+' 損'+(+p.stop).toFixed(2)).join('<br>');
+  const eq=D.eq||{};
+  return '<div class="mode" style="font-weight:400;max-height:none;overflow:visible">'+bar('多',b,lb)+bar('空',sh,ls)
+   +'<div style="font-size:13px;margin-top:4px">今日已實現 '+Math.round(D.dayPnl||0)+'　累計 '+Math.round(D.closedPnl||0)+(eq.equity!=null?'　權益 '+Math.round(eq.equity):'')+'</div>'
+   +'<div style="font-size:13px;margin-top:4px">'+(pos||'目前空手')+(pd?'<br>'+pd:'')+'</div>'
+   +(CH.log.length?'<div style="font-size:12px;margin-top:6px;opacity:.8"><b>籌碼變化（開著這頁才會記）</b><br>'+CH.log.join('<br>')+'</div>':'')+'</div>';
+}
 async function loadPacket(){ return; /* 旁觀：不呼叫 packet（會改考試版本） */
   try{
     const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
@@ -366,6 +383,7 @@ function render(){
   +(()=>{const items=[];if(wake)items.push({k:'w:'+wake,t:'叫醒原因：'+wake,lv:''});al.forEach(x=>items.push({k:'a:'+x.text,t:x.text,lv:x.lv}));
     const vis=items.filter(x=>!S.dismissed[x.k]);
     return vis.length?'<div class="alerts">'+vis.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.t)+'</span><button data-dis="'+esc(x.k)+'" aria-label="收掉">✕</button></div>').join('')+'</div>':''})()
+  +watchPanel()
   +'<div class="chart"><canvas id="cv"></canvas></div>'
   +'<div class="tf">'+[['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+'</div>'
   +'<div class="dock">'
