@@ -121,7 +121,7 @@ const BASE=FN+'exam-r007/'+encodeURIComponent(T)+'/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem('r7_'+k);localStorage.setItem('r7_'+k,v)}catch(e){return null}};
-let D=null,PK=null,lastSnap='',busy=false,acting=false;
+let D=null,PK=null,busy=false,acting=false;
 const S={dir:'b',chip:'250',em:'mkt',pprice:'',tf:5,more:{},sheet:null,feed:[],unread:0,moreOut:'',dismissed:{},stick:[]};
 const SD=s=>s==='b'?'多':'空';
 const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
@@ -209,6 +209,8 @@ function lotPreview(){
   const en=S.em==='mkt'?(S.dir==='b'?PX()+SP():PX()):(+S.pprice||edgePx());
   return en?SOYA.lotsFor(+S.chip||0,en,+z.sl):null;
 }
+/* 這張能用多少籌碼：第一張只能250，順大盤勢才可300；補單用200／250 */
+function chips(){const sd=SD(S.dir),sh=R7().shots[sd]||{},m=String((PK&&PK.bigTrend&&PK.bigTrend.module)||''),tr=m.startsWith('上漲')?'多':m.startsWith('下跌')?'空':'';return sh.use==='補單'?['250','200']:tr===sd?['250','300']:['250']}
 function gate(){
   const side=SD(S.dir),sh=R7().shots[side]||{},px=PX();
   if(!T)return{ok:false,t:'網址要帶 ?t=通行碼 才能用。'};
@@ -222,7 +224,7 @@ function gate(){
     if(!zones().some(z=>inZone(v,z)))return{ok:false,t:'掛單價不在'+side+'領域裡，會被拒絕。'};
   }
   const lot=lotPreview();
-  return{ok:true,t:'這張算：'+(sh.use==='獨立'?side+'邊今天唯一一次獨立進場':side+'邊補單（不算新的一發）')+(lot?'；手數約 '+lot.toFixed(2):'')+'；止損系統自動放'};
+  return{ok:true,t:'這張算：'+(sh.use==='獨立'?side+'邊今天唯一一次獨立進場'+(chips().length<2?'（逆大盤，只能250）':''):side+'邊補單（不算新的一發）')+(lot?'；手數約 '+lot.toFixed(2):'')+'；止損系統自動放'};
 }
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}
 const FK='feed_'+T.slice(0,6);
@@ -232,24 +234,27 @@ function rid(){return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e5)}
 /* 回傳 {s:結果碼,t:內文}。閘口遇到退回一律用 200 傳輸、真正的結果碼放在 X-Soya-Status */
 async function api(path,params){
   if(!T)throw new Error('網址沒有通行碼');
-  const u=new URL(BASE+path);Object.entries(params||{}).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,v)});
+  const u=new URL(BASE+path);u.searchParams.set('forceFunctionRegion','ap-northeast-1');Object.entries(params||{}).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,v)});
   const res=await fetch(u.toString(),{cache:'no-store'});
   return{s:+(res.headers.get('X-Soya-Status')||res.status),t:(await res.text()).trim()};
 }
 const ok=r=>r.s>=200&&r.s<300;
-async function loadPacket(){try{const r=await api('packet');PK=JSON.parse(r.t);lastSnap=D?D.snap:''}catch(e){}}
+let NX={},moving=null,queue=[];
+/* 一次請求拿回整頁；next 是伺服器先算好的 +1／+5／+15 結果，按下去立刻畫，背景再確認 */
+function apply(v){
+  const old=D;D=v.cd;if(D.from>0&&old&&old.day===D.day){D.bars=old.bars.slice(0,D.from).concat(D.bars);D.prev=old.prev;D.h1=old.h1}
+  PK=v.pk;
+}
+async function fast(a,from){
+  const r=await api('fast',{a,from,r:rid()});if(!ok(r)||r.t[0]!=='{')throw new Error(r.t.slice(0,80));
+  const j=JSON.parse(r.t);if(j.now.cd.from>0&&!(D&&D.day===j.now.cd.day))return fast('x',0);
+  return j;
+}
 async function load(force){
   if(!T){const m=$('lm');if(m)m.textContent='網址要帶 ?t=通行碼 才能用（通行碼不寫在程式裡）。';return}
   if(busy&&!force)return;busy=true;
-  try{
-    let r=await api('chartdata');
-    if(!ok(r))throw new Error(r.t.slice(0,80));
-    D=JSON.parse(r.t);
-    if(!PK||D.snap!==lastSnap)await loadPacket();
-    render();
-  }catch(e){
-    const m=$('lm');if(m)m.textContent='讀不到資料（'+e.message+'）。按這裡重試。';if(m)m.onclick=()=>load(true);
-  }
+  try{const j=await fast('x',0);apply(j.now);NX=j.next;render()}
+  catch(e){const m=$('lm');if(m){m.textContent='讀不到資料（'+e.message+'）。按這裡重試。';m.onclick=()=>load(true)}else toast('更新失敗，再按一次：'+e.message)}
   busy=false;
 }
 /* 成交、被掃、類保本：留在畫面上，按 ✕ 才收 */
@@ -260,46 +265,28 @@ function stick(h){const w=why(h);if(/成交|止損|被掃|類保本|出場|平�
 async function step(kind){
   if(acting||!D)return;
   if(kind==='nextday')return run(async()=>{const r=await api('nextday',{f:'txt'});if(ok(r)&&r.t.includes('── 下一頁 ──')){S.pprice='';S.stick=[];S.tf=15;return'換到下一天了'}return'還不能換日：'+r.t.replace(/^── 剛剛發生 ──\n?/,'').replace('先adv走完今天','先往前走完今天').trim()});
-  return run(async()=>{const r=await hop(kind);return r.msg});
+  if(moving){if(queue.length<4)queue.push(kind);return}
+  const from=D.idx,pre=NX[kind];NX={};
+  if(pre){apply(pre);tell(pre.out);render()}else busyBtn(kind,true);
+  moving=(async()=>{
+    try{const j=await fast(kind,from);if(pre)D.bars=D.bars.slice(0,from);apply(j.now);NX=j.next;if(!pre)tell(j.now.out);render()}
+    catch(e){queue=[];moving=null;toast('這一步沒走成，已重新讀取');await load(true)}
+  })();
+  await moving;moving=null;if(queue.length)step(queue.shift());
 }
-/* n＝走幾分鐘（途中有事件會提前停）；不給 n＝系統直接找下一個事件 */
-async function hop(n){
-  const r=await api('sleep',{a:n,f:'txt'});
-  if(!ok(r))return{stop:true,msg:r.t};
-  const a=r.t.indexOf('── 剛剛發生 ──'),b=r.t.indexOf('── 下一頁 ──');
-  const happened=a>=0&&b>a?r.t.slice(a+'── 剛剛發生 ──'.length,b).trim():'';
-  stick(happened);
-  return{stop:false,happened,msg:why(happened)?vt(happened)+why(happened):'往前走了'};
-}
+function busyBtn(k,on){const b=k==='e'?$('nx'):document.querySelector('[data-st="'+k+'"]');if(b){b.disabled=on;if(k==='e')b.textContent='找事件中…'}}
+function tell(out){const h=String(out||'').trim();stick(h);const w=why(h);if(w&&!/^睡滿/.test(w))note(vt(h)+w)}
 async function run(fn){
-  acting=true;let msg='',err=null;
+  queue=[];acting=true;if(moving)await moving;let msg='',err=null;
   try{msg=await fn()}catch(e){err=e}
   acting=false;busy=false;await load(true);
   if(err)note('送出失敗，先別重送，按 ⋯ 看對帳確認：'+err.message);else if(msg)note(msg);
 }
-/* 下個事件：一頁一頁走（每頁照樣寫判斷），直到叫醒原因不是「睡滿」、有單成交或被掃、收盤 */
-async function jumpEvent(){
-  if(acting||!D)return;acting=true;
-  let n=0,err=null,last='',lastIdx=D.idx;const sig0=JSON.stringify([D.pos,D.pend].map(a=>(a||[]).map(x=>[x.id,x.lots,x.stop])));const btn=$('nx');if(btn){btn.disabled=true;btn.textContent='走到下個事件…'}
-  try{
-    for(let i=0;i<120;i++){
-      const r=await hop();n++;last=r.msg;
-      if(r.stop)break;
-      const c=await api('chartdata');if(!ok(c))break;D=JSON.parse(c.t);
-      if(btn)btn.textContent='走到下個事件… '+D.t;
-      const w=D.wake||[];
-      const sig=JSON.stringify([D.pos,D.pend].map(a=>(a||[]).map(x=>[x.id,x.lots,x.stop])));
-      if(w.some(x=>!/睡滿|慢慢走/.test(x))||(sig0&&sig!==sig0)||D.r7.done)break;
-      if(D.idx===lastIdx)break;lastIdx=D.idx;
-    }
-  }catch(e){err=e}
-  acting=false;busy=false;await load(true);
-  note(err?'中斷（已走 '+n+' 頁）：'+err.message:'到 '+D.day+' '+D.t+(last?'：'+last.replace(/^\d\d:\d\d /,''):'')+'（走了 '+n+' 頁）',!err);
-}
+const jumpEvent=()=>{NX.e=null;return step('e')};
 async function go(){
   const g=gate();if(!g.ok||acting)return;
   const side=SD(S.dir);
-  await run(async()=>(await api('go',{side,type:S.em==='mkt'?'市價':'掛單',size:S.chip,price:S.em==='pend'?S.pprice:''})).t.split('\n\n')[0].replace(/下單碼 K[0-9A-F]+｜/,''));
+  await run(async()=>{const r=await api('go',{side,type:S.em==='mkt'?'市價':'掛單',size:S.chip,price:S.em==='pend'?S.pprice:'',r:rid()});if(!ok(r))S.stick.unshift({k:'s:'+rid(),t:r.t,lv:'big'});return r.t});
 }
 function posInfo(id){return (PK&&PK.positions||[]).find(x=>x.id===id)||{}}
 function posList(){
@@ -336,6 +323,7 @@ function posList(){
 function render(){
   if(!D)return;
   if(S.em==='pend'&&!S.pprice&&edgePx()!=null)S.pprice=String(edgePx());
+  if(!chips().includes(S.chip))S.chip='250';
   const A=$('app'),g=gate(),r7=R7();
   const tot=(D.pos||[]).reduce((a,x)=>a+(+x.fl||0),0);
   const ae=document.activeElement,keepFocus=ae&&ae.id,fv=ae&&ae.value,fs=ae&&ae.selectionStart,fsel=ae&&ae.id?'#'+ae.id:null;
@@ -358,7 +346,7 @@ function render(){
   +'<div class="dock">'
   +'<div class="prow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr 1.2fr"><button data-st="1">+1分</button><button data-st="5">+5分</button><button data-st="15">+15分</button><button id="nx">⏭ 下個事件</button><button id="nd">下一天▶</button></div>'
   +'<div class="dk"><div class="seg"><button data-dir="b" class="'+(S.dir==='b'?'on':'')+'">做多</button><button data-dir="s" class="'+(S.dir==='s'?'on':'')+'">做空</button></div>'
-  +'<div class="fld" style="flex:1"><small>籌碼$</small><select id="ci" style="border:0;background:transparent;color:var(--fg);font-weight:700;width:100%">'+['250','300','200'].map(v=>'<option '+(S.chip===v?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
+  +'<div class="fld" style="flex:1"><small>籌碼$</small><select id="ci" style="border:0;background:transparent;color:var(--fg);font-weight:700;width:100%">'+chips().map(v=>'<option '+(S.chip===v?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
   +(S.em==='pend'?'<div class="fld" style="flex:1.2"><small>掛價</small><input id="pp" inputmode="decimal" value="'+esc(S.pprice)+'"></div>':'<div class="fld"><small>止損</small><b style="font-size:14px">'+(myZone()&&myZone().sl!=null?(+myZone().sl).toFixed(2):'—')+'</b></div>')+'</div>'
   +'<div class="gl '+(g.ok?'ok':'no')+'">'+esc(g.t)+'</div>'
   +'<button class="pb" id="pl"><span>手上 '+(D.pos||[]).length+' 張・掛單 '+(D.pend||[]).length+'</span><b style="color:var('+(tot>=0?'--up':'--dn')+')">'+(tot>=0?'+':'')+tot.toFixed(0)+' ▴</b></button>'
@@ -370,7 +358,7 @@ function render(){
   +'</div>'
   +(S.sheet==='feed'?'<div class="sheet" id="sh"><div><h2>通知紀錄 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2><div class="feed">'+(S.feed.length?S.feed.map(f=>'<div><span class="mute">'+esc(f.time)+'</span>　'+esc(f.t)+'</div>').join(''):'<div class="mute">還沒有通知。</div>')+'</div></div></div>':'')
   +(S.sheet==='more'?'<div class="sheet" id="sh"><div><h2>更多 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2><div class="demo">'
-    +'<button data-mo="look?f=txt">考生這一頁（文字）</button><button id="m_svg">考生這一頁（圖）</button><button data-mo="diarylog">看盤紀錄</button><button data-mo="ledger">對帳</button>'
+    +'<button data-mo="look?f=txt">考生這一頁（文字）</button><button id="m_svg">考生這一頁（圖）</button><button data-mo="diarylog">看盤紀錄</button>'
     +'<button data-mo="view">文字現況</button><button data-mo="help">規則</button><button data-mo="final">總結</button><button data-mo="audit">稽核</button><button id="m_cp">複製整份紀錄</button><button id="m_re">重新整理</button></div>'
     +'<div id="mo" style="white-space:pre-wrap;font-size:12px;margin-top:8px;max-height:52vh;overflow:auto">'+esc(S.moreOut)+'</div></div></div>':'')
   +(S.sheet==='pos'?'<div class="sheet" id="sh"><div><h2>手上的單 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2>'+posList()+'</div></div>':'')
@@ -409,7 +397,7 @@ function bind(){
   if($('msend'))$('msend').onclick=async()=>{const t=(S.memo||'').trim();if(!t){toast('先寫一句');return}
     const held=(D.pos||[]).map(x=>'#'+x.id+x.side+(+x.lots).toFixed(2)).join(' ');
     try{const r=await api('memo',{t:t+(held?'（手上 '+held+'）':'（空手）')});if(ok(r)){S.memo='';S.sheet=null;note('🚩 '+t,true)}else toast(r.t)}catch(e){toast('沒存到，再按一次：'+e.message)}render()};
-  if($('m_cp'))$('m_cp').onclick=async()=>{show('整理中…');try{const a=await api('diarylog'),b=await api('ledger');const all='【R007 書豪試考】\n'+a.t+'\n\n【對帳】\n'+b.t+'\n\n【畫面上看到的回覆】\n'+S.feed.slice().reverse().map(f=>f.time+'　'+f.t).join('\n');
+  if($('m_cp'))$('m_cp').onclick=async()=>{show('整理中…');try{const a=await api('diarylog'),b=await api('view');const all='【R007 書豪試考】\n'+a.t+'\n\n【現況】\n'+b.t+'\n\n【畫面上看到的回覆】\n'+S.feed.slice().reverse().map(f=>f.time+'　'+f.t).join('\n');
     show(all);try{await navigator.clipboard.writeText(all);toast('整份紀錄複製好了')}catch(e){const g=getSelection(),n=document.createRange();n.selectNodeContents($('mo'));g.removeAllRanges();g.addRange(n);toast('這支手機不讓網頁自動複製，已幫你選好，按「拷貝」')}}catch(e){show('讀不到：'+e.message)}};
   if($('dm'))$('dm').onclick=()=>{S.sheet='more';render()};
   if($('pl'))$('pl').onclick=()=>{S.sheet='pos';render()};
