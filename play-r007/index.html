@@ -115,6 +115,11 @@ details.lv{margin:8px 0;font-size:13px}details.lv pre{white-space:pre-wrap;font-
 .tkx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.tkx b{font-size:14px}.tkx .sr{color:#c98a00;font-size:15px;letter-spacing:1px;line-height:1.1}.tkx .sr small{color:var(--mute);letter-spacing:0;font-size:11px}
 .tk button{min-height:44px;padding:2px 8px;font-size:13px;font-weight:700}.tk .tkc{border:0;background:transparent;color:var(--fg);padding:2px 6px}
 .tk .buy,.tk .sell{color:#fff;border:0}.tk .buy{background:#0f9d6b}.tk .sell{background:#d6453d}
+.jb{min-height:54px;font-size:17px;font-weight:700;background:var(--accent);color:var(--accfg);border-color:var(--accent)}
+.jb2{min-height:54px;font-weight:600}
+.opp{display:grid;gap:4px;margin-bottom:6px;font-size:14px;font-weight:600}
+.opp div{padding:6px 10px;border-radius:8px;background:var(--btn);border-left:4px solid var(--up)}
+.opp div.s{border-left-color:var(--dn)}
 </style>
 </head><body>
 <div class="app" id="app"><div class="mode" id="lm">載入中…</div></div>
@@ -131,7 +136,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem('r7_'+k);localStorage.setItem('r7_'+k,v)}catch(e){return null}};
 let D=null,PK=null,busy=false,acting=false;
 const S={dir:'b',chip:'250',em:'mkt',pprice:'',tf:5,more:{},sheet:null,feed:[],unread:0,moreOut:'',dismissed:{},stick:[]};
-const SD=s=>s==='b'?'多':'空';
+const SD=s=>s==='b'?'多':'空',J=/^r10/.test(T); /* r10＝一個月快走：平常只有「下一個機會」，進了機會才一分鐘一分鐘走 */
+if(J)S.tf=15;
 const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
 
 /* M1 依時鐘對齊合成（5分對 :00/:05…、15分對 :00/:15…、1小時對整點） */
@@ -304,16 +310,18 @@ function stick(h){const w=why(h);if(/成交|止損|被掃|類保本|出場|平�
 async function step(kind){
   if(acting||!D)return;
   if(kind==='nextday')return run(async()=>{const r=await api('nextday',{f:'txt'});if(ok(r)&&r.t.includes('── 下一頁 ──')){S.pprice='';S.stick=[];S.tf=15;return'換到下一天了'}return'還不能換日：'+r.t.replace(/^── 剛剛發生 ──\n?/,'').replace('先adv走完今天','先往前走完今天').trim()});
-  if(moving){if(queue.length<4)queue.push(kind);return}
+  if(moving){if(kind!=='j'&&queue.length<4)queue.push(kind);return}
   const from=D.idx,pre=NX[kind],nt=TK().filter(t=>t.must).length;NX={};
-  if(pre){apply(pre);tell(pre.out);render()}else busyBtn(kind,true);
+  if(pre){apply(pre);aim(kind);tell(pre.out);render()}else busyBtn(kind,true);
   moving=(async()=>{
-    try{const j=await fast(kind,from);if(pre)D.bars=D.bars.slice(0,from);apply(j.now);NX=j.next;if(!pre)tell(j.now.out);if(TK().filter(t=>t.must).length>nt)queue=[];render()}
+    try{const j=await fast(kind,from);if(pre)D.bars=D.bars.slice(0,from);apply(j.now);NX=j.next;if(!pre){aim(kind);tell(j.now.out)}if(TK().filter(t=>t.must).length>nt)queue=[];render()}
     catch(e){queue=[];moving=null;toast('這一步沒走成，已重新讀取');await load(true)}
   })();
   await moving;moving=null;if(queue.length)step(queue.shift());
 }
-function busyBtn(k,on){const b=k==='e'?$('nx'):document.querySelector('[data-st="'+k+'"]');if(b){b.disabled=on;if(k==='e')b.textContent='找事件中…'}}
+/* 跳到機會：方向先幫忙選好；剛開盤 K 棒太少就先看 15 分 */
+function aim(k){if(!J||!D)return;const w=(D.opp&&D.opp.why||[])[0];if(w){S.dir=w.side==='多'?'b':'s';S.pprice=''}if(k==='j')S.tf=D.idx<120?15:5}
+function busyBtn(k,on){const b=k==='e'?$('nx'):J?$(k==='j'?'jn':'j1'):document.querySelector('[data-st="'+k+'"]');if(b){b.disabled=on;if(k==='e'||k==='j')b.textContent='找機會中…'}}
 function tell(out){const h=String(out||'').trim();stick(h);const w=why(h);if(w&&!/^睡滿/.test(w))note(vt(h)+w)}
 async function run(fn){
   queue=[];acting=true;if(moving)await moving;let msg='',err=null;
@@ -371,20 +379,20 @@ function render(){
   const eq=D.eq&&D.eq.equity!=null?Math.round(D.eq.equity):null;
   const left=D.total&&D.idx?D.total-D.idx:null;
   A.innerHTML=
-  '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📝 '+(/^r9/.test(T)?'R009':'R007')+'</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
+  '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📝 '+(J?'R010':/^r9/.test(T)?'R009':'R007')+'</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
   +'<button id="fl" style="padding:4px 8px" aria-label="記一句哪裡卡住">🚩</button><button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+(S.unread>99?'99+':S.unread)+'</b>':'')+'</button></div>'
   +'<div class="hd"><div class="stat"><span class="day">'+esc(D.day)+' '+esc(D.t)+'</span>　盤型 '+esc(bt.module||'—')+'　<span class="mute" style="font-weight:400;font-size:12px">'+esc(String(clock.session||'').replace(/\(.*/,''))+(q.rangeUsedPct!=null?' 已走'+q.rangeUsedPct+'%':'')+'</span>'
   +'<div class="one" style="font-size:12px">籌碼　多剩 $'+leftOf('多')+'｜空剩 $'+leftOf('空')+(left!=null?'　<span class="mute" style="font-weight:400">離換日 '+Math.floor(left/60)+'時'+(left%60)+'分</span>':'')+'</div></div>'
   +(r7.done?'<div class="mode">這場已經結卷。按 ⋯ 看總結、對帳。</div>':'')
   +'</div>'
-  +(()=>{const items=S.stick.slice();if(wake&&!al.length&&!/睡滿|慢慢走/.test(wake))items.push({k:'w:'+wake+D.idx,t:ev(wake),lv:''});al.forEach(x=>items.push({k:'a:'+x.text,t:x.text.replace('還沒下第一張：第一張250（順大盤勢可300）','還沒下單'),lv:x.lv}));
+  +(()=>{const items=S.stick.slice();if(wake&&!al.length&&!/睡滿|慢慢走/.test(wake))(J&&/價格/.test(wake))||items.push({k:'w:'+wake+D.idx,t:ev(wake),lv:''});al.filter(x=>!J||!/^價格進入/.test(x.text)).forEach(x=>items.push({k:'a:'+x.text,t:x.text.replace('還沒下第一張：第一張250（順大盤勢可300）','還沒下單'),lv:x.lv}));
     const vis=items.filter(x=>!S.dismissed[x.k]);
     return vis.length?'<div class="alerts">'+vis.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.t)+'</span><button data-dis="'+esc(x.k)+'" aria-label="收掉">✕</button></div>').join('')+'</div>':''})()
   +'<div class="tks">'+tkCards()+'</div>'
   +'<div class="chart"><canvas id="cv"></canvas></div>'
   +'<div class="tf">'+[['1分',1],['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+(TK().length?'<button id="tkb">★ '+TK().length+'</button>':'')+'</div>'
   +'<div class="dock">'
-  +'<div class="prow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr 1.2fr"><button data-st="1">+1分</button><button data-st="5">+5分</button><button data-st="15">+15分</button><button id="nx">⏭ 下個事件</button><button id="nd">下一天▶</button></div>'
+  +(J?jrow():'<div class="prow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr 1.2fr"><button data-st="1">+1分</button><button data-st="5">+5分</button><button data-st="15">+15分</button><button id="nx">⏭ 下個事件</button><button id="nd">下一天▶</button></div>')
   +'<div class="dk"><div class="seg"><button data-dir="b" class="'+(S.dir==='b'?'on':'')+'">做多</button><button data-dir="s" class="'+(S.dir==='s'?'on':'')+'">做空</button></div>'
   +'<div class="fld" style="flex:1"><small>籌碼$</small><select id="ci" style="border:0;background:transparent;color:var(--fg);font-weight:700;width:100%">'+chips().map(v=>'<option '+(S.chip===v?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
   +(S.em==='pend'?'<div class="fld" style="flex:1.2"><small>掛價</small><input id="pp" inputmode="decimal" value="'+esc(S.pprice)+'"></div>':'<div class="fld"><small>止損</small><b style="font-size:14px">'+(myZone()&&myZone().sl!=null?(+myZone().sl).toFixed(2):'—')+'</b></div>')+'</div>'
@@ -406,6 +414,15 @@ function render(){
   +(S.sheet==='memo'?'<div class="sheet" id="sh"><div><h2>🚩 這裡卡住 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2><div class="mute" style="font-size:13px;margin-bottom:6px">'+esc(D.day)+' '+esc(D.t)+'價 '+PX().toFixed(2)+'。寫一句就好，時間、價位、當時的單會一起存。</div><textarea id="mt" style="width:100%;font-size:16px;min-height:90px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-family:inherit">'+esc(S.memo||'')+'</textarea><button id="msend" class="bigbtn buy" style="width:100%;min-height:46px;margin-top:6px">存起來</button></div></div>':'');
   if(fsel){const e=document.querySelector(fsel);if(e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&e.type!=='checkbox'){e.focus();try{if(fv!=null)e.value=fv;e.setSelectionRange(fs,fs)}catch(x){}}}
   requestAnimationFrame(draw);bind();
+}
+const over=()=>J&&(r7done()||D.opp&&D.opp.last&&D.idx>=D.total);
+const r7done=()=>!!R7().done;
+function jrow(){
+  const o=D.opp||{in:false,why:[]};
+  if(over())return '<div class="mode">這個月走完了。</div>';
+  const w=o.why.length?'<div class="opp">'+o.why.map(x=>'<div class="'+(x.side==='多'?'l':'s')+'">'+esc(x.t)+'</div>').join('')+'</div>':'';
+  if(!o.in)return w+'<div class="prow" style="display:grid"><button id="jn" class="jb">下一個機會 ⏭</button></div>';
+  return w+'<div class="prow" style="display:grid;grid-template-columns:1.6fr 1fr"><button id="j1" class="jb">走 1 分</button><button id="jn" class="jb2">放掉，下一個機會 ⏭</button></div>';
 }
 function draw(){
   if(D)document.querySelectorAll('canvas[data-tk]').forEach(c=>{const t=TK().find(x=>x.i===+c.dataset.tk&&x.side===c.dataset.sd);if(t)kpic(c,t.ks[+c.dataset.n])});
@@ -432,6 +449,8 @@ function bind(){
   if($('pp'))$('pp').oninput=e=>{S.pprice=e.target.value.replace(/[^\d.]/g,'');updGate()};
   q('[data-st]',b=>b.onclick=()=>step(+b.dataset.st));
   if($('nx'))$('nx').onclick=jumpEvent;
+  if($('jn'))$('jn').onclick=()=>step('j');
+  if($('j1'))$('j1').onclick=()=>step(1);
   if($('tkb'))$('tkb').onclick=()=>{S.sheet='tk';render()};
   q('[data-tkgo]',b=>b.onclick=()=>tkGo(+b.dataset.tkgo));
   if($('nd'))$('nd').onclick=()=>step('nextday');
