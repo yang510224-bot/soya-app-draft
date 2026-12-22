@@ -71,14 +71,15 @@ input,select{font-size:16px!important}
 .app:has(input:focus) .alerts,.app:has(input:focus) .mode{display:none}
 @media (min-width:1100px) and (pointer:fine), (min-width:1300px){
  body{padding:0 10px}
- .app{max-width:1680px;display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:16px;row-gap:8px;padding:10px 0}
+ .app{max-width:1680px;display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:16px;row-gap:8px;padding:10px 0}
  .app>.top{grid-column:1/-1;grid-row:1;padding:0}
  .app>.mode{grid-column:1;grid-row:2;margin:0}
  .app>.alerts{grid-column:1;grid-row:3;margin:0}
- .app>.chart{grid-column:1;grid-row:4;max-height:none;min-height:0;height:100%}
- .app>.tf{grid-column:1;grid-row:5;margin:0}
+ .app>.tks{grid-column:1;grid-row:4}
+ .app>.chart{grid-column:1;grid-row:5;max-height:none;min-height:0;height:100%}
+ .app>.tf{grid-column:1;grid-row:6;margin:0}
  .px{font-size:22px}
- .app>.dock{grid-column:2;grid-row:2/6;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;overflow:auto}
+ .app>.dock{grid-column:2;grid-row:2/7;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;overflow:auto}
  .dock .pb{display:none}
  .dpos{display:block;border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
  .dpos h2{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between}
@@ -107,6 +108,12 @@ details.lv{margin:8px 0;font-size:13px}details.lv pre{white-space:pre-wrap;font-
 .msg{white-space:pre-wrap;font-size:13px;border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--warnbg)}
 .msg.bad{background:var(--redbg)}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;font-weight:400}
+.app:has(input:focus) .tks{display:none}
+.tk{display:flex;align-items:center;gap:8px;padding:4px 8px;margin:0 0 4px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tk.must{border:2px solid #e0a100}.tk canvas{width:84px;height:58px;flex:none}.tk.big canvas{width:130px;height:110px}
+.tkx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.tkx b{font-size:14px}
+.tk button{min-height:44px;padding:2px 8px;font-size:13px;font-weight:700}.tk .tkc{border:0;background:transparent;color:var(--fg);padding:2px 6px}
+.tk .buy,.tk .sell{color:#fff;border:0}.tk .buy{background:#0f9d6b}.tk .sell{background:#d6453d}
 </style>
 </head><body>
 <div class="app" id="app"><div class="mode" id="lm">載入中…</div></div>
@@ -137,7 +144,7 @@ function agg(arr,n){
   }
   return out;
 }
-function panel(cv,bars,title,L,N,P){
+function panel(cv,bars,title,L,N,P,M){
   const dk=dark(),BG=dk?'#181c23':'#f4f6f8',FG=dk?'#e8eaed':'#111',MU=dk?'#9aa3ad':'#667',UP=dk?'#2fc28d':'#0f9d6b',DN=dk?'#ef6b62':'#d6453d';
   const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
   if(!W||!H)return;
@@ -170,6 +177,8 @@ function panel(cv,bars,title,L,N,P){
     g.beginPath();g.moveTo(cx,y(x[2]));g.lineTo(cx,y(x[3]));g.stroke();
     const t=y(Math.max(x[1],x[4])),h=Math.max(1,Math.abs(y(x[1])-y(x[4])));
     g.fillRect(cx-cw*.35,t,Math.max(1,cw*.7),h);
+    const mk=(M||[]).find(v=>String(x[0]).slice(-5)===v.at&&Math.abs(x[2]-v.k[1])<.01&&Math.abs(x[3]-v.k[2])<.01);
+    if(mk){g.font='bold 13px sans-serif';g.textAlign='center';g.fillStyle=dk?'#ffd54f':'#b26a00';g.fillText('★',cx,mk.side==='多'?Math.min(H-pb-1,y(x[3])+14):Math.max(ph+8,y(x[2])-4));g.textAlign='left'}
   });
   P.forEach(p=>{
     const col=p.side==='多'?(dk?'#64b5f6':'#1565c0'):(dk?'#ef9a9a':'#b71c1c');
@@ -196,6 +205,30 @@ function panel(cv,bars,title,L,N,P){
   g.fillStyle=FG;g.font='bold 12px sans-serif';g.fillText(title,Math.max(4,W-pw-34),13);
 }
 
+
+/* 轉頭K：單獨抓出來畫。前三根變淡、那一根放大，虛線是當日極值 */
+const TK=()=>(D&&D.turns)||[],tkey=t=>'t:'+D.day+t.i;
+const tkOn=t=>t.must&&!t.dead&&!t.used;
+function kpic(cv,t){
+  const dk=dark(),UP=dk?'#2fc28d':'#0f9d6b',DN=dk?'#ef6b62':'#d6453d',dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const all=[...t.pre,t.k],lo=Math.min(...all.map(x=>x[2])),hi=Math.max(...all.map(x=>x[1])),y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),u=W/(t.pre.length+1.8);
+  all.forEach((x,n)=>{const me=n===all.length-1,w=me?u*.95:u*.5,cx=me?W-u*.8:u*(n+.5);
+    g.globalAlpha=me?1:.4;g.strokeStyle=g.fillStyle=x[3]>=x[0]?UP:DN;g.lineWidth=me?2.5:1.2;
+    g.beginPath();g.moveTo(cx,y(x[1]));g.lineTo(cx,y(x[2]));g.stroke();const a=y(Math.max(x[0],x[3])),b=Math.abs(y(x[0])-y(x[3]));g.fillRect(cx-w/2,a,w,Math.max(me?3:1.5,b))});
+  g.globalAlpha=.6;g.lineWidth=1;g.setLineDash([3,3]);g.strokeStyle=dk?'#9aa3ad':'#667';const e=y(t.side==='多'?t.k[2]:t.k[1]);g.beginPath();g.moveTo(0,e);g.lineTo(W,e);g.stroke();g.globalAlpha=1;g.setLineDash([]);
+}
+const tkState=t=>t.used?'✓ 這邊已經有單':t.dead?'已失效（極值被打穿）':t.must?(inZone(PX(),t)?'現價在領域裡，可以直接下':'現價離領域 '+(PX()>t.hi?PX()-t.hi:t.lo-PX()).toFixed(1)+' 點，掛單等它回來'):'吞噬，給你參考，不列必下';
+function tkCard(t,big){
+  return '<div class="tk '+(tkOn(t)?'must':'')+(big?' big':'')+'"><canvas data-tk="'+t.i+'"></canvas><div class="tkx"><b>'+(t.must?'★ 必下單　':'')+'M15 轉'+t.side+' '+esc(t.at)+'</b>'
+  +'<span>'+(t.kind==='吞噬'?'吞噬 '+t.body.toFixed(1):(t.side==='多'?'下影 ':'上影 ')+t.wick.toFixed(1))+' 點・當日新'+(t.side==='多'?'低 '+t.k[2]:'高 '+t.k[1]).toString()+'</span><span>'+esc(tkState(t))+'</span></div>'
+  +(tkOn(t)?'<button data-tkgo="'+t.i+'" class="'+(t.side==='多'?'buy':'sell')+'">帶入<br>做'+t.side+'</button>':'')
+  +(big?'':'<button data-dis="'+esc(tkey(t))+'" aria-label="收起來" class="tkc">✕</button>')+'</div>';
+}
+function tkCards(){const a=TK().filter(t=>!S.dismissed[tkey(t)]),l=a[a.length-1];return a.filter(t=>tkOn(t)||t===l&&!t.dead).slice(-2).reverse().map(t=>tkCard(t)).join('')}
+function tkGo(i){const t=TK().find(x=>x.i===i);if(!t)return;S.dir=t.side==='多'?'b':'s';S.sheet=null;
+  if(inZone(PX(),t)){S.em='mkt';S.pprice=''}else{S.em='pend';S.pprice=String(t.side==='多'?t.hi:t.lo)}
+  render();toast('已帶入做'+t.side+'，籌碼自己選，再按下單')}
 
 const SP=()=>(PK&&PK.quote&&PK.quote.spread)||0.3;
 const PX=()=>D&&D.bars&&D.bars.length?D.bars[D.bars.length-1][4]:0;
@@ -267,10 +300,10 @@ async function step(kind){
   if(acting||!D)return;
   if(kind==='nextday')return run(async()=>{const r=await api('nextday',{f:'txt'});if(ok(r)&&r.t.includes('── 下一頁 ──')){S.pprice='';S.stick=[];S.tf=15;return'換到下一天了'}return'還不能換日：'+r.t.replace(/^── 剛剛發生 ──\n?/,'').replace('先adv走完今天','先往前走完今天').trim()});
   if(moving){if(queue.length<4)queue.push(kind);return}
-  const from=D.idx,pre=NX[kind];NX={};
+  const from=D.idx,pre=NX[kind],nt=TK().length;NX={};
   if(pre){apply(pre);tell(pre.out);render()}else busyBtn(kind,true);
   moving=(async()=>{
-    try{const j=await fast(kind,from);if(pre)D.bars=D.bars.slice(0,from);apply(j.now);NX=j.next;if(!pre)tell(j.now.out);render()}
+    try{const j=await fast(kind,from);if(pre)D.bars=D.bars.slice(0,from);apply(j.now);NX=j.next;if(!pre)tell(j.now.out);if(TK().length>nt)queue=[];render()}
     catch(e){queue=[];moving=null;toast('這一步沒走成，已重新讀取');await load(true)}
   })();
   await moving;moving=null;if(queue.length)step(queue.shift());
@@ -328,7 +361,7 @@ function render(){
   const A=$('app'),g=gate(),r7=R7();
   const tot=(D.pos||[]).reduce((a,x)=>a+(+x.fl||0),0);
   const ae=document.activeElement,keepFocus=ae&&ae.id,fv=ae&&ae.value,fs=ae&&ae.selectionStart,fsel=ae&&ae.id?'#'+ae.id:null;
-  const wake=(D.wake||[]).join('、'),al=D.alerts||[];
+  const wake=(D.wake||[]).join('、').replace(/(必下單 )?M15 轉[多空]（[^；、]*?當日新[高低]；?/g,'').replace(/^看盤程式叫醒：$/,''),al=D.alerts||[];
   const clock=PK&&PK.clock?PK.clock:{},q=PK&&PK.quote?PK.quote:{},bt=PK&&PK.bigTrend?PK.bigTrend:{};
   const eq=D.eq&&D.eq.equity!=null?Math.round(D.eq.equity):null;
   const left=D.total&&D.idx?D.total-D.idx:null;
@@ -342,8 +375,9 @@ function render(){
   +(()=>{const items=S.stick.slice();if(wake&&!al.length&&!/睡滿|慢慢走/.test(wake))items.push({k:'w:'+wake+D.idx,t:ev(wake),lv:''});al.forEach(x=>items.push({k:'a:'+x.text,t:x.text.replace('還沒下第一張：第一張250（順大盤勢可300）','還沒下單'),lv:x.lv}));
     const vis=items.filter(x=>!S.dismissed[x.k]);
     return vis.length?'<div class="alerts">'+vis.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.t)+'</span><button data-dis="'+esc(x.k)+'" aria-label="收掉">✕</button></div>').join('')+'</div>':''})()
+  +'<div class="tks">'+tkCards()+'</div>'
   +'<div class="chart"><canvas id="cv"></canvas></div>'
-  +'<div class="tf">'+[['1分',1],['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+'</div>'
+  +'<div class="tf">'+[['1分',1],['5分',5],['15分',15],['1小時',60]].map(([n,v])=>'<button data-tf="'+v+'" class="'+(S.tf===v?'on':'')+'">'+n+'</button>').join('')+(TK().length?'<button id="tkb">★ '+TK().length+'</button>':'')+'</div>'
   +'<div class="dock">'
   +'<div class="prow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr 1.2fr"><button data-st="1">+1分</button><button data-st="5">+5分</button><button data-st="15">+15分</button><button id="nx">⏭ 下個事件</button><button id="nd">下一天▶</button></div>'
   +'<div class="dk"><div class="seg"><button data-dir="b" class="'+(S.dir==='b'?'on':'')+'">做多</button><button data-dir="s" class="'+(S.dir==='s'?'on':'')+'">做空</button></div>'
@@ -362,18 +396,20 @@ function render(){
     +'<button data-mo="look?f=txt">考生這一頁（文字）</button><button id="m_svg">考生這一頁（圖）</button><button data-mo="diarylog">看盤紀錄</button>'
     +'<button data-mo="view">文字現況</button><button data-mo="help">規則</button><button data-mo="final">總結</button><button data-mo="audit">稽核</button><button id="m_cp">複製整份紀錄</button><button id="m_re">重新整理</button></div>'
     +'<div id="mo" style="white-space:pre-wrap;font-size:12px;margin-top:8px;max-height:52vh;overflow:auto">'+esc(S.moreOut)+'</div></div></div>':'')
+  +(S.sheet==='tk'?'<div class="sheet" id="sh"><div><h2>今天的轉頭K <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2>'+TK().slice().reverse().map(t=>tkCard(t,true)).join('')+'</div></div>':'')
   +(S.sheet==='pos'?'<div class="sheet" id="sh"><div><h2>手上的單 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2>'+posList()+'</div></div>':'')
   +(S.sheet==='memo'?'<div class="sheet" id="sh"><div><h2>🚩 這裡卡住 <button id="shx" style="float:right;min-height:30px;padding:2px 12px">✕ 關閉</button></h2><div class="mute" style="font-size:13px;margin-bottom:6px">'+esc(D.day)+' '+esc(D.t)+'價 '+PX().toFixed(2)+'。寫一句就好，時間、價位、當時的單會一起存。</div><textarea id="mt" style="width:100%;font-size:16px;min-height:90px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-family:inherit">'+esc(S.memo||'')+'</textarea><button id="msend" class="bigbtn buy" style="width:100%;min-height:46px;margin-top:6px">存起來</button></div></div>':'');
   if(fsel){const e=document.querySelector(fsel);if(e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&e.type!=='checkbox'){e.focus();try{if(fv!=null)e.value=fv;e.setSelectionRange(fs,fs)}catch(x){}}}
   requestAnimationFrame(draw);bind();
 }
 function draw(){
+  if(D)document.querySelectorAll('canvas[data-tk]').forEach(c=>{const t=TK().find(x=>x.i===+c.dataset.tk);if(t)kpic(c,t)});
   const cv=$('cv');if(!cv||!D)return;
   const cur=D.bars||[];
   const P=(D.pos||[]).concat((D.pend||[]).map(o=>({id:o.id,side:o.side,lots:o.lots||0,entry:o.entry,stop:o.stop})));
   if(S.tf===1)panel(cv,cur,'M1',D.doms||[],90,P);
   else if(S.tf===5)panel(cv,agg(cur,5),'M5',D.doms||[],70,P);
-  else if(S.tf===15)panel(cv,(D.prev||[]).concat(agg(cur,15)),'M15',D.doms||[],64,P);
+  else if(S.tf===15)panel(cv,(D.prev||[]).concat(agg(cur,15)),'M15',D.doms||[],64,P,TK());
   else panel(cv,(D.h1||[]).concat(agg(cur,60)),'H1',D.doms||[],60,P);
 }
 function updGate(){
@@ -390,6 +426,8 @@ function bind(){
   if($('pp'))$('pp').oninput=e=>{S.pprice=e.target.value.replace(/[^\d.]/g,'');updGate()};
   q('[data-st]',b=>b.onclick=()=>step(+b.dataset.st));
   if($('nx'))$('nx').onclick=jumpEvent;
+  if($('tkb'))$('tkb').onclick=()=>{S.sheet='tk';render()};
+  q('[data-tkgo]',b=>b.onclick=()=>tkGo(+b.dataset.tkgo));
   if($('nd'))$('nd').onclick=()=>step('nextday');
   if($('go'))$('go').onclick=go;
   if($('bl'))$('bl').onclick=()=>{S.sheet='feed';S.unread=0;render()};
