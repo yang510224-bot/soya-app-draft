@@ -120,6 +120,8 @@ details.lv{margin:8px 0;font-size:13px}details.lv pre{white-space:pre-wrap;font-
 .opp{display:grid;gap:4px;margin-bottom:6px;font-size:14px;font-weight:600}
 .opp div{padding:6px 10px;border-radius:8px;background:var(--btn);border-left:4px solid var(--up)}
 .opp div.s{border-left-color:var(--dn)}
+.opp div.h{border-left-color:#b7791f;background:var(--warnbg);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.opp div.h button{min-height:34px;padding:2px 14px;font-weight:700}
 </style>
 </head><body>
 <div class="app" id="app"><div class="mode" id="lm">載入中…</div></div>
@@ -320,8 +322,8 @@ async function step(kind){
   await moving;moving=null;if(queue.length)step(queue.shift());
 }
 /* 跳到機會：方向先幫忙選好；剛開盤 K 棒太少就先看 15 分 */
-function aim(k){if(!J||!D)return;const w=(D.opp&&D.opp.why||[])[0];if(w){S.dir=w.side==='多'?'b':'s';S.pprice=''}if(k==='j')S.tf=D.idx<120?15:5}
-function busyBtn(k,on){const b=k==='e'?$('nx'):J?$(k==='j'?'jn':'j1'):document.querySelector('[data-st="'+k+'"]');if(b){b.disabled=on;if(k==='e'||k==='j')b.textContent='找機會中…'}}
+function aim(k){if(!J||!D)return;const w=(D.opp&&D.opp.why||[]).find(x=>x.side);if(w){S.dir=w.side==='多'?'b':'s';S.pprice=''}if(k==='j')S.tf=D.idx<120?15:5}
+function busyBtn(k,on){const b=k==='e'?$('nx'):J?$(k==='j'?'jn':'j'+k):document.querySelector('[data-st="'+k+'"]');if(b){b.disabled=on;if(k==='e'||k==='j')b.textContent='找機會中…'}}
 function tell(out){const h=String(out||'').trim();stick(h);const w=why(h);if(w&&!/^睡滿/.test(w))note(vt(h)+w)}
 async function run(fn){
   queue=[];acting=true;if(moving)await moving;let msg='',err=null;
@@ -420,7 +422,8 @@ const r7done=()=>!!R7().done;
 function jrow(){
   const o=D.opp||{in:false,why:[]};
   if(over())return '<div class="mode">這個月走完了。</div>';
-  const w=o.why.length?'<div class="opp">'+o.why.map(x=>'<div class="'+(x.side==='多'?'l':'s')+'">'+esc(x.t)+'</div>').join('')+'</div>':'';
+  const w=o.why.length?'<div class="opp">'+o.why.map(x=>x.k==='hold'?'<div class="h"><span>'+esc(x.t)+'</span><button data-mng="1">收單</button></div>':'<div class="'+(x.side==='多'?'l':'s')+'">'+esc(x.t)+'</div>').join('')+'</div>':'';
+  if((D.pos||[]).length||(D.pend||[]).length)return w+'<div class="prow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1.7fr"><button id="j1" class="jb2">走1分</button><button id="j5" class="jb2">5分</button><button id="j15" class="jb2">15分</button><button id="jn" class="jb" style="font-size:15px">下一個機會 ⏭</button></div>';
   if(!o.in)return w+'<div class="prow" style="display:grid"><button id="jn" class="jb">下一個機會 ⏭</button></div>';
   return w+'<div class="prow" style="display:grid;grid-template-columns:1.6fr 1fr"><button id="j1" class="jb">走 1 分</button><button id="jn" class="jb2">放掉，下一個機會 ⏭</button></div>';
 }
@@ -450,7 +453,7 @@ function bind(){
   q('[data-st]',b=>b.onclick=()=>step(+b.dataset.st));
   if($('nx'))$('nx').onclick=jumpEvent;
   if($('jn'))$('jn').onclick=()=>step('j');
-  if($('j1'))$('j1').onclick=()=>step(1);
+  [1,5,15].forEach(n=>{if($('j'+n))$('j'+n).onclick=()=>step(n)});q('[data-mng]',b=>b.onclick=()=>{S.sheet='pos';render()});
   if($('tkb'))$('tkb').onclick=()=>{S.sheet='tk';render()};
   q('[data-tkgo]',b=>b.onclick=()=>tkGo(+b.dataset.tkgo));
   if($('nd'))$('nd').onclick=()=>step('nextday');
