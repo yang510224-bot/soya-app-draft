@@ -209,14 +209,15 @@ function lotPreview(){
   const en=S.em==='mkt'?(S.dir==='b'?PX()+SP():PX()):(+S.pprice||edgePx());
   return en?SOYA.lotsFor(+S.chip||0,en,+z.sl):null;
 }
-/* 這張能用多少籌碼：第一張只能250，順大盤勢才可300；補單用200／250 */
-function chips(){const sd=SD(S.dir),sh=R7().shots[sd]||{},m=String((PK&&PK.bigTrend&&PK.bigTrend.module)||''),tr=m.startsWith('上漲')?'多':m.startsWith('下跌')?'空':'';return sh.use==='補單'?['250','200']:tr===sd?['250','300']:['250']}
+/* 單邊一天 500，怎麼分、下幾張都自己決定，用完為止 */
+const leftOf=sd=>Math.max(0,Math.floor(((D&&D.chips||{})[sd]??500)+0.01));
+function chips(){const l=leftOf(SD(S.dir)),o=[500,400,300,250,200,150,100,50].filter(v=>v<=l);if(l>=10&&!o.includes(l))o.unshift(l);return o.map(String)}
 function gate(){
-  const side=SD(S.dir),sh=R7().shots[side]||{},px=PX();
+  const side=SD(S.dir),px=PX();
   if(!T)return{ok:false,t:'網址要帶 ?t=通行碼 才能用。'};
   if(!D)return{ok:false,t:'載入中…'};
   if(R7().done)return{ok:false,t:'這場已經結卷。'};
-  if(!sh.use)return{ok:false,t:side+'邊'+(sh.text||'今天不能進')+'。要保護賺錢的單用「對鎖」'};
+  if(leftOf(side)<10)return{ok:false,t:side+'邊今天 500 已經用完'};
   if(S.em==='mkt'&&!zones().some(z=>inZone(px,z)))return{ok:false,t:'現價不在'+side+'領域裡，不能市價；改掛單，或等價格進來'};
   if(S.em==='pend'){
     const v=+S.pprice;if(!(v>0))return{ok:false,t:'掛單要填價位（預設是領域邊緣）。'};
@@ -224,7 +225,7 @@ function gate(){
     if(!zones().some(z=>inZone(v,z)))return{ok:false,t:'掛單價不在'+side+'領域裡，會被拒絕。'};
   }
   const lot=lotPreview();
-  return{ok:true,t:'這張算：'+(sh.use==='獨立'?side+'邊今天唯一一次獨立進場'+(chips().length<2?'（逆大盤，只能250）':''):side+'邊補單（不算新的一發）')+(lot?'；手數約 '+lot.toFixed(2):'')+'；止損系統自動放'};
+  return{ok:true,t:(lot?'手數約 '+lot.toFixed(2)+'；':'')+'下完'+side+'邊還剩 $'+(leftOf(side)-S.chip)+'；止損系統自動放'};
 }
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}
 const FK='feed_'+T.slice(0,6);
@@ -323,7 +324,7 @@ function posList(){
 function render(){
   if(!D)return;
   if(S.em==='pend'&&!S.pprice&&edgePx()!=null)S.pprice=String(edgePx());
-  if(!chips().includes(S.chip))S.chip='250';
+  {const o=chips();if(!o.includes(S.chip))S.chip=o.includes('250')?'250':(o[0]||'0')}
   const A=$('app'),g=gate(),r7=R7();
   const tot=(D.pos||[]).reduce((a,x)=>a+(+x.fl||0),0);
   const ae=document.activeElement,keepFocus=ae&&ae.id,fv=ae&&ae.value,fs=ae&&ae.selectionStart,fsel=ae&&ae.id?'#'+ae.id:null;
@@ -335,10 +336,10 @@ function render(){
   '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📝 R007</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
   +'<button id="fl" style="padding:4px 8px" aria-label="記一句哪裡卡住">🚩</button><button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+(S.unread>99?'99+':S.unread)+'</b>':'')+'</button></div>'
   +'<div class="hd"><div class="stat"><span class="day">'+esc(D.day)+' '+esc(D.t)+'</span>　盤型 '+esc(bt.module||'—')+'　<span class="mute" style="font-weight:400;font-size:12px">'+esc(String(clock.session||'').replace(/\(.*/,''))+(q.rangeUsedPct!=null?' 已走'+q.rangeUsedPct+'%':'')+'</span>'
-  +'<div class="one" style="font-size:12px">多'+esc(r7.shots['多'].text)+'｜空'+esc(r7.shots['空'].text)+(left!=null?'　<span class="mute" style="font-weight:400">離換日 '+Math.floor(left/60)+'時'+(left%60)+'分</span>':'')+'</div></div>'
+  +'<div class="one" style="font-size:12px">籌碼　多剩 $'+leftOf('多')+'｜空剩 $'+leftOf('空')+(left!=null?'　<span class="mute" style="font-weight:400">離換日 '+Math.floor(left/60)+'時'+(left%60)+'分</span>':'')+'</div></div>'
   +(r7.done?'<div class="mode">這場已經結卷。按 ⋯ 看總結、對帳。</div>':'')
   +'</div>'
-  +(()=>{const items=S.stick.slice();if(wake&&!al.length&&!/睡滿|慢慢走/.test(wake))items.push({k:'w:'+wake+D.idx,t:ev(wake),lv:''});al.forEach(x=>items.push({k:'a:'+x.text,t:x.text,lv:x.lv}));
+  +(()=>{const items=S.stick.slice();if(wake&&!al.length&&!/睡滿|慢慢走/.test(wake))items.push({k:'w:'+wake+D.idx,t:ev(wake),lv:''});al.forEach(x=>items.push({k:'a:'+x.text,t:x.text.replace('還沒下第一張：第一張250（順大盤勢可300）','還沒下單'),lv:x.lv}));
     const vis=items.filter(x=>!S.dismissed[x.k]);
     return vis.length?'<div class="alerts">'+vis.map(x=>'<div class="al '+(x.lv==='big'?'red':'')+'"><span>'+esc(x.t)+'</span><button data-dis="'+esc(x.k)+'" aria-label="收掉">✕</button></div>').join('')+'</div>':''})()
   +'<div class="chart"><canvas id="cv"></canvas></div>'
