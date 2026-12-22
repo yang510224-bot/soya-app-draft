@@ -139,7 +139,7 @@ const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem('r7_'+k);loca
 let D=null,PK=null,busy=false,acting=false;
 const S={dir:'b',chip:'250',em:'mkt',pprice:'',tf:5,more:{},sheet:null,feed:[],unread:0,moreOut:'',dismissed:{},stick:[]};
 const SD=s=>s==='b'?'多':'空',J=/^r10/.test(T); /* r10＝一個月快走：平常只有「下一個機會」，進了機會才一分鐘一分鐘走 */
-if(J)S.tf=15;
+if(J)S.tf=60;
 const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
 
 /* M1 依時鐘對齊合成（5分對 :00/:05…、15分對 :00/:15…、1小時對整點） */
@@ -311,7 +311,7 @@ const vt=h=>{const m=/→(\d\d:\d\d)/.exec(h||'');return m?m[1]+' ':''};
 function stick(h){const w=why(h);if(/成交|止損|被掃|類保本|出場|平倉|撤單/.test(w)){S.stick.unshift({k:'s:'+rid(),t:vt(h)+w,lv:'big'});S.stick=S.stick.slice(0,6)}}
 async function step(kind){
   if(acting||!D)return;
-  if(kind==='nextday')return run(async()=>{const r=await api('nextday',{f:'txt'});if(ok(r)&&r.t.includes('── 下一頁 ──')){S.pprice='';S.stick=[];S.tf=15;return'換到下一天了'}return'還不能換日：'+r.t.replace(/^── 剛剛發生 ──\n?/,'').replace('先adv走完今天','先往前走完今天').trim()});
+  if(kind==='nextday')return run(async()=>{const r=await api('nextday',{f:'txt'});if(ok(r)&&r.t.includes('── 下一頁 ──')){S.pprice='';S.stick=[];S.tf=J?60:15;return'換到下一天了'}return'還不能換日：'+r.t.replace(/^── 剛剛發生 ──\n?/,'').replace('先adv走完今天','先往前走完今天').trim()});
   if(moving){if(kind!=='j'&&queue.length<4)queue.push(kind);return}
   const from=D.idx,pre=NX[kind],nt=TK().filter(t=>t.must).length;NX={};
   if(pre){apply(pre);aim(kind);tell(pre.out);render()}else busyBtn(kind,true);
@@ -321,8 +321,8 @@ async function step(kind){
   })();
   await moving;moving=null;if(queue.length)step(queue.shift());
 }
-/* 跳到機會：方向先幫忙選好；剛開盤 K 棒太少就先看 15 分 */
-function aim(k){if(!J||!D)return;const w=(D.opp&&D.opp.why||[]).find(x=>x.side);if(w){S.dir=w.side==='多'?'b':'s';S.pprice=''}if(k==='j')S.tf=D.idx<120?15:5}
+/* 跳到機會：方向先幫忙選好。圖不自動切，預設 1 小時 */
+function aim(k){if(!J||!D)return;const w=(D.opp&&D.opp.why||[]).find(x=>x.side);if(w){S.dir=w.side==='多'?'b':'s';S.pprice=''}}
 function busyBtn(k,on){const b=k==='e'?$('nx'):J?$(k==='j'?'jn':'j'+k):document.querySelector('[data-st="'+k+'"]');if(b){b.disabled=on;if(k==='e'||k==='j')b.textContent='找機會中…'}}
 function tell(out){const h=String(out||'').trim();stick(h);const w=why(h);if(w&&!/^睡滿/.test(w))note(vt(h)+w)}
 async function run(fn){
@@ -422,7 +422,8 @@ const r7done=()=>!!R7().done;
 function jrow(){
   const o=D.opp||{in:false,why:[]};
   if(over())return '<div class="mode">這個月走完了。</div>';
-  const w=o.why.length?'<div class="opp">'+o.why.map(x=>x.k==='hold'?'<div class="h"><span>'+esc(x.t)+'</span><button data-mng="1">收單</button></div>':'<div class="'+(x.side==='多'?'l':'s')+'">'+esc(x.t)+'</div>').join('')+'</div>':'';
+  const w=o.why.length?'<div class="opp">'+o.why.map(x=>x.k==='sess'?'<div class="h"><span>'+esc(x.t)+'</span></div>':x.k==='hold'?'<div class="h"><span>'+esc(x.t)+'</span><button data-mng="1">收單</button></div>':'<div class="'+(x.side==='多'?'l':'s')+'">'+esc(x.t)+'</div>').join('')+'</div>':'';
+  if(D.idx>=D.total)return w+'<div class="prow" style="display:grid"><button id="nd" class="jb">'+esc(D.day)+' 收盤了，換到下一天 ▶</button></div>';
   if((D.pos||[]).length||(D.pend||[]).length)return w+'<div class="prow" style="display:grid;grid-template-columns:1fr 1fr 1fr 1.7fr"><button id="j1" class="jb2">走1分</button><button id="j5" class="jb2">5分</button><button id="j15" class="jb2">15分</button><button id="jn" class="jb" style="font-size:15px">下一個機會 ⏭</button></div>';
   if(!o.in)return w+'<div class="prow" style="display:grid"><button id="jn" class="jb">下一個機會 ⏭</button></div>';
   return w+'<div class="prow" style="display:grid;grid-template-columns:1.6fr 1fr"><button id="j1" class="jb">走 1 分</button><button id="jn" class="jb2">放掉，下一個機會 ⏭</button></div>';
