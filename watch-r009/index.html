@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>R009 AI 旁觀</title>
+<style>
+:root{color-scheme:light;--bg:#f3f4f6;--card:#fff;--fg:#14181f;--mute:#667085;--line:#dfe3e9;--up:#0b8a5d;--dn:#cf3a32;--btn:#eef0f4;--zl:rgba(40,100,200,.16);--zs:rgba(214,69,61,.15);--zlb:#2864c8;--grid:#e8ebf0;--mark:#a65f00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1116;--card:#181c23;--fg:#e8ebf0;--mute:#96a0b0;--line:#2a303a;--up:#2fc28d;--dn:#f0746b;--btn:#242a34;--zl:rgba(100,150,240,.22);--zs:rgba(239,100,95,.2);--zlb:#7fb0ff;--grid:#232933;--mark:#ffc861}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;display:grid;gap:10px}
+main>*{min-width:0}
+button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:4px 10px;cursor:pointer}
+button.on{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.top>div{min-width:0}.top>div:last-child{flex:none}
+.top h1{margin:0;font-size:17px;line-height:1.35}
+.sum{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-align:right}
+.days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.days button{flex:none;min-width:62px;line-height:1.25;padding:5px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.days small{display:block;font-size:12px;font-weight:600}
+.days button.on small{color:inherit}
+.bar{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.seg{display:flex;gap:4px}.seg button{min-height:32px;padding:2px 10px;font-size:13px}
+canvas{display:block;width:100%;height:min(54vh,430px);touch-action:pan-y}
+.play{display:flex;gap:8px;align-items:center;margin-top:6px}
+.play input{flex:1;min-width:0;accent-color:var(--fg);height:34px}
+.play span{font-variant-numeric:tabular-nums;font-weight:600;min-width:44px;text-align:right}
+.desks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.desks b{display:flex;justify-content:space-between;gap:6px}
+.dot{font-size:12px;font-weight:600;border-radius:99px;padding:0 8px;background:var(--fg);color:var(--card);align-self:center}
+h2{font-size:15px;margin:0 0 6px}
+.od{padding:8px 0;border-top:1px solid var(--line)}.od:first-of-type{border-top:0}
+.od .h{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.od .d{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px}
+.fd{display:grid;grid-template-columns:46px 1fr;gap:8px;padding:4px 0;font-size:14px}.fd span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+#msg{padding:26px 12px;text-align:center}
+</style></head>
+<body><main id="m"><div class="card" id="msg">載入中…</div></main>
+<script>
+'use strict';
+/* 只看不動。旁觀碼只從網址 ?t= 讀，不寫在程式裡 */
+const Q=new URLSearchParams(location.search),T=Q.get('t')||'',API='https://diwegqcqbgoaydjnebjn.supabase.co/functions/v1/obs-r009/'+encodeURIComponent(T);
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=(v,p=1)=>(v>0&&p?'+':v<0?'−':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US'),cls=v=>v>0?'up':v<0?'dn':'mute';
+let D=null,follow=true,day=null,tf=15,at=null,timer=null,fails=0;
+async function load(force){
+  if(!T){$('msg').textContent='網址少了旁觀碼，請用附件裡那個完整網址打開。';return}
+  try{
+    const u=new URL(API);if(!follow&&day!==null)u.searchParams.set('day',day);if(D&&!force)u.searchParams.set('rev',D.rev);
+    const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status===404?'旁觀碼不對':'讀不到');const j=await r.json();fails=0;
+    if(j.same){if($('st'))$('st').textContent=state();return}
+    if(!j.on){$('m').innerHTML='<div class="card" id="msg">'+(j.hold?'還沒開考。':'已經開放，考生還沒打開第一頁。')+'</div>';return}
+    const end=!D||at===null||at>=D.bars.length;D=j;if(follow)day=j.di;if(end)at=null;else at=Math.min(at,j.bars.length);shell();
+  }catch(e){fails++;if(!D&&$('msg'))$('msg').textContent=e.message+'，會自動再試。';else if($('st')&&fails>1)$('st').textContent='連線不穩，畫面是剛才的'}
+}
+const ago=()=>{const s=Math.max(0,(Date.now()-new Date(D.now.at))/1e3);return s<60?'剛剛更新':s<3600?Math.floor(s/60)+' 分鐘前更新':Math.floor(s/3600)+' 小時前更新'};
+const state=()=>D.now.end?'考試結束':'走到第 '+(D.now.di+1)+' 天 '+D.now.t+'，等'+(D.now.turn.join('、')||'裁決')+'・'+ago();
+const N=()=>at===null?D.bars.length:at;
+const act=l=>l?'第 '+(l.di+1)+' 天　'+esc(l.c)+(l.a.size?' $'+esc(l.a.size):'')+(l.a.side?'（'+esc(l.a.side)+'單）':'')+(l.a.lots?' '+esc(l.a.lots)+' 手':''):'還沒動作';
+function shell(){
+  const tot=D.cash+D.float,ds=[...document.querySelectorAll('.days')][0],sx=ds?ds.scrollLeft:null;
+  $('m').innerHTML='<div class="top"><div><h1>R009 AI 考場・旁觀</h1><div class="mute" id="st" style="font-size:13px">'+esc(state())+'</div></div><div><div class="sum '+cls(tot)+'">'+usd(tot)+'</div><div class="mute" style="font-size:12px;text-align:right">入袋 '+usd(D.cash)+'<br>手上 '+usd(D.float)+'</div></div></div>'
+  +'<div class="days">'+Array.from({length:D.total},(_,k)=>'<button data-d="'+k+'" class="'+(k===D.di?'on':'')+'" '+(k>D.now.di?'disabled style="opacity:.4"':'')+'>第'+(k+1)+'天<small class="'+(k<=D.now.di?cls(D.byDay[k]):'')+'">'+(k<=D.now.di?usd(D.byDay[k]):'－')+'</small></button>').join('')+'</div>'
+  +'<div class="card"><div class="bar"><b>第 '+(D.di+1)+' 天　'+esc(D.module)+'</b><div class="seg">'+[[1,'1分'],[5,'5分'],[15,'15分']].map(([v,n])=>'<button data-tf="'+v+'" class="'+(tf===v?'on':'')+'">'+n+'</button>').join('')+'</div></div><canvas id="cv" role="img" aria-label="當天走勢、領域和進出場位置"></canvas>'
+  +'<div class="play"><button id="pl" aria-label="重播這一天">▶ 重播</button><input id="sl" type="range" min="1" max="'+D.bars.length+'" value="'+N()+'" aria-label="拖動看當天的時間"><span id="tm"></span></div></div>'
+  +'<div class="desks"><div class="card"><b>新單桌'+(D.now.turn.includes('新單桌')&&!D.now.end?'<span class="dot">思考中</span>':'')+'</b><div class="mute" style="font-size:13px">'+act(D.last.new)+'</div></div><div class="card"><b>活單桌'+(D.now.turn.includes('活單桌')&&!D.now.end?'<span class="dot">思考中</span>':'')+'</b><div class="mute" style="font-size:13px">'+act(D.last.live)+'</div></div></div>'
+  +'<div class="card" id="od"></div><div class="card" id="fd"></div>';
+  const nb=document.querySelector('.days'),on=nb.querySelector('.on');nb.scrollLeft=sx===null?on.offsetLeft-nb.clientWidth/2:sx;
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{stop();day=+b.dataset.d;follow=day===D.now.di;at=null;load(true)});
+  document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf=+b.dataset.tf;shell()});
+  $('sl').oninput=e=>{stop();at=+e.target.value;if(at>=D.bars.length)at=null;paint()};
+  $('pl').onclick=()=>{if(timer){stop();return}at=at===null||at>=D.bars.length?30:at;$('pl').textContent='❚❚ 暫停';timer=setInterval(()=>{at+=tf===1?1:5;if(at>=D.bars.length){at=null;stop()}$('sl').value=N();paint()},120)};
+  if(timer)$('pl').textContent='❚❚ 暫停';paint();
+}
+function stop(){clearInterval(timer);timer=null;if($('pl'))$('pl').textContent='▶ 重播'}
+const born=o=>o.di<D.di||(o.di===D.di&&o.i<=N()),dead=o=>o.end&&(o.end.di<D.di||(o.end.di===D.di&&o.end.i<=N()));
+function paint(){
+  const n=N();$('tm').textContent=D.bars[n-1][0];draw(n);
+  const here=D.orders.filter(o=>born(o)&&!(o.end&&o.end.di<D.di)),live=D.di===D.now.di&&at===null;
+  $('od').innerHTML='<h2>這一天的單</h2>'+(here.length?here.slice().reverse().map(o=>{
+    const ex=o.ex.filter(e=>e.di<D.di||(e.di===D.di&&e.i<=n)),got=ex.reduce((a,e)=>a+e.g,0),px=D.bars[n-1][4],lots=o.lots0-ex.reduce((a,e)=>a+e.lots,0),op=lots>.004,f=op?((o.side==='多'?px-o.entry:o.entry-px-.3)*lots*100):0,v=got+f;
+    return '<div class="od"><div class="h"><span>#'+o.id+' '+(o.lock?'鎖腿（鎖 #'+o.lock+'）':'做'+o.side)+' '+o.lots0.toFixed(2)+' 手'+(ex.some(e=>e.why==='類保本')?'<span class="tag">已類保本</span>':'')+(o.di<D.di?'<span class="tag">過夜單</span>':'')+(op?'':'<span class="tag">結束</span>')+'</span><span class="'+cls(v)+'">'+usd(v)+'</span></div><div class="d">'+(o.di<D.di?'第'+(o.di+1)+'天':'')+o.at+' '+esc(o.type==='鎖'?'對鎖':o.type)+'進 '+o.entry.toFixed(2)+'・止損 '+(live&&op?o.stop:o.sl).toFixed(2)+(o.risk?'・押 $'+o.risk:'')+'</div>'+ex.map(e=>'<div class="d">'+(e.di<D.di?'第'+(e.di+1)+'天 ':e.di===D.di?D.bars[Math.min(e.i,D.bars.length)-1][0]+' ':'')+esc(e.why)+' '+e.lots.toFixed(2)+' 手 @ '+e.px.toFixed(2)+'　<span class="'+cls(e.g)+'">'+usd(e.g)+'</span></div>').join('')+(op?'<div class="d">還拿著 '+lots.toFixed(2)+' 手</div>':'')+'</div>'}).join(''):'<div class="mute">到這個時間還沒有單。</div>')
+  +(live&&D.wait.length?'<div class="od"><div class="d">掛單中：'+D.wait.map(q=>'#'+q.id+' '+esc(q.type)+(q.side?' '+esc(q.side):'')+(q.px?' '+q.px.toFixed(2):'')).join('、')+'</div></div>':'');
+  const F=D.feed.filter(f=>f.i<=n&&!['next','pass'].includes(f.raw)&&!['order','day','lockord'].includes(f.kind)),w=f=>f.kind==='act'?(f.role==='new'?'新單桌：':'活單桌：')+esc(f.c)+(f.a&&f.a.type?' '+esc(f.a.type):'')+(f.a&&f.a.size?' $'+esc(f.a.size):'')+(f.a&&f.a.side?' '+esc(f.a.side)+'單':'')+(f.a&&f.a.px?' '+esc(f.a.px):'')+(f.a&&f.a.id?' #'+esc(f.a.id):'')+(f.a&&f.a.lots?' '+esc(f.a.lots)+' 手':''):f.kind==='fill'?'#'+f.d.id+' 做'+esc(f.d.side)+' 成交 '+f.d.entry.toFixed(2)+'，'+f.d.lots+' 手':f.kind==='keep'?'#'+f.d.id+' 自動類保本 '+f.d.px.toFixed(2):f.kind==='lock'?'#'+f.d.pair+' 被鎖住（鎖腿 #'+f.d.id+'）':f.kind==='void'?'#'+f.d.id+' 作廢：'+esc(f.d.why):f.kind==='return'?'#'+f.d.id+' 退回：'+esc(f.d.why):esc(f.kind);
+  $('fd').innerHTML='<h2>這一天發生的事</h2>'+(F.length?F.slice().reverse().map(f=>'<div class="fd"><span>'+D.bars[Math.max(1,Math.min(f.i,D.bars.length))-1][0]+'</span><span>'+w(f)+'</span></div>').join(''):'<div class="mute">目前只有看盤，還沒動手。</div>');
+}
+function agg(a,n){const o=[];a.forEach((x,i)=>{const k=Math.floor((+x[0].slice(0,2)*60+ +x[0].slice(3))/n),l=o[o.length-1];if(!l||l.k!==k)o.push({k,s:i+1,e:i+1,t:x[0],o:x[1],h:x[2],l:x[3],c:x[4]});else{l.e=i+1;l.h=Math.max(l.h,x[2]);l.l=Math.min(l.l,x[3]);l.c=x[4]}});return o}
+function draw(n){
+  const cv=$('cv'),W=cv.clientWidth,H=cv.clientHeight,R=devicePixelRatio||1,cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue('--'+k).trim();if(!W)return;
+  cv.width=W*R;cv.height=H*R;const g=cv.getContext('2d');g.scale(R,R);g.fillStyle=C('card');g.fillRect(0,0,W,H);
+  const all=agg(D.bars.slice(0,n),tf),cap=tf===15?96:tf===5?90:80,b=all.slice(-cap),PW=50,PB=20,PT=8,s0=b[0].s,slots=Math.min(cap,Math.max(48,b.length+3)),cw=(W-PW)/slots;
+  const X=i=>{let k=b.findIndex(q=>i<=q.e);if(k<0)k=b.length-1;return i<s0?0:k*cw+cw/2};
+  let lo=Math.min(...b.map(q=>q.l)),hi=Math.max(...b.map(q=>q.h));const O=D.orders.filter(o=>born(o)&&!(o.end&&(o.end.di<D.di||(o.end.di===D.di&&o.end.i<s0))));
+  O.forEach(o=>{if(!dead(o)){lo=Math.min(lo,Math.max(o.stop,lo-15));hi=Math.max(hi,Math.min(o.stop,hi+15))}});const pad=(hi-lo)*.05+.5;lo-=pad;hi+=pad;const Y=v=>PT+(hi-v)/(hi-lo)*(H-PT-PB);
+  g.font='11px sans-serif';for(let k=0;k<5;k++){const v=lo+(hi-lo)*(k+.5)/5,y=Y(v);g.strokeStyle=C('grid');g.beginPath();g.moveTo(0,y);g.lineTo(W-PW,y);g.stroke();g.fillStyle=C('mute');g.fillText(v.toFixed(1),W-PW+5,y+4)}
+  const lab=[];D.zones.filter(z=>z.a<=n&&(z.b===null||z.b>s0)&&z.hi>lo&&z.lo<hi).forEach(z=>{const x0=z.a<=s0?0:X(z.a)-cw/2,x1=z.b===null||z.b>n?W-PW:X(z.b),y0=Math.max(PT,Y(z.hi)),y1=Math.min(H-PB,Y(z.lo)),L=z.side==='多';g.fillStyle=C(L?'zl':'zs');g.fillRect(x0,y0,Math.max(2,x1-x0),y1-y0);lab.push([x0+4,Math.min(y1-3,y0+12),z.n.replace('必下單·','★').replace('領域',''),L?'zlb':'dn'])});
+  b.forEach((q,k)=>{const x=k*cw+cw/2,u=q.c>=q.o;g.strokeStyle=g.fillStyle=C(u?'up':'dn');g.lineWidth=1;g.beginPath();g.moveTo(x,Y(q.h));g.lineTo(x,Y(q.l));g.stroke();const t=Y(Math.max(q.o,q.c)),w=Math.max(1,cw*.68);g.fillRect(x-w/2,t,w,Math.max(1,Math.abs(Y(q.o)-Y(q.c))))});
+  const used=[];lab.forEach(([x,y,t,c])=>{while(used.some(u=>Math.abs(u[1]-y)<12&&Math.abs(u[0]-x)<90))y+=12;used.push([x,y]);const wd=g.measureText(t).width;g.fillStyle=C('card');g.globalAlpha=.8;g.fillRect(x-2,y-10,wd+4,13);g.globalAlpha=1;g.fillStyle=C(c);g.fillText(t,x,y)});
+  O.forEach(o=>{const c=C(o.side==='多'?'zlb':'dn'),x=o.di<D.di?0:X(o.i),y=Y(o.entry),ex=o.ex.filter(e=>e.di===D.di&&e.i<=n),xe=dead(o)?X(o.end.i):X(n);
+    g.strokeStyle=c;g.lineWidth=1.5;g.setLineDash([]);g.beginPath();g.moveTo(x,y);g.lineTo(xe,y);g.stroke();if(!dead(o)){g.setLineDash([4,4]);g.beginPath();g.moveTo(x,Y(o.stop));g.lineTo(W-PW,Y(o.stop));g.stroke();g.setLineDash([])}
+    if(o.di===D.di){const s=o.side==='多'?1:-1;g.fillStyle=c;g.beginPath();g.moveTo(x,y+2*s);g.lineTo(x-6,y+13*s);g.lineTo(x+6,y+13*s);g.fill();g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('#'+o.id,Math.max(12,Math.min(W-PW-12,x)),y+(s>0?25:-16));g.textAlign='left';g.font='11px sans-serif'}
+    ex.forEach(e=>{const xx=X(e.i),yy=Y(e.px);g.fillStyle=C(e.g>=0?'up':'dn');g.strokeStyle=C('card');g.lineWidth=2;g.beginPath();g.arc(xx,yy,5,0,7);g.fill();g.stroke()})});
+  D.turns.filter(t=>t.i<=n&&t.i>=s0).forEach(t=>{const x=X(t.i),v=t.side==='多'?t.k[2]:t.k[1];g.fillStyle=C('mark');g.textAlign='center';g.font='bold 14px sans-serif';g.fillText('★',Math.max(8,x),t.side==='多'?Math.min(H-PB-2,Y(v)+15):Math.max(14,Y(v)-5));g.textAlign='left';g.font='11px sans-serif'});
+  const pc=b[b.length-1].c;g.fillStyle=C('fg');g.fillRect(W-PW+1,Y(pc)-9,PW-1,18);g.fillStyle=C('card');g.fillText(pc.toFixed(2),W-PW+4,Y(pc)+4);
+  g.fillStyle=C('mute');const st=Math.ceil(56/cw);b.forEach((q,k)=>{if(k%st===0&&k*cw<W-PW-34)g.fillText(q.t,k*cw,H-5)});
+}
+load();setInterval(()=>{if(!document.hidden&&!timer)load()},8000);addEventListener('visibilitychange',()=>{if(!document.hidden)load()});addEventListener('resize',()=>D&&D.on&&draw(N()));
+</script></body></html>
