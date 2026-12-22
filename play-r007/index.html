@@ -110,8 +110,9 @@ details.lv{margin:8px 0;font-size:13px}details.lv pre{white-space:pre-wrap;font-
 .tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;font-weight:400}
 .app:has(input:focus) .tks{display:none}
 .tk{display:flex;align-items:center;gap:8px;padding:4px 8px;margin:0 0 4px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.tk.must{border:2px solid #e0a100}.tk canvas{width:84px;height:58px;flex:none}.tk.big canvas{width:130px;height:110px}
-.tkx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.tkx b{font-size:14px}
+.sheet .tk{clear:both}
+.tk.must{border:2px solid #e0a100}.tk canvas{width:84px;height:58px;flex:none}.tk canvas+canvas{width:64px}.tk.big canvas{width:110px;height:110px}
+.tkx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.tkx b{font-size:14px}.tkx .sr{color:#c98a00;font-size:15px;letter-spacing:1px;line-height:1.1}.tkx .sr small{color:var(--mute);letter-spacing:0;font-size:11px}
 .tk button{min-height:44px;padding:2px 8px;font-size:13px;font-weight:700}.tk .tkc{border:0;background:transparent;color:var(--fg);padding:2px 6px}
 .tk .buy,.tk .sell{color:#fff;border:0}.tk .buy{background:#0f9d6b}.tk .sell{background:#d6453d}
 </style>
@@ -208,23 +209,26 @@ function panel(cv,bars,title,L,N,P,M){
 
 /* 轉頭K：單獨抓出來畫。前三根變淡、那一根放大，虛線是當日極值 */
 const TK=()=>(D&&D.turns)||[],tkey=t=>'t:'+D.day+t.i;
+const TFN={M15:'15分',M30:'30分',H1:'1小時'},tkName=t=>t.ks.map(p=>TFN[p.tf]).join('＋');
 const tkOn=t=>t.must&&!t.dead&&!t.used;
 function kpic(cv,t){
   const dk=dark(),UP=dk?'#2fc28d':'#0f9d6b',DN=dk?'#ef6b62':'#d6453d',dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
-  const all=[...t.pre,t.k],lo=Math.min(...all.map(x=>x[2])),hi=Math.max(...all.map(x=>x[1])),y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),u=W/(t.pre.length+1.8);
+  const lab=t.tf;t={...t,side:cv.dataset.sd};const all=[...t.pre,t.k],lo=Math.min(...all.map(x=>x[2])),hi=Math.max(...all.map(x=>x[1])),y=v=>4+(hi-v)/((hi-lo)||1)*(H-8),u=W/(t.pre.length+1.8);
   all.forEach((x,n)=>{const me=n===all.length-1,w=me?u*.95:u*.5,cx=me?W-u*.8:u*(n+.5);
     g.globalAlpha=me?1:.4;g.strokeStyle=g.fillStyle=x[3]>=x[0]?UP:DN;g.lineWidth=me?2.5:1.2;
     g.beginPath();g.moveTo(cx,y(x[1]));g.lineTo(cx,y(x[2]));g.stroke();const a=y(Math.max(x[0],x[3])),b=Math.abs(y(x[0])-y(x[3]));g.fillRect(cx-w/2,a,w,Math.max(me?3:1.5,b))});
   g.globalAlpha=.6;g.lineWidth=1;g.setLineDash([3,3]);g.strokeStyle=dk?'#9aa3ad':'#667';const e=y(t.side==='多'?t.k[2]:t.k[1]);g.beginPath();g.moveTo(0,e);g.lineTo(W,e);g.stroke();g.globalAlpha=1;g.setLineDash([]);
+  g.fillStyle=dk?'#ffd54f':'#8a5200';g.font='bold 11px sans-serif';g.fillText(lab,2,t.side==='多'?11:H-4);
 }
 const tkState=t=>t.used?'✓ 這邊已經有單':t.dead?'已失效（極值被打穿）':t.must?(inZone(PX(),t)?'現價在領域裡，可以直接下':'現價離領域 '+(PX()>t.hi?PX()-t.hi:t.lo-PX()).toFixed(1)+' 點，掛單等它回來'):'吞噬，給你參考，不列必下';
 function tkCard(t,big){
-  return '<div class="tk '+(tkOn(t)?'must':'')+(big?' big':'')+'"><canvas data-tk="'+t.i+'"></canvas><div class="tkx"><b>'+(t.must?'★ 必下單　':'')+'M15 轉'+t.side+' '+esc(t.at)+'</b>'
+  return '<div class="tk '+(tkOn(t)?'must':'')+(big?' big':'')+'">'+t.ks.map((p,n)=>'<canvas data-tk="'+t.i+'" data-n="'+n+'" data-sd="'+t.side+'"></canvas>').join('')+'<div class="tkx">'+(t.star?'<span class="sr">'+'★'.repeat(t.star)+'☆'.repeat(5-t.star)+(t.weak?' <small>'+t.weak+'</small>':'')+'</span>':'')+'<b>'+(t.must?'必下單　':'')+tkName(t)+' 轉'+t.side+' '+esc(t.at)+'</b>'
   +'<span>'+(t.kind==='吞噬'?'吞噬 '+t.body.toFixed(1):(t.side==='多'?'下影 ':'上影 ')+t.wick.toFixed(1))+' 點・當日新'+(t.side==='多'?'低 '+t.k[2]:'高 '+t.k[1]).toString()+'</span><span>'+esc(tkState(t))+'</span></div>'
   +(tkOn(t)?'<button data-tkgo="'+t.i+'" class="'+(t.side==='多'?'buy':'sell')+'">帶入<br>做'+t.side+'</button>':'')
   +(big?'':'<button data-dis="'+esc(tkey(t))+'" aria-label="收起來" class="tkc">✕</button>')+'</div>';
 }
+const tkMark=f=>TK().flatMap(t=>t.ks.filter(p=>p.tf===f).map(p=>({...p,side:t.side})));
 function tkCards(){const a=TK().filter(t=>!S.dismissed[tkey(t)]),l=a[a.length-1];return a.filter(t=>tkOn(t)||t===l&&!t.dead).slice(-2).reverse().map(t=>tkCard(t)).join('')}
 function tkGo(i){const t=TK().find(x=>x.i===i);if(!t)return;S.dir=t.side==='多'?'b':'s';S.sheet=null;
   if(inZone(PX(),t)){S.em='mkt';S.pprice=''}else{S.em='pend';S.pprice=String(t.side==='多'?t.hi:t.lo)}
@@ -293,7 +297,7 @@ async function load(force){
 }
 /* 成交、被掃、類保本：留在畫面上，按 ✕ 才收 */
 const why=h=>{const m=/醒來原因：([^\n]*)/.exec(h||'');return ev(m?m[1].trim():(h||'').split('\n')[0])};
-const ev=t=>String(t).replace(/看盤程式叫醒：/g,'').replace(/(^|；)[A-Z_]+：/g,'$1').replace(/(.)；成交／止損／撤單發生/,'$1');
+const ev=t=>String(t).replace(/價格第\d+次進入 .*?領域/g,'價格進入領域').replace(/\b(M15|M30|H1)(?=[＋ ])/g,m=>TFN[m]).replace(/看盤程式叫醒：/g,'').replace(/(^|；)[A-Z_]+：/g,'$1').replace(/(.)；成交／止損／撤單發生/,'$1');
 const vt=h=>{const m=/→(\d\d:\d\d)/.exec(h||'');return m?m[1]+' ':''};
 function stick(h){const w=why(h);if(/成交|止損|被掃|類保本|出場|平倉|撤單/.test(w)){S.stick.unshift({k:'s:'+rid(),t:vt(h)+w,lv:'big'});S.stick=S.stick.slice(0,6)}}
 async function step(kind){
@@ -361,12 +365,12 @@ function render(){
   const A=$('app'),g=gate(),r7=R7();
   const tot=(D.pos||[]).reduce((a,x)=>a+(+x.fl||0),0);
   const ae=document.activeElement,keepFocus=ae&&ae.id,fv=ae&&ae.value,fs=ae&&ae.selectionStart,fsel=ae&&ae.id?'#'+ae.id:null;
-  const wake=(D.wake||[]).join('、').replace(/(必下單 )?M15 轉[多空]（[^；、]*?當日新[高低]；?/g,'').replace(/^看盤程式叫醒：$/,''),al=D.alerts||[];
+  const wake=(D.wake||[]).join('、').replace(/(必下單 )?([★☆]+ )?[MH0-9＋]+ 轉[多空]（[^；、]*?當日新[高低]；?/g,'').replace(/^看盤程式叫醒：$/,''),al=D.alerts||[];
   const clock=PK&&PK.clock?PK.clock:{},q=PK&&PK.quote?PK.quote:{},bt=PK&&PK.bigTrend?PK.bigTrend:{};
   const eq=D.eq&&D.eq.equity!=null?Math.round(D.eq.equity):null;
   const left=D.total&&D.idx?D.total-D.idx:null;
   A.innerHTML=
-  '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📝 R007</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
+  '<div class="top"><button class="acct" disabled style="white-space:nowrap;font-size:13px"><span>📝 '+(/^r9/.test(T)?'R009':'R007')+'</span><span class="mute" style="font-weight:400;margin-left:auto;white-space:nowrap">價 '+PX().toFixed(2)+(eq!=null?'　權益 '+eq:'')+'</span></button>'
   +'<button id="fl" style="padding:4px 8px" aria-label="記一句哪裡卡住">🚩</button><button id="dm" style="padding:4px 8px">⋯</button><button class="bell" id="bl">🔔'+(S.unread?'<b>'+(S.unread>99?'99+':S.unread)+'</b>':'')+'</button></div>'
   +'<div class="hd"><div class="stat"><span class="day">'+esc(D.day)+' '+esc(D.t)+'</span>　盤型 '+esc(bt.module||'—')+'　<span class="mute" style="font-weight:400;font-size:12px">'+esc(String(clock.session||'').replace(/\(.*/,''))+(q.rangeUsedPct!=null?' 已走'+q.rangeUsedPct+'%':'')+'</span>'
   +'<div class="one" style="font-size:12px">籌碼　多剩 $'+leftOf('多')+'｜空剩 $'+leftOf('空')+(left!=null?'　<span class="mute" style="font-weight:400">離換日 '+Math.floor(left/60)+'時'+(left%60)+'分</span>':'')+'</div></div>'
@@ -403,14 +407,14 @@ function render(){
   requestAnimationFrame(draw);bind();
 }
 function draw(){
-  if(D)document.querySelectorAll('canvas[data-tk]').forEach(c=>{const t=TK().find(x=>x.i===+c.dataset.tk);if(t)kpic(c,t)});
+  if(D)document.querySelectorAll('canvas[data-tk]').forEach(c=>{const t=TK().find(x=>x.i===+c.dataset.tk&&x.side===c.dataset.sd);if(t)kpic(c,t.ks[+c.dataset.n])});
   const cv=$('cv');if(!cv||!D)return;
   const cur=D.bars||[];
   const P=(D.pos||[]).concat((D.pend||[]).map(o=>({id:o.id,side:o.side,lots:o.lots||0,entry:o.entry,stop:o.stop})));
   if(S.tf===1)panel(cv,cur,'M1',D.doms||[],90,P);
   else if(S.tf===5)panel(cv,agg(cur,5),'M5',D.doms||[],70,P);
-  else if(S.tf===15)panel(cv,(D.prev||[]).concat(agg(cur,15)),'M15',D.doms||[],64,P,TK());
-  else panel(cv,(D.h1||[]).concat(agg(cur,60)),'H1',D.doms||[],60,P);
+  else if(S.tf===15)panel(cv,(D.prev||[]).concat(agg(cur,15)),'M15',D.doms||[],64,P,tkMark('M15'));
+  else panel(cv,(D.h1||[]).concat(agg(cur,60)),'H1',D.doms||[],60,P,tkMark('H1'));
 }
 function updGate(){
   const g=gate(),e=document.querySelector('.gl');
