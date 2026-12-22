@@ -229,7 +229,7 @@ function kpic(cv,t){
   g.globalAlpha=.6;g.lineWidth=1;g.setLineDash([3,3]);g.strokeStyle=dk?'#9aa3ad':'#667';const e=y(t.side==='多'?t.k[2]:t.k[1]);g.beginPath();g.moveTo(0,e);g.lineTo(W,e);g.stroke();g.globalAlpha=1;g.setLineDash([]);
   g.fillStyle=dk?'#ffd54f':'#8a5200';g.font='bold 11px sans-serif';g.fillText(lab,2,t.side==='多'?11:H-4);
 }
-const tkState=t=>t.wait&&!t.dead?t.wait:t.used?'✓ 這邊已經有單':t.dead?'已失效（極值被打穿）':t.must?(inZone(PX(),t)?'現價在領域裡，可以直接下':'現價離領域 '+(PX()>t.hi?PX()-t.hi:t.lo-PX()).toFixed(1)+' 點，掛單等它回來'):t.quiet?(t.on?'圖上「轉'+t.side+'」領域就是這根畫的':'這個領域已經沒了'):'吞噬，給你參考，不列必下';
+const tkState=t=>t.lk?'給你對鎖用，不是進場訊號':t.wait&&!t.dead?t.wait:t.used?'✓ 這邊已經有單':t.dead?'已失效（極值被打穿）':t.must?(inZone(PX(),t)?'現價在領域裡，可以直接下':'現價離領域 '+(PX()>t.hi?PX()-t.hi:t.lo-PX()).toFixed(1)+' 點，掛單等它回來'):t.quiet?(t.on?'圖上「轉'+t.side+'」領域就是這根畫的':'這個領域已經沒了'):'吞噬，給你參考，不列必下';
 function tkCard(t,big){
   return '<div class="tk '+(tkOn(t)?'must':'')+(big?' big':'')+'">'+t.ks.map((p,n)=>'<canvas data-tk="'+t.i+'" data-n="'+n+'" data-sd="'+t.side+'"></canvas>').join('')+'<div class="tkx">'+(t.star?'<span class="sr">'+'★'.repeat(t.star)+'☆'.repeat(5-t.star)+(t.weak?' <small>'+t.weak+'</small>':'')+'</span>':'')+'<b>'+(t.must?'必下單　':'')+tkName(t)+' 轉'+t.side+' '+esc(t.at)+'</b>'
   +'<span>'+(t.kind==='吞噬'?'吞噬，實體 '+t.body.toFixed(1):(t.side==='多'?'下影 ':'上影 ')+t.wick.toFixed(1))+' 點・'+(t.quiet?(t.side==='多'?'低 '+t.k[2]:'高 '+t.k[1]):'當日新'+(t.side==='多'?'低 '+t.k[2]:'高 '+t.k[1]))+'</span><span>'+esc(tkState(t))+'</span></div>'
@@ -246,7 +246,7 @@ function tkGo(i){const t=TK().find(x=>x.i===i);if(!t)return;S.dir=t.side==='多'
 const SP=()=>(PK&&PK.quote&&PK.quote.spread)||0.3;
 const PX=()=>D&&D.bars&&D.bars.length?D.bars[D.bars.length-1][4]:0;
 const R7=()=>(D&&D.r7)||{shots:{多:{text:''},空:{text:''}}};
-function zones(){return (D?D.doms||[]:[]).filter(z=>z.side===SD(S.dir))}
+function zones(){return (D?D.doms||[]:[]).filter(z=>z.side===SD(S.dir)&&!/^鎖單/.test(z.n))} /* 鎖單用的轉頭K 領域不能進場 */
 const inZone=(price,z)=>!!z&&price>=z.lo-1&&price<=z.hi+1;
 function myZone(){const zs=zones(),px=PX();return zs.find(z=>inZone(px,z))||zs.slice().sort((a,b)=>Math.min(Math.abs(px-a.lo),Math.abs(px-a.hi))-Math.min(Math.abs(px-b.lo),Math.abs(px-b.hi)))[0]||null}
 const edgePx=()=>{const z=myZone();return z?(S.dir==='b'?z.hi:z.lo):null};
