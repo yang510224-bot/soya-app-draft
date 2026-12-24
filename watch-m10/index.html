@@ -528,7 +528,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render
 document.getElementById('dlb').onclick=async function(){
   var o=document.getElementById('dlo');if(!T){o.textContent='網址要帶 ?t=通行碼';return}
   o.textContent='讀取中…';
-  try{var r=await fetch(BASE+'diarylog');o.textContent=await r.text()}catch(e){o.textContent='讀不到，稍後再按一次'}
+  try{var r=await fetch(BASE.replace('/watch-m10/','/watch-m10-log/'));o.textContent=await r.text()}catch(e){o.textContent='讀不到，稍後再按一次'}
 };
 </script>
 </body></html>
